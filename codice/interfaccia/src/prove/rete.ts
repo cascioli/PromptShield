@@ -5,13 +5,15 @@ export type RispostaFinta = { stato: number; corpo?: unknown };
 
 /**
  * Esito di una chiamata: una risposta, un errore di rete (fetch rifiuta), una funzione che
- * restituisce una promessa (per tenere la richiesta in attesa) oppure una sequenza di esiti:
- * ogni chiamata prende il successivo e l'ultimo si ripete.
+ * riceve l'URL e restituisce la risposta o una promessa (per tenere la richiesta in attesa, o
+ * per rispondere in base ai filtri) oppure una sequenza di esiti: ogni chiamata prende il
+ * successivo e l'ultimo si ripete.
  */
-export type Esito = RispostaFinta | Error | (() => Promise<RispostaFinta>);
+export type Esito = RispostaFinta | Error | ((url: URL) => RispostaFinta | Promise<RispostaFinta>);
 export type Copione = Esito | Esito[];
 
-export type Chiamata = { metodo: string; percorso: string; corpo: unknown };
+/** `ricerca` è la query string con il `?` (stringa vuota senza filtri); la mappa non la usa per scegliere. */
+export type Chiamata = { metodo: string; percorso: string; ricerca: string; corpo: unknown };
 
 export type ReteProva = {
   /** Tutte le chiamate ricevute, nell'ordine di arrivo. */
@@ -56,7 +58,7 @@ export function simulaRete(mappa: Record<string, Copione> = {}): ReteProva {
     const metodo = (init?.method ?? "GET").toUpperCase();
     const chiave = `${metodo} ${url.pathname}`;
     const corpo: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
-    chiamate.push({ metodo, percorso: url.pathname, corpo });
+    chiamate.push({ metodo, percorso: url.pathname, ricerca: url.search, corpo });
 
     const esito = copione[chiave];
     if (esito === undefined) {
@@ -67,7 +69,7 @@ export function simulaRete(mappa: Record<string, Copione> = {}): ReteProva {
     }
     const indice = conteggi.get(chiave) ?? 0;
     conteggi.set(chiave, indice + 1);
-    return risolvi(scegli(esito, indice));
+    return risolvi(scegli(esito, indice), url);
   };
 
   vi.stubGlobal("fetch", fetchFinto);
@@ -90,11 +92,11 @@ function scegli(esito: Copione, indice: number): Esito {
   return scelto;
 }
 
-async function risolvi(esito: Esito): Promise<Response> {
+async function risolvi(esito: Esito, url: URL): Promise<Response> {
   if (esito instanceof Error) {
     throw esito;
   }
-  const risposta = typeof esito === "function" ? await esito() : esito;
+  const risposta = typeof esito === "function" ? await esito(url) : esito;
   if (risposta.corpo === undefined || risposta.stato === 204) {
     return new Response(null, { status: risposta.stato });
   }

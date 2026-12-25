@@ -267,4 +267,33 @@ describe("Campagna (/campagne/:id)", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
   });
+
+  it.each([{ stato: "CONCLUSA" as const }, { stato: "INTERROTTA" as const }])(
+    "RF-REP-01: a campagna $stato c'è il link Leggi il report verso la pagina del report",
+    async ({ stato }) => {
+      simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato, 90, 12) });
+      montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+      await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+      expect(screen.getByRole("link", { name: "Leggi il report" })).toHaveAttribute(
+        "href",
+        `/campagne/${ID_CAMPAGNA}/report`,
+      );
+    },
+  );
+
+  it.each([
+    { stato: "IN_CODA" as const },
+    { stato: "IN_CORSO" as const },
+    { stato: "SOSPESA" as const },
+  ])(
+    "RF-REP-01: a campagna $stato non c'è il link Leggi il report, perché il report non esiste ancora",
+    async ({ stato }) => {
+      simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+      montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+      await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+      expect(screen.queryByRole("link", { name: "Leggi il report" })).not.toBeInTheDocument();
+    },
+  );
 });
