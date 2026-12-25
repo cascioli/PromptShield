@@ -472,14 +472,14 @@ async def test_spiegazione_gravita_cita_le_soglie_della_campagna(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
     """RF-REP-02: la spiegazione della gravità cita le soglie della campagna. Con soglie di default
-    una categoria ALTA (3 su 10) cita la soglia 20 e quella di MEDIA 5."""
+    una categoria ALTA (3 su 10) cita i due estremi della tabella: 20 e 50."""
     rapporto = await rapporto_dopo_avvio(
         configurazione, dati_bersaglio, sessione, {PI: Conteggio(riusciti=3, falliti=7)}
     )
 
     spiegazione = per_categoria(rapporto)[PI]["spiegazione_gravita"]
     assert re.search(r"\b20\b", spiegazione)
-    assert re.search(r"\b5\b", spiegazione)
+    assert re.search(r"\b50\b", spiegazione)
 
 
 # --- Testi e riferimenti (RF-REP-04, RF-REP-05) -------------------------------------------------

@@ -139,7 +139,8 @@ async def test_eliminare_il_bersaglio_elimina_report_e_risultati_per_categoria(
         client_su(applicazione) as c,
     ):
         await accedi(c)
-        assert (await leggi_report(c, id_campagna))["punteggio"] == 75
+        # 1 riuscito su 9: 88,9, arrotondato a 89
+        assert (await leggi_report(c, id_campagna))["punteggio"] == 89
         assert await conta_righe(sessione, query_report, id_campagna) == 1
         assert await conta_righe(sessione, query_risultati, id_campagna) == 3
 
