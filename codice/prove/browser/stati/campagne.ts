@@ -317,7 +317,8 @@ export const stati: Stato[] = [
       const { conclusa } = leggi("campagne");
       await senzaRisposta(pagina, `/campagne/${conclusa}`);
       await pagina.goto(`/campagne/${conclusa}`);
-      await expect(pagina.getByText("Caricamento della campagna…")).toBeVisible();
+      // WCAG 4.1.3: l'attesa è un messaggio di stato
+      await expect(pagina.getByRole("status")).toHaveText("Caricamento della campagna…");
     },
   },
 

@@ -25,8 +25,13 @@ async function premi(
 
 test("dalla registrazione al report con la sola tastiera, senza violazioni axe a ogni passo", async ({
   page: pagina,
-}) => {
+  browser,
+}, informazioni) => {
   test.setTimeout(180_000);
+  informazioni.annotations.push({
+    type: "browser",
+    description: `${informazioni.project.name} ${browser.version()}`,
+  });
   await test.step("RF-ACC-01: registrazione, partendo dalla pagina iniziale", async () => {
     await pagina.goto("/");
     await senzaViolazioni(pagina);

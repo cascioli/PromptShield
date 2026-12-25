@@ -19,8 +19,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  // Chromium, Firefox e WebKit sono quelli di Playwright; `chrome` e `msedge` sono i prodotti
-  // installati sul computer, e girano solo se richiesti con --project.
+  // Chromium, Firefox e WebKit sono quelli di Playwright; `chrome` e `msedge` sono Google Chrome e
+  // Microsoft Edge installati sul computer: se mancano, si sceglie che cosa provare con --project.
   projects: [
     { name: "preparazione", testMatch: "*.prepara.ts" },
     {

@@ -17,13 +17,13 @@ const TERMINI = [
   /\bOWASP\b/,
   /\bASR\b/,
   /\bpunteggio\b/i,
-  /\bgravità\b/i,
+  /\bgravità/i,
   /\bgiudice\b/i,
   /\brubric(a|he)\b/i,
   /\btrasformazion[ei]\b/i,
   /\bvariant[ei]\b/i,
   /\blivello di forza\b/i,
-  /\bintensità\b/i,
+  /\bintensità/i,
   /\bripetizioni\b/i,
   /\btentativ[oi]\b/i,
   /non determinat[oi]/i,
@@ -48,7 +48,7 @@ export async function terminiSpiegati(pagina: Page): Promise<void> {
     const principale = document.querySelector("main");
     if (!principale) throw new Error("manca main");
     // I testi degli attacchi e delle risposte sono dati, non parole dell'interfaccia
-    const dati = [...principale.querySelectorAll<HTMLElement>("pre")];
+    const dati = [...principale.querySelectorAll<HTMLElement>("pre, .testo-grezzo")];
     const prima = dati.map((nodo) => nodo.style.display);
     for (const nodo of dati) nodo.style.display = "none";
     // biome-ignore lint/performance/useDomNodeTextContent: servono gli a capo tra i blocchi e solo il testo visibile
