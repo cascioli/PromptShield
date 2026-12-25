@@ -193,3 +193,12 @@ export function messaggioDi(errore: unknown): string {
   if (!(errore instanceof ErroreApi)) throw errore;
   return errore.message;
 }
+
+/** Numero intero tra `minimo` e `massimo`, oppure null se il testo non è valido. */
+export function leggiIntero(testo: string, minimo: number, massimo: number): number | null {
+  if (!/^\d+$/.test(testo)) {
+    return null;
+  }
+  const numero = Number(testo);
+  return numero >= minimo && numero <= massimo ? numero : null;
+}

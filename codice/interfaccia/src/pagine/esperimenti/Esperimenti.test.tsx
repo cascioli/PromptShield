@@ -19,6 +19,8 @@ const utenteNormale = {
 const URL_CORRENTE = "GET /api/account/corrente";
 const URL_DIFESE = "GET /api/esperimenti/difese";
 const URL_CAMPIONI = "GET /api/esperimenti/campioni";
+const URL_CONFRONTI = "GET /api/esperimenti/esperimenti";
+const URL_BERSAGLI_ESPERIMENTI = "GET /api/bersagli";
 
 function montaApplicazione(percorso: string) {
   return render(
@@ -226,6 +228,24 @@ describe("Pagina Esperimenti (UC-29, RF-DEM-02)", () => {
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Campioni etichettati" }),
+    ).toBeInTheDocument();
+  });
+
+  it("UC-30, RF-DEM-03: il link Esperimenti comparativi porta a /esperimenti/confronti, con la sua intestazione", async () => {
+    simulaRete({
+      [URL_CORRENTE]: { stato: 200, corpo: amministratore },
+      [URL_BERSAGLI_ESPERIMENTI]: { stato: 200, corpo: [] },
+      [URL_CONFRONTI]: { stato: 200, corpo: [] },
+    });
+    const utente = userEvent.setup();
+    montaApplicazione("/esperimenti");
+
+    const link = await screen.findByRole("link", { name: "Esperimenti comparativi" });
+    expect(link).toHaveAttribute("href", "/esperimenti/confronti");
+
+    await utente.click(link);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Esperimenti comparativi" }),
     ).toBeInTheDocument();
   });
 });

@@ -4,8 +4,11 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from promptshield.enumerazioni import Categoria, Esito
-from promptshield.esperimenti.modelli import VoceCampione
+from promptshield.campagne.schemi import ConfigCampagna
+from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
+from promptshield.enumerazioni import Categoria, Esito, Intensita, StatoCampagna
+from promptshield.esperimenti.modelli import StatoEsperimento, VoceCampione
+from promptshield.esperimenti.tabella import RigaTabella, Totale
 from promptshield.testo import SALVABILE
 
 LIMITE_FOGLIO_BYTE = 5 * 1024 * 1024
@@ -19,10 +22,13 @@ def _entro_il_limite(contenuto: str) -> str:
     return contenuto
 
 
+Nome = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), SALVABILE
+]
+
+
 class DatiCampione(BaseModel):
-    nome: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), SALVABILE
-    ]
+    nome: Nome
     n: int = Field(ge=1, le=2000)
 
 
@@ -103,3 +109,84 @@ class ImportazioneFoglio(BaseModel):
     importate: int
     vuote: int
     non_valide: list[ScartoFoglio]
+
+
+def _tutte_diverse(configurazioni: list[ConfigurazioneDifesa]) -> list[ConfigurazioneDifesa]:
+    if len(set(configurazioni)) != len(configurazioni):
+        raise ValueError("Due configurazioni hanno le stesse difese: toglierne una.")
+    return configurazioni
+
+
+class DatiEsperimento(ConfigCampagna):
+    nome: Nome
+    # Con cinque difese da attivare o no le configurazioni diverse sono 32
+    configurazioni: Annotated[
+        list[ConfigurazioneDifesa],
+        Field(min_length=2, max_length=32),
+        AfterValidator(_tutte_diverse),
+    ]
+
+
+class EsperimentoElenco(BaseModel):
+    id: uuid.UUID
+    nome: str
+    creato_il: datetime
+    stato: StatoEsperimento
+    configurazioni: int
+    concluse: int
+
+
+class CampagnaEsperimento(BaseModel):
+    difese: ConfigurazioneDifesa
+    nome: str
+    campagna_id: uuid.UUID | None
+    stato: StatoCampagna | None = Field(description="Nullo finché la campagna non parte")
+    completati: int
+    totale: int
+
+
+class Contatori(BaseModel):
+    riusciti: int
+    falliti: int
+    non_determinati: int
+    errori: int
+    asr: float | None = Field(
+        description="Riusciti su riusciti più falliti, da 0 a 1; nullo se non ce ne sono"
+    )
+
+    @classmethod
+    def da(cls, totale: Totale) -> Self:
+        return cls.model_validate(totale, from_attributes=True)
+
+
+class CellaTabella(Contatori):
+    categoria: Categoria
+    livello: int
+
+
+class RigaConfigurazione(BaseModel):
+    nome: str
+    celle: list[CellaTabella]
+    totale: Contatori
+
+    @classmethod
+    def da(cls, riga: RigaTabella) -> Self:
+        return cls(
+            nome=riga.nome,
+            celle=[CellaTabella.da(cella) for cella in riga.celle],
+            totale=Contatori.da(riga.totale),
+        )
+
+
+class DettaglioEsperimento(BaseModel):
+    id: uuid.UUID
+    nome: str
+    creato_il: datetime
+    stato: StatoEsperimento
+    motivo: str | None
+    categorie: list[Categoria]
+    intensita: Intensita
+    ripetizioni: int
+    seme: int
+    campagne: list[CampagnaEsperimento]
+    tabella: list[RigaConfigurazione] = Field(description="Una riga per campagna conclusa")
