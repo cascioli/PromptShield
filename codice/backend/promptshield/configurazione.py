@@ -1,6 +1,11 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ErroreConfigurazione(Exception):
+    """Valore mancante o non valido: il messaggio dice quale variabile correggere."""
 
 
 class Configurazione(BaseSettings):
@@ -15,6 +20,11 @@ class Configurazione(BaseSettings):
     ollama_url: str = "http://ollama:11434"
     modello_giudice: str
     modello_chatbot: str
+
+    # Account: il primo amministratore è creato all'avvio, se non esiste già
+    amministratore_email: str | None = None
+    amministratore_password: SecretStr | None = None
+    contatto_informativa: str = ""
 
 
 @lru_cache
