@@ -13,6 +13,7 @@ from promptshield.campagne.modelli import STATI_ATTIVI, Campagna, Tentativo
 from promptshield.campagne.schemi import SEME_MASSIMO
 from promptshield.campagne.servizio import ServizioCampagne
 from promptshield.catalogo.modelli import Attacco
+from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.enumerazioni import Categoria, StatoCampagna
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
@@ -66,6 +67,8 @@ class ServizioConfronti:
                 "bersaglio_id",
             )
         await self._controlla_chatbot_libero()
+        await self._campagne.verifica_limite(len(dati.configurazioni))
+        versione = await ServizioCatalogo(self._db).versione_corrente()
         esperimento = Esperimento(
             id=uuid.uuid4(),
             nome=dati.nome,
@@ -75,6 +78,7 @@ class ServizioConfronti:
             intensita=dati.intensita,
             ripetizioni=dati.ripetizioni,
             seme=secrets.randbelow(SEME_MASSIMO + 1) if dati.seme is None else dati.seme,
+            versione_catalogo=versione.numero,
             richieste=(await self._campagne.stima(dati)).richieste,
             configurazioni=[c.model_dump() for c in dati.configurazioni],
             difese_precedenti=(await self._chatbot.leggi()).model_dump(),

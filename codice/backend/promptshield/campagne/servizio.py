@@ -64,6 +64,7 @@ async def descrivi_campagna(sessione: AsyncSession, campagna: Campagna) -> Detta
 @dataclass(frozen=True)
 class CampagnaDiEsperimento:
     esperimento_id: uuid.UUID
+    versione_catalogo: int
     difese: ConfigurazioneDifesa
 
 
@@ -92,7 +93,11 @@ class ServizioCampagne:
         if esperimento is None:
             await self._controlla_esperimento(bersaglio)
         await self.verifica_limite()
-        versione = await ServizioCatalogo(self._db).versione_corrente()
+        versione = (
+            await ServizioCatalogo(self._db).versione_corrente()
+            if esperimento is None
+            else await self._db.get_one(VersioneCatalogo, esperimento.versione_catalogo)
+        )
         campagna = Campagna(
             id=uuid.uuid4(),
             bersaglio=bersaglio,
@@ -161,14 +166,26 @@ class ServizioCampagne:
             )
         )
         if (avviate or 0) + quante > massimo:
-            raise ErroreApplicazione(
-                409,
-                "LIMITE_GIORNALIERO",
+            limite = (
                 f"Il limite è di {massimo} {'campagna' if massimo == 1 else 'campagne'} al giorno "
-                f"e oggi ne hai già {'avviata' if avviate == 1 else 'avviate'} {avviate}. "
-                "Potrai avviarne un'altra dalle 00:00 "
-                f"del {oggi + timedelta(days=1):%d/%m/%Y} (ora italiana).",
+                f"e oggi ne hai già {'avviata' if avviate == 1 else 'avviate'} {avviate}."
             )
+            domani = f"dalle 00:00 del {oggi + timedelta(days=1):%d/%m/%Y} (ora italiana)."
+            if quante == 1:
+                messaggio = f"{limite} Potrai avviarne un'altra {domani}"
+            else:
+                # Domani basta solo se l'esperimento, di almeno due campagne, sta tutto in un giorno
+                if quante <= massimo:
+                    alternativa = f" oppure riprovare {domani}"
+                elif massimo > 1:
+                    alternativa = f" oppure scegliere al massimo {massimo} configurazioni."
+                else:
+                    alternativa = "."
+                messaggio = (
+                    f"L'esperimento richiede {quante} campagne. {limite} "
+                    f"Puoi alzare il limite nelle impostazioni{alternativa}"
+                )
+            raise ErroreApplicazione(409, "LIMITE_GIORNALIERO", messaggio)
 
     async def avanzamento(self, id_: uuid.UUID) -> DettaglioCampagna:
         return await descrivi_campagna(self._db, await self._carica(id_))

@@ -85,6 +85,9 @@ class Esperimento(Base):
     intensita: Mapped[Intensita] = mapped_column(Enum(Intensita, native_enum=False, length=40))
     ripetizioni: Mapped[int]
     seme: Mapped[int]
+    # Una per tutte le campagne, anche se intanto il catalogo cambia: le differenze di ASR
+    # devono dipendere solo dalle difese
+    versione_catalogo: Mapped[int] = mapped_column(ForeignKey("versione_catalogo.numero"))
     # Di ogni campagna: il seme e la configurazione sono gli stessi per tutte
     richieste: Mapped[int]
     configurazioni: Mapped[list[dict[str, bool]]] = mapped_column(JSONB)

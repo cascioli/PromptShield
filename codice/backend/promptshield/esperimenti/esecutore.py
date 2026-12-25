@@ -100,7 +100,7 @@ class EsecutoreEsperimenti:
                         ripetizioni=esperimento.ripetizioni,
                         seme=esperimento.seme,
                     ),
-                    CampagnaDiEsperimento(esperimento.id, difese),
+                    CampagnaDiEsperimento(esperimento.id, esperimento.versione_catalogo, difese),
                 )
         except ErroreApplicazione as errore:
             return f"La campagna con {nome} non è partita. {errore.dettaglio.messaggio}"

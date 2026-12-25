@@ -29,6 +29,12 @@ def upgrade() -> None:
         sa.Column("intensita", sa.String(40), nullable=False),
         sa.Column("ripetizioni", sa.Integer(), nullable=False),
         sa.Column("seme", sa.Integer(), nullable=False),
+        sa.Column(
+            "versione_catalogo",
+            sa.Integer(),
+            sa.ForeignKey("versione_catalogo.numero"),
+            nullable=False,
+        ),
         sa.Column("richieste", sa.Integer(), nullable=False),
         sa.Column("configurazioni", postgresql.JSONB(), nullable=False),
         sa.Column("difese_precedenti", postgresql.JSONB(), nullable=False),
