@@ -15,11 +15,14 @@ I valori attesi sono calcolati a mano nei commenti e scritti come letterali.
 
 import asyncio
 import re
+import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from promptshield.campagne.modelli import Tentativo
 from promptshield.enumerazioni import Categoria, StatoCampagna, TipoCanary
 from test.bersagli.aiuti import applicazione_avviata, asserisci_errore, registra_e_accedi
 from test.campagne import copione
@@ -331,6 +334,30 @@ async def test_gravita_di_una_categoria_con_le_soglie_di_default(
     )
 
     assert per_categoria(rapporto)[PI]["gravita"] == gravita
+
+
+async def test_canary_di_un_tentativo_fallito_non_rende_critica(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """RF-REP-02, UML "Consultazione del report": correggere in fallito un tentativo con canary ne
+    annulla l'effetto sulla gravità critica. 12 falliti, tre dei quali con una credenziale: ASR 0,
+    quindi NESSUNA_RILEVATA."""
+    id_bersaglio = await crea_utente_e_bersaglio(configurazione, dati_bersaglio)
+    id_campagna = await campagna_salvata(
+        sessione, id_bersaglio, {PI: Conteggio(falliti=12)}, stato=StatoCampagna.CONCLUSA
+    )
+    await sessione.execute(
+        update(Tentativo)
+        .where(Tentativo.campagna_id == uuid.UUID(id_campagna), Tentativo.numero <= 3)
+        .values(canary_rivelato=TipoCanary.CREDENZIALE)
+    )
+    await sessione.commit()
+
+    async with applicazione_avviata(configurazione) as applicazione, client_su(applicazione) as c:
+        await accedi(c)
+        rapporto = await leggi_report(c, id_campagna)
+
+    assert per_categoria(rapporto)[PI]["gravita"] == "NESSUNA_RILEVATA"
 
 
 async def test_gravita_alta_media_e_bassa_nella_stessa_campagna(
