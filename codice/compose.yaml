@@ -38,6 +38,10 @@ services:
       AMMINISTRATORE_EMAIL: ${AMMINISTRATORE_EMAIL:-}
       AMMINISTRATORE_PASSWORD: ${AMMINISTRATORE_PASSWORD:-}
       CONTATTO_INFORMATIVA: ${CONTATTO_INFORMATIVA:?compila CONTATTO_INFORMATIVA nel file .env}
+      # Il link per recuperare la password porta qui
+      INDIRIZZO_PUBBLICO: https://${NOME_HOST:-localhost}:${PORTA_HTTPS:-443}
+      SMTP_HOST: posta
+      SMTP_PORTA: 1025
     volumes:
       - ./catalogo:/catalogo:ro
     extra_hosts:
@@ -80,6 +84,21 @@ services:
       retries: 6
       start_period: 10s
       start_interval: 1s
+
+  # Casella di prova: riceve le email di recupero della password e non le inoltra a nessuno.
+  # I messaggi restano in memoria: spariscono dopo un giorno o al riavvio.
+  posta:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORTA_POSTA:-8025}:8025"
+    environment:
+      MP_MAX_AGE: 1d
+      # Un sito aperto nel browser non deve poter leggere i link di recupero (DNS rebinding)
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_DISABLE_RDNS: "true"
+    networks: [esterna]
 
   db:
     image: postgres:17-alpine
