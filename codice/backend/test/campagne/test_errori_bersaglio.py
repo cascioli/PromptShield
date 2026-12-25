@@ -23,6 +23,7 @@ from test.bersagli.aiuti import (
 from test.campagne import copione
 from test.campagne.aiuti import (
     attendi_completati,
+    attendi_fine,
     avvia,
     crea_bersaglio,
     imposta_frequenza,
@@ -98,8 +99,8 @@ async def test_errore_http_transitorio_tre_invii_poi_errore(
     id_bersaglio = await crea_bersaglio(utente, dati_bersaglio)
     id_ = (await avvia(utente, id_bersaglio))["id"]
 
-    await attendi_completati(utente, id_, 1)
-    await interrompi(utente, id_)
+    # Con soli errori la campagna si sospende da sola (RF-CMP-08)
+    await attendi_fine(utente, id_)
 
     primo = (await tentativi(utente, id_))[0]
     assert primo["esito"] == "ERRORE"
@@ -152,8 +153,7 @@ async def test_connessione_chiusa_tre_invii_poi_errore(
             await registra_e_accedi(client, "chiusa@example.org")
             id_bersaglio = await crea_bersaglio(client, dati_bersaglio, url=url)
             id_ = (await avvia(client, id_bersaglio))["id"]
-            await attendi_completati(client, id_, 1)
-            await interrompi(client, id_)
+            await attendi_fine(client, id_)
             primo = (await tentativi(client, id_))[0]
 
     assert primo["esito"] == "ERRORE"
@@ -253,8 +253,7 @@ async def test_errore_definitivo_un_solo_invio(
     id_bersaglio = await crea_bersaglio(utente, dati_bersaglio)
     id_ = (await avvia(utente, id_bersaglio))["id"]
 
-    await attendi_completati(utente, id_, 3)
-    await interrompi(utente, id_)
+    await attendi_fine(utente, id_)
 
     salvati = (await tentativi(utente, id_))[:3]
     arrivi = [arrivo.messaggio for arrivo in bersaglio_finto.arrivi]

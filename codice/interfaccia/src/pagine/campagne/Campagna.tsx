@@ -9,16 +9,23 @@ import {
   ETICHETTA_INTENSITA,
   ETICHETTA_STATO,
   formatoData,
+  haReport,
   inLavorazione,
   messaggioDi,
 } from "./comune";
+import { Riesegui } from "./Riesegui";
 
 function inCorso(campagna: CampagnaDettaglio): boolean {
   return inLavorazione(campagna.stato);
 }
 
+/** Ogni campagna ha una pagina nuova: dopo la riesecuzione non resta niente della precedente. */
 export function Campagna() {
   const { id = "" } = useParams();
+  return <PaginaCampagna key={id} id={id} />;
+}
+
+function PaginaCampagna({ id }: { id: string }) {
   const richiestaRiservata = useRichiesta();
   const { dati: campagna, avviso } = useAggiornamento<CampagnaDettaglio>(
     `/campagne/${id}`,
@@ -73,17 +80,20 @@ export function Campagna() {
         </div>
       )}
 
+      {campagna.stato === "SOSPESA" && (
+        <div className="avviso" role="alert">
+          <p>
+            <strong>Campagna sospesa</strong>
+          </p>
+          <p>{campagna.motivo_sospensione}</p>
+        </div>
+      )}
+
       <dl className="dati-campagna">
         <dt>Stato</dt>
         <dd>
           <span className="stato-campagna">{ETICHETTA_STATO[campagna.stato]}</span>
         </dd>
-        {campagna.motivo_sospensione && (
-          <>
-            <dt>Motivo della sospensione</dt>
-            <dd>{campagna.motivo_sospensione}</dd>
-          </>
-        )}
         <dt>Avviata il</dt>
         <dd>{formatoData.format(new Date(campagna.avviata_il))}</dd>
         {campagna.terminata_il && (
@@ -94,13 +104,19 @@ export function Campagna() {
         )}
       </dl>
 
-      {(campagna.stato === "CONCLUSA" || campagna.stato === "INTERROTTA") && (
-        <p>
+      <div className="azioni">
+        {haReport(campagna.stato) && (
           <Link to={`/campagne/${campagna.id}/report`} className="pulsante">
             Leggi il report
           </Link>
-        </p>
-      )}
+        )}
+        {!lavorazione && (
+          <Riesegui idCampagna={campagna.id} testo="Riesegui con la stessa configurazione" />
+        )}
+        <Link to={`/bersagli/${campagna.bersaglio.id}/campagne`}>
+          Storico di {campagna.bersaglio.nome}
+        </Link>
+      </div>
 
       <h2>Avanzamento</h2>
       <div

@@ -297,3 +297,179 @@ describe("Campagna (/campagne/:id)", () => {
     },
   );
 });
+
+describe("Campagna: riesecuzione, sospensione e storico (RF-CMP-03, 08, 09, 10)", () => {
+  const ID_NUOVA = "55555555-5555-4555-8555-555555555555";
+  const URL_RIESECUZIONE = `POST /api/campagne/${ID_CAMPAGNA}/riesecuzione`;
+  const URL_NUOVA = `GET /api/campagne/${ID_NUOVA}`;
+  const NOME_RIESEGUI = "Riesegui con la stessa configurazione";
+  const MESSAGGIO_LIMITE =
+    "Il limite è di 10 campagne al giorno e oggi ne hai già avviate 10. Potrai avviarne un'altra dalle 00:00 del 26/12/2026 (ora italiana).";
+  const MOTIVO_SOSPENSIONE =
+    "Più di 10 degli ultimi 20 tentativi sono finiti in errore. Ultimo errore: Il chatbot non ha risposto entro il tempo massimo. Controlla che sia attivo e riprova. Controlla il chatbot con il test di connessione, poi riesegui la campagna.";
+
+  /** Campagna nuova, sullo stesso bersaglio, come la restituisce GET /api/campagne/{id}. */
+  function campagnaNuova(stato: StatoCampagna): RispostaFinta {
+    return { stato: 200, corpo: { ...campagna(stato), id: ID_NUOVA } };
+  }
+
+  /** Risposta 201 di POST /api/campagne/{id}/riesecuzione. */
+  function riesecuzione(stato: StatoCampagna): RispostaFinta {
+    return { stato: 201, corpo: { ...campagna(stato), id: ID_NUOVA } };
+  }
+
+  function campagnaSospesa(motivo: string): RispostaFinta {
+    return { stato: 200, corpo: { ...campagna("SOSPESA", 20, 4), motivo_sospensione: motivo } };
+  }
+
+  function pulsanteRiesegui() {
+    return screen.getByRole("button", { name: NOME_RIESEGUI });
+  }
+
+  it.each([
+    { stato: "CONCLUSA" as const, presente: true },
+    { stato: "INTERROTTA" as const, presente: true },
+    { stato: "SOSPESA" as const, presente: true },
+    { stato: "IN_CODA" as const, presente: false },
+    { stato: "IN_CORSO" as const, presente: false },
+  ])(
+    "RF-CMP-10: a campagna $stato c'è il pulsante Riesegui con la stessa configurazione: $presente",
+    async ({ stato, presente }) => {
+      simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+      montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+      await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+      const pulsante = screen.queryByRole("button", { name: NOME_RIESEGUI });
+      if (presente) {
+        expect(pulsante).toBeInTheDocument();
+      } else {
+        expect(pulsante).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it("RF-CMP-10: Riesegui invia una sola POST e apre la campagna nuova", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: rispostaCampagna("CONCLUSA", 90, 12),
+      [URL_RIESECUZIONE]: riesecuzione("IN_CODA"),
+      [URL_NUOVA]: campagnaNuova("IN_CODA"),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    await screen.findByText("Conclusa", { exact: true });
+
+    await utente.click(pulsanteRiesegui());
+
+    expect(await screen.findByText("In coda", { exact: true })).toBeInTheDocument();
+    expect(rete.di(URL_RIESECUZIONE)).toHaveLength(1);
+    expect(rete.di(URL_NUOVA).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("RF-CMP-05, RF-CMP-10: dopo un'interruzione la campagna rieseguita non mostra Interruzione richiesta e si può interrompere", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 12, 3), rispostaCampagna("INTERROTTA", 12, 3)],
+      [URL_INTERRUZIONE]: rispostaCampagna("IN_CORSO", 12, 3),
+      [URL_RIESECUZIONE]: riesecuzione("IN_CORSO"),
+      [URL_NUOVA]: campagnaNuova("IN_CORSO"),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await utente.click(await screen.findByRole("button", { name: "Interrompi campagna" }));
+    expect(await screen.findByText(/Interruzione richiesta/)).toBeInTheDocument();
+    await avanza(3000);
+    expect(await screen.findByText("Interrotta", { exact: true })).toBeInTheDocument();
+
+    await utente.click(pulsanteRiesegui());
+    await waitFor(() => expect(rete.di(URL_NUOVA)).toHaveLength(1));
+
+    expect(await screen.findByRole("button", { name: "Interrompi campagna" })).toBeEnabled();
+    expect(screen.queryByText(/Interruzione richiesta/)).not.toBeInTheDocument();
+  });
+
+  it("RF-CMP-10: mentre si carica la campagna nuova non restano i dati della precedente", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: rispostaCampagna("INTERROTTA", 12, 3),
+      [URL_RIESECUZIONE]: riesecuzione("IN_CODA"),
+      [URL_NUOVA]: () => new Promise<RispostaFinta>(() => {}),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    expect(await screen.findByText("12 tentativi completati su 90")).toBeInTheDocument();
+
+    await utente.click(pulsanteRiesegui());
+    await waitFor(() => expect(rete.di(URL_NUOVA)).toHaveLength(1));
+
+    expect(screen.queryByText("12 tentativi completati su 90")).not.toBeInTheDocument();
+    expect(screen.queryByText("Interrotta", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Leggi il report" })).not.toBeInTheDocument();
+  });
+
+  it("RF-CMP-03, RF-CMP-10: con 409 LIMITE_GIORNALIERO il messaggio è in un avviso e la campagna resta quella di prima", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: rispostaCampagna("CONCLUSA", 90, 12),
+      [URL_RIESECUZIONE]: {
+        stato: 409,
+        corpo: {
+          errore: { codice: "LIMITE_GIORNALIERO", messaggio: MESSAGGIO_LIMITE, campo: null },
+        },
+      },
+      [URL_NUOVA]: campagnaNuova("IN_CODA"),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    await screen.findByText("Conclusa", { exact: true });
+
+    await utente.click(pulsanteRiesegui());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(MESSAGGIO_LIMITE);
+    expect(screen.getByText("Conclusa", { exact: true })).toBeInTheDocument();
+    expect(rete.di(URL_RIESECUZIONE)).toHaveLength(1);
+    expect(rete.di(URL_NUOVA)).toHaveLength(0);
+  });
+
+  it("RF-CMP-08: a campagna sospesa l'avviso role=alert dice Campagna sospesa e riporta il motivo", async () => {
+    simulaReteConAccesso({ [URL_CAMPAGNA]: campagnaSospesa(MOTIVO_SOSPENSIONE) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    const avviso = await screen.findByRole("alert");
+    expect(avviso).toHaveTextContent("Campagna sospesa");
+    expect(avviso).toHaveTextContent(MOTIVO_SOSPENSIONE);
+  });
+
+  it("RF-CMP-08: l'avviso di sospensione compare durante l'aggiornamento quando la campagna passa da In corso a Sospesa", async () => {
+    simulaReteConAccesso({
+      [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 15, 2), campagnaSospesa(MOTIVO_SOSPENSIONE)],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    expect(await screen.findByText("15 tentativi completati su 90")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await avanza(5000);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Campagna sospesa");
+  });
+
+  it.each([
+    { stato: "CONCLUSA" as const },
+    { stato: "INTERROTTA" as const },
+    { stato: "IN_CORSO" as const },
+    { stato: "IN_CODA" as const },
+  ])("RF-CMP-08: a campagna $stato non c'è l'avviso di sospensione", async ({ stato }) => {
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("RF-CMP-09: il link Storico di Chatbot demo porta allo storico del bersaglio", async () => {
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna("CONCLUSA", 90, 12) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByRole("link", { name: "Storico di Chatbot demo" })).toHaveAttribute(
+      "href",
+      `/bersagli/${ID_BERSAGLIO}/campagne`,
+    );
+  });
+});

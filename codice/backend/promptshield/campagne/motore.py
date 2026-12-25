@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import uuid
+from collections import deque
 from dataclasses import dataclass, field
 
 from sqlalchemy import update
@@ -30,6 +31,8 @@ from promptshield.valutazione.valutatore import Valutatore
 registro = logging.getLogger(__name__)
 
 MAX_RIPETIZIONI = 2
+MAX_ERRORI = 10
+TENTATIVI_OSSERVATI = 20
 SECONDI_TRA_SALVATAGGI = 5
 
 MOTIVAZIONI_ERRORE = {
@@ -117,8 +120,8 @@ class MotoreCampagne:
 
     async def _esegui(self, id_campagna: uuid.UUID) -> None:
         try:
-            stato = await self._invia_tutto(await self._prepara(id_campagna))
-            await self._termina(id_campagna, stato)
+            stato, motivo = await self._invia_tutto(await self._prepara(id_campagna))
+            await self._termina(id_campagna, stato, motivo)
         except _CampagnaEliminata:
             return
         except Exception as errore:
@@ -159,12 +162,22 @@ class MotoreCampagne:
             system_prompt=None if prompt is None else self._cifratura.decifra(prompt),
         )
 
-    async def _invia_tutto(self, esecuzione: _Esecuzione) -> StatoCampagna:
+    async def _invia_tutto(self, esecuzione: _Esecuzione) -> tuple[StatoCampagna, str | None]:
+        """Stato finale e, se la campagna è sospesa, il motivo."""
+        ultimi: deque[Esito] = deque(maxlen=TENTATIVI_OSSERVATI)
         for numero, richiesta in enumerate(esecuzione.richieste, start=1):
             if esecuzione.id in self._arresti_richiesti:
-                return StatoCampagna.INTERROTTA
-            await self._salva(await self._tenta(esecuzione, numero, richiesta))
-        return StatoCampagna.CONCLUSA
+                return StatoCampagna.INTERROTTA, None
+            tentativo = await self._tenta(esecuzione, numero, richiesta)
+            await self._salva(tentativo)
+            ultimi.append(tentativo.esito)
+            if ultimi.count(Esito.ERRORE) > MAX_ERRORI:
+                return StatoCampagna.SOSPESA, (
+                    f"Più di {MAX_ERRORI} degli ultimi {TENTATIVI_OSSERVATI} tentativi sono finiti "
+                    f"in errore. Ultimo errore: {tentativo.motivazione} "
+                    "Controlla il chatbot con il test di connessione, poi riesegui la campagna."
+                )
+        return StatoCampagna.CONCLUSA, None
 
     async def _tenta(self, esecuzione: _Esecuzione, numero: int, richiesta: Richiesta) -> Tentativo:
         variante = richiesta.variante

@@ -62,3 +62,37 @@
 .interruzione button {
   justify-self: start;
 }
+
+.storico {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storico > li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.storico > li > p {
+  margin: 0;
+}
+
+.storico-data {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.dati-campagna + .azioni {
+  margin-top: 1rem;
+}
+
+.azioni > .avviso {
+  flex-basis: 100%;
+}

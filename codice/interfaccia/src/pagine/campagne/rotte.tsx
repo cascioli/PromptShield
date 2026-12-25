@@ -5,6 +5,7 @@ import { RichiedeAccesso } from "../../sessione/RichiedeAccesso";
 import { Campagna } from "./Campagna";
 import { NuovaCampagna } from "./NuovaCampagna";
 import { Report } from "./Report";
+import { Storico } from "./Storico";
 
 export const rotte: RottaPagina[] = [
   {
@@ -30,6 +31,14 @@ export const rotte: RottaPagina[] = [
     elemento: (
       <RichiedeAccesso>
         <Report />
+      </RichiedeAccesso>
+    ),
+  },
+  {
+    percorso: "/bersagli/:id/campagne",
+    elemento: (
+      <RichiedeAccesso>
+        <Storico />
       </RichiedeAccesso>
     ),
   },
