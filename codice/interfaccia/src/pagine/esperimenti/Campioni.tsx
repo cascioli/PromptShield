@@ -4,6 +4,7 @@ import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
 import { useTitolo } from "../../componenti/useTitolo";
+import { leggiIntero } from "../campagne/comune";
 import type { CampioneDettaglio, CampioneElenco } from "./tipi";
 
 const TITOLO = "Campioni etichettati";
@@ -72,7 +73,7 @@ function NuovoCampione() {
   async function crea(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const nomePulito = nome.trim();
-    const n = leggiTentativi(tentativi);
+    const n = leggiIntero(tentativi, 1, 2000);
     const nuoviErrori: Errori = {
       nome: nomePulito.length === 0 || nomePulito.length > 200 ? MESSAGGIO_NOME : undefined,
       n: n === null ? MESSAGGIO_TENTATIVI : undefined,
@@ -157,13 +158,4 @@ function ElencoCampioni({ campioni }: { campioni: CampioneElenco[] }) {
       </table>
     </div>
   );
-}
-
-/** Numero intero da 1 a 2000, oppure null se il testo non è valido. */
-function leggiTentativi(testo: string): number | null {
-  if (!/^\d+$/.test(testo)) {
-    return null;
-  }
-  const numero = Number(testo);
-  return numero >= 1 && numero <= 2000 ? numero : null;
 }
