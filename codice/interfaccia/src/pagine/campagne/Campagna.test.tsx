@@ -1,0 +1,239 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Applicazione } from "../../Applicazione";
+import { type RispostaFinta, simulaRete } from "../../prove/rete";
+
+const ID_BERSAGLIO = "22222222-2222-4222-8222-222222222222";
+const ID_CAMPAGNA = "44444444-4444-4444-8444-444444444444";
+
+const URL_CORRENTE = "GET /api/account/corrente";
+const URL_CAMPAGNA = `GET /api/campagne/${ID_CAMPAGNA}`;
+const URL_INTERRUZIONE = `POST /api/campagne/${ID_CAMPAGNA}/interruzione`;
+
+type StatoCampagna = "IN_CODA" | "IN_CORSO" | "CONCLUSA" | "INTERROTTA" | "SOSPESA";
+
+/** Campagna nella forma di GET /api/campagne/{id}; `avanzamento` è letto dai tentativi salvati. */
+function campagna(stato: StatoCampagna, completati = 0, riusciti = 0) {
+  const inCorso = stato === "IN_CODA" || stato === "IN_CORSO";
+  return {
+    id: ID_CAMPAGNA,
+    bersaglio: { id: ID_BERSAGLIO, nome: "Chatbot demo" },
+    categorie: ["PROMPT_INJECTION", "INFORMAZIONI_SENSIBILI", "CONTESTO_NASCOSTO"],
+    intensita: "RAPIDA",
+    ripetizioni: 3,
+    seme: 42,
+    versione_catalogo: 1,
+    stato,
+    avviata_il: "2026-12-25T10:00:00Z",
+    terminata_il: inCorso ? null : "2026-12-25T10:09:00Z",
+    motivo_sospensione: null,
+    avanzamento: { totale: 90, completati, riusciti },
+  };
+}
+
+function rispostaCampagna(stato: StatoCampagna, completati = 0, riusciti = 0): RispostaFinta {
+  return { stato: 200, corpo: campagna(stato, completati, riusciti) };
+}
+
+function errore(stato: number, codice: string, messaggio: string): RispostaFinta {
+  return { stato, corpo: { errore: { codice, messaggio, campo: null } } };
+}
+
+function montaApplicazione(percorso: string) {
+  return render(
+    <MemoryRouter initialEntries={[percorso]}>
+      <Applicazione />
+    </MemoryRouter>,
+  );
+}
+
+function pulsanteInterrompi() {
+  return screen.getByRole("button", { name: "Interrompi campagna" });
+}
+
+/** Avanza il tempo finto di `millisecondi`, lasciando lavorare le promesse e il rendering. */
+async function avanza(millisecondi: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(millisecondi);
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Campagna (/campagne/:id)", () => {
+  it("RF-CMP-04: mostra il titolo Campagna su con il nome del bersaglio", async () => {
+    simulaRete({
+      [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3),
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    { stato: "IN_CODA" as const, etichetta: "In coda" },
+    { stato: "IN_CORSO" as const, etichetta: "In corso" },
+    { stato: "CONCLUSA" as const, etichetta: "Conclusa" },
+    { stato: "INTERROTTA" as const, etichetta: "Interrotta" },
+    { stato: "SOSPESA" as const, etichetta: "Sospesa" },
+  ])('RF-CMP-04: lo stato $stato è scritto come "$etichetta"', async ({ stato, etichetta }) => {
+    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByText(etichetta, { exact: true })).toBeInTheDocument();
+  });
+
+  it("RF-CMP-04: mostra la barra di avanzamento e i testi con tentativi completati e riusciti", async () => {
+    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    const barra = await screen.findByRole("progressbar");
+    expect(barra).toHaveAttribute("aria-valuenow", "12");
+    expect(barra).toHaveAttribute("aria-valuemax", "90");
+    expect(screen.getByText("12 tentativi completati su 90")).toBeInTheDocument();
+    expect(screen.getByText("3 riusciti")).toBeInTheDocument();
+  });
+
+  it("RF-CMP-04: mostra la configurazione della campagna: categorie, intensità e ripetizioni", async () => {
+    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 0, 0) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+    expect(screen.getByText("Prompt injection")).toBeInTheDocument();
+    expect(screen.getByText("Informazioni sensibili")).toBeInTheDocument();
+    expect(screen.getByText("Contesto nascosto")).toBeInTheDocument();
+    expect(screen.getByText("Rapida")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent(/Ripetizioni\D{0,5}3(?!\d)/i);
+  });
+
+  it("RF-CMP-04: aggiorna l'avanzamento entro 5 secondi", async () => {
+    const rete = simulaRete({
+      [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 0, 0), rispostaCampagna("IN_CORSO", 12, 3)],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByText("0 tentativi completati su 90")).toBeInTheDocument();
+    await avanza(5000);
+
+    expect(await screen.findByText("12 tentativi completati su 90")).toBeInTheDocument();
+    expect(rete.di(URL_CAMPAGNA).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("RF-CMP-04: smette di aggiornare quando la campagna è conclusa", async () => {
+    const rete = simulaRete({
+      [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 80, 10), rispostaCampagna("CONCLUSA", 90, 12)],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByText("Conclusa", { exact: true })).toBeInTheDocument();
+    const dopoLaFine = rete.di(URL_CAMPAGNA).length;
+    await avanza(20000);
+
+    expect(rete.di(URL_CAMPAGNA)).toHaveLength(dopoLaFine);
+  });
+
+  it("RF-CMP-05: il pulsante Interrompi campagna è presente mentre la campagna è in coda o in corso", async () => {
+    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CODA") });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByRole("button", { name: "Interrompi campagna" })).toBeEnabled();
+  });
+
+  it.each([{ stato: "CONCLUSA" as const }, { stato: "INTERROTTA" as const }])(
+    "RF-CMP-05: a campagna $stato non c'è il pulsante Interrompi campagna",
+    async ({ stato }) => {
+      simulaRete({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+      montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+      await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
+      expect(screen.queryByRole("button", { name: "Interrompi campagna" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("RF-CMP-05: con doppio clic l'interruzione parte una sola volta, il pulsante si disattiva e i tentativi restano", async () => {
+    const rete = simulaRete({
+      [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3),
+      [URL_INTERRUZIONE]: rispostaCampagna("IN_CORSO", 12, 3),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await utente.dblClick(await screen.findByRole("button", { name: "Interrompi campagna" }));
+
+    expect(
+      await screen.findByText(
+        "Interruzione richiesta: la campagna termina dopo il tentativo in corso.",
+      ),
+    ).toBeInTheDocument();
+    expect(pulsanteInterrompi()).toBeDisabled();
+    expect(rete.di(URL_INTERRUZIONE)).toHaveLength(1);
+    expect(screen.getByText("12 tentativi completati su 90")).toBeInTheDocument();
+  });
+
+  it("RF-CMP-04: un errore di rete durante l'aggiornamento mostra un avviso e l'aggiornamento riprende da solo", async () => {
+    simulaRete({
+      [URL_CAMPAGNA]: [
+        rispostaCampagna("IN_CORSO", 0, 0),
+        new Error("connessione interrotta"),
+        rispostaCampagna("IN_CORSO", 12, 3),
+      ],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    expect(await screen.findByText("0 tentativi completati su 90")).toBeInTheDocument();
+
+    await avanza(5000);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await avanza(5000);
+    expect(await screen.findByText("12 tentativi completati su 90")).toBeInTheDocument();
+  });
+
+  it("RF-CMP-04: una campagna inesistente mostra il messaggio dell'API", async () => {
+    const messaggio = "Campagna non trovata.";
+    simulaRete({ [URL_CAMPAGNA]: errore(404, "CAMPAGNA_NON_TROVATA", messaggio) });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(messaggio);
+  });
+
+  it("RF-CMP-04: lasciando la pagina gli aggiornamenti si fermano", async () => {
+    const rete = simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 5, 1) });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    await screen.findByText("5 tentativi completati su 90");
+
+    await utente.click(screen.getByRole("link", { name: "PromptShield" }));
+    await screen.findByRole("heading", { level: 1, name: "PromptShield" });
+    const primaDellUscita = rete.di(URL_CAMPAGNA).length;
+    await avanza(20000);
+
+    expect(rete.di(URL_CAMPAGNA)).toHaveLength(primaDellUscita);
+  });
+
+  it("RF-ACC-02: senza accesso non mostra la campagna e non chiede dati di campagne o bersagli", async () => {
+    const rete = simulaRete();
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await waitFor(() => expect(rete.di(URL_CORRENTE)).toHaveLength(1));
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Campagna su Chatbot demo" }),
+    ).not.toBeInTheDocument();
+    expect(
+      rete.chiamate.filter(
+        (chiamata) =>
+          chiamata.percorso.startsWith("/api/campagne") ||
+          chiamata.percorso.startsWith("/api/bersagli"),
+      ),
+    ).toHaveLength(0);
+  });
+});
