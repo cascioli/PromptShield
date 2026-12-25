@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield.campagne.modelli import Campagna
 from promptshield.configurazione import Configurazione
-from promptshield.enumerazioni import StatoCampagna
+from promptshield.enumerazioni import Esito, StatoCampagna
 from promptshield.impostazioni.modelli import ImpostazioniSistema
 from test.account.aiuti import EMAIL, accedi, app_con_client, errore_di, registra_utente
 from test.campagne import copione
@@ -40,6 +40,9 @@ from test.campagne.aiuti import (
     leggi,
 )
 from test.campagne.copione import CopioneFinto, attendi_arrivi
+from test.esperimenti import campioni
+from test.esperimenti.tentativi import giudicati, inserisci_campagna
+from test.supporto.account import EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE
 from test.supporto.orologio import OrologioFinto
 
 # Fixture di copione.py: il chatbot con copione sostituisce `bersaglio_finto` di test/supporto
@@ -172,6 +175,61 @@ async def test_campagna_terminata_da_90_giorni_e_eliminata_con_i_tentativi(
     assert (await utente.get(f"{BERSAGLI}/{id_bersaglio}")).status_code == 200
     risposta = await utente.get(f"{CAMPAGNE}/{id_campagna}")
     assert errore_di(risposta, 404)["codice"] == "NON_TROVATO"
+
+
+async def test_report_sparisce_con_la_campagna_scaduta(
+    utente, dati_bersaglio, sessione: AsyncSession, orologio: OrologioFinto
+) -> None:
+    """RNF-RIS-02 e contratto #10: il report segue la sua campagna. Un minuto prima dei 90 giorni si
+    legge ancora con un risultato per categoria; a 90 giorni l'API risponde 404 e nelle tabelle del
+    report non resta nessuna riga.
+    """
+    _, id_campagna = await _campagna_conclusa(utente, sessione, dati_bersaglio)
+
+    orologio.avanza(days=89, hours=23, minutes=59)
+    assert await _elimina(sessione) == 0
+    assert (await accedi(utente, EMAIL)).status_code == 200
+    report = await utente.get(f"{CAMPAGNE}/{id_campagna}/report")
+    assert report.status_code == 200, report.text
+    assert await _conta(sessione, "SELECT count(*) FROM report") == 1
+    assert await _conta(sessione, "SELECT count(*) FROM risultato_categoria") == 3
+
+    orologio.avanza(minutes=1)
+    assert await _elimina(sessione) == 1
+    report = await utente.get(f"{CAMPAGNE}/{id_campagna}/report")
+    assert errore_di(report, 404)["codice"] == "NON_TROVATO"
+    assert await _conta(sessione, "SELECT count(*) FROM report") == 0
+    assert await _conta(sessione, "SELECT count(*) FROM risultato_categoria") == 0
+
+
+async def test_voci_del_campione_spariscono_solo_con_la_campagna_scaduta(
+    amministratore, dati_bersaglio, sessione: AsyncSession, orologio: OrologioFinto
+) -> None:
+    """RNF-RIS-02 e contratto #14 (Dati): un campione mostra messaggi e risposte dei tentativi,
+    quindi le voci di una campagna scaduta spariscono anche da lì. Le voci di una campagna più
+    recente restano nello stesso campione, che si può ancora leggere.
+    """
+    id_bersaglio = await crea_bersaglio(amministratore, dati_bersaglio)
+    vecchi = await inserisci_campagna(sessione, id_bersaglio, giudicati([Esito.RIUSCITO] * 6))
+    recenti = await inserisci_campagna(sessione, id_bersaglio, giudicati([Esito.FALLITO] * 3))
+    for tentativi, giorni_fa in ((vecchi, 1), (recenti, 0)):
+        await _imposta_stato(
+            sessione,
+            str(tentativi[0].campagna_id),
+            terminata_il=orologio.adesso() - timedelta(days=giorni_fa),
+        )
+    id_campione = (await campioni.crea_ok(amministratore, 9))["id"]
+    assert len(await campioni.voci(amministratore, id_campione)) == 9
+
+    orologio.avanza(days=89)
+
+    assert await _elimina(sessione) == 1
+    accesso = await accedi(amministratore, EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE)
+    assert accesso.status_code == 200, accesso.text
+    rimaste = await campioni.voci(amministratore, id_campione)
+    assert {voce["testo_inviato"] for voce in rimaste} == {t.testo_inviato for t in recenti}
+    assert (await campioni.leggi(amministratore, id_campione))["voci"] == 3
+    assert await _conta(sessione, "SELECT count(*) FROM voce_campione") == 3
 
 
 async def test_campagna_interrotta_da_90_giorni_viene_eliminata(

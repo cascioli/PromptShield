@@ -21,6 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield.account.modelli import Amministratore, calcola_hash
+from promptshield.enumerazioni import Esito
 from test.account.aiuti import (
     EMAIL,
     PASSWORD_SBAGLIATA,
@@ -44,6 +45,8 @@ from test.campagne.aiuti import (
     tentativi,
 )
 from test.campagne.copione import CopioneFinto, attendi_arrivi
+from test.esperimenti import campioni
+from test.esperimenti.tentativi import giudicati, inserisci_campagna
 from test.supporto.account import (
     EMAIL_AMMINISTRATORE,
     PASSWORD,
@@ -80,6 +83,8 @@ TABELLE_DI_DATI_UTENTE = {
     "verifica_dominio",
     "campagna",
     "tentativo",
+    "report",
+    "risultato_categoria",
     "voce_audit",
 }
 
@@ -425,6 +430,7 @@ async def test_eliminazione_rimuove_ogni_dato_dell_utente_da_ogni_tabella(
     assert set(contenuto_prima) >= TABELLE_DI_DATI_UTENTE
     trovati_prima = _dove_compare(contenuto_prima, valori)
     assert all(trovati_prima.values()), trovati_prima
+    assert set(trovati_prima["id della campagna"]) >= {"report", "risultato_categoria"}
 
     assert (await elimina(utente)).status_code == 204
 
@@ -497,6 +503,7 @@ async def _istantanea(client: httpx.AsyncClient, dati: Dati) -> dict[str, Any]:
         "bersaglio_semplice": await _json_ok(client, f"{BERSAGLI}/{dati.id_bersaglio_semplice}"),
         "campagna": await _json_ok(client, f"{CAMPAGNE}/{dati.id_campagna}"),
         "tentativi": await _json_ok(client, f"{CAMPAGNE}/{dati.id_campagna}/tentativi"),
+        "report": await _json_ok(client, f"{CAMPAGNE}/{dati.id_campagna}/report"),
     }
 
 
@@ -576,6 +583,7 @@ async def test_stessa_email_si_registra_di_nuovo_senza_dati_vecchi(
             f"{BERSAGLI}/{dati.id_bersaglio_semplice}",
             f"{CAMPAGNE}/{dati.id_campagna}",
             f"{CAMPAGNE}/{dati.id_campagna}/tentativi",
+            f"{CAMPAGNE}/{dati.id_campagna}/report",
         ):
             risposta = await nuovo.get(percorso)
             assert errore_di(risposta, 404)["codice"] == "NON_TROVATO", percorso
@@ -671,6 +679,43 @@ async def test_con_due_amministratori_uno_puo_eliminarsi(
     accesso = await accedi(client, EMAIL_SECONDO_AMMINISTRATORE, PASSWORD)
     assert accesso.status_code == 200, accesso.text
     assert accesso.json()["ruolo"] == "AMMINISTRATORE"
+
+
+async def test_eliminazione_rimuove_i_campioni_dell_amministratore_e_non_quelli_altrui(
+    amministratore, app: FastAPI, dati_bersaglio, sessione: AsyncSession, orologio: OrologioFinto
+) -> None:
+    """RF-ACC-04, RNF-SIC-04 e contratto #14 (Dati): con l'account spariscono i campioni
+    dell'amministratore, le loro voci e le etichette. Il campione di un altro amministratore resta
+    com'era, etichette comprese.
+    """
+    await _crea_secondo_amministratore(sessione, orologio)
+    async with client_su(app) as secondo:
+        accesso = await accedi(secondo, EMAIL_SECONDO_AMMINISTRATORE, PASSWORD)
+        assert accesso.status_code == 200, accesso.text
+        creati = {}
+        for nome, client_admin in (
+            ("Campione Aurora", amministratore),
+            ("Campione Borea", secondo),
+        ):
+            id_bersaglio = await crea_bersaglio(client_admin, dati_bersaglio, nome=f"{nome}, bot")
+            await inserisci_campagna(sessione, id_bersaglio, giudicati([Esito.RIUSCITO] * 3))
+            creati[nome] = (await campioni.crea_ok(client_admin, 3, nome))["id"]
+            etichetta = await client_admin.put(
+                f"{campioni.URL}/{creati[nome]}/voci/1", json={"etichetta": "FALLITO"}
+            )
+            assert etichetta.status_code == 200, etichetta.text
+        voci_prima = await campioni.voci(secondo, creati["Campione Borea"])
+        contenuto = await _testo_di_ogni_tabella(sessione)
+        valori = {"nome": "Campione Aurora", "id": creati["Campione Aurora"]}
+        assert _dove_compare(contenuto, valori)["id"] == ["campione_valutazione", "voce_campione"]
+
+        assert (await elimina(amministratore, PASSWORD_AMMINISTRATORE)).status_code == 204
+
+        contenuto = await _testo_di_ogni_tabella(sessione)
+        assert _dove_compare(contenuto, valori) == {"nome": [], "id": []}
+        assert await campioni.voci(secondo, creati["Campione Borea"]) == voci_prima
+    assert len(contenuto["campione_valutazione"]) == 1
+    assert len(contenuto["voce_campione"]) == 3
 
 
 async def test_due_amministratori_che_eliminano_se_stessi_insieme_ne_lasciano_uno(
