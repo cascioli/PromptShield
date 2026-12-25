@@ -98,7 +98,10 @@ async def test_base_dati_non_contiene_il_valore_del_cookie(
 
     numero_sessioni = await sessione.scalar(text("SELECT count(*) FROM sessione"))
     assert numero_sessioni == 1
-    assert valore not in await contenuto_account(sessione)
+    contenuto = await contenuto_account(sessione)
+    assert valore not in contenuto
+    # Le colonne binarie sono lette in esadecimale
+    assert valore.encode().hex() not in contenuto
 
 
 async def test_password_errata_e_email_inesistente_hanno_stessa_risposta(
