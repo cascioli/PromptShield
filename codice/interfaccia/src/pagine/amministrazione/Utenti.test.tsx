@@ -276,6 +276,27 @@ describe("Pagina Utenti: elenco e ricerca (RF-ADM-01, contratto #16)", () => {
     expect(screen.queryByRole("button", { name: "Mostra altri" })).not.toBeInTheDocument();
   });
 
+  it("contratto #16: se Mostra altri risponde dopo una nuova ricerca, i suoi utenti non si aggiungono ai risultati", async () => {
+    const utenti = Array.from({ length: 53 }, (_, indice) => fixtureUtente(indice + 1));
+    const { attesa, rispondi } = attesaRisposta();
+    montaRete(utenti, {
+      [URL_UTENTI]: (url) => (url.searchParams.has("dopo") ? attesa : paginaUtenti(utenti, url)),
+    });
+    const utente = userEvent.setup();
+    montaPagina();
+    await screen.findByText(fixtureUtente(50).email);
+
+    await utente.click(screen.getByRole("button", { name: "Mostra altri" }));
+    await utente.type(campoCerca(), fixtureUtente(7).email);
+    await utente.click(pulsanteCerca());
+    await waitFor(() => expect(righeDati()).toHaveLength(1));
+    await act(async () => rispondi({ stato: 200, corpo: [fixtureUtente(51)] }));
+
+    expect(righeDati()).toHaveLength(1);
+    expect(screen.getByText(fixtureUtente(7).email)).toBeInTheDocument();
+    expect(screen.queryByText(fixtureUtente(51).email)).not.toBeInTheDocument();
+  });
+
   it("contratto #16: una nuova ricerca riparte dall'inizio: niente dopo e la lista non si somma a quella precedente", async () => {
     const utenti = Array.from({ length: 53 }, (_, indice) => fixtureUtente(indice + 1));
     const rete = montaRete(utenti);
