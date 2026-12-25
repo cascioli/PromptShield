@@ -1,4 +1,7 @@
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+FUSO_ORARIO = ZoneInfo("Europe/Rome")
 
 
 def adesso() -> datetime:
