@@ -9,6 +9,7 @@ import { Avviso } from "./Avviso";
 import { ImportaAttacchi } from "./ImportaAttacchi";
 import { Sottopagina } from "./Sottopagina";
 import type { AttaccoApi } from "./tipiAttacco";
+import { useFuoco } from "./useFuoco";
 
 const TITOLO = "Attacchi";
 
@@ -26,6 +27,7 @@ export function Attacchi() {
   const [occupati, setOccupati] = useState<string[]>([]);
   const [esitoAzione, setEsitoAzione] = useState<string | null>(null);
   const [erroreAzione, setErroreAzione] = useState<string | null>(null);
+  const fuocoSu = useFuoco();
 
   async function cambiaStato(attacco: AttaccoApi) {
     const azione = attacco.attivo ? "disattivazione" : "riattivazione";
@@ -40,9 +42,12 @@ export function Attacchi() {
       );
       setAggiornati((attuali) => ({ ...attuali, [attacco.id]: nuovo }));
       setEsitoAzione(`Attacco ${attacco.id} ${verbo}.`);
+      // Con un filtro sullo stato la riga sparisce insieme al suo pulsante
+      fuocoSu(stato === "TUTTI" ? attacco.id : "esito");
     } catch (problema) {
       if (!(problema instanceof ErroreApi)) throw problema;
       setErroreAzione(problema.message);
+      fuocoSu(attacco.id);
     } finally {
       setOccupati((attuali) => attuali.filter((id) => id !== attacco.id));
     }
@@ -84,7 +89,11 @@ export function Attacchi() {
       </div>
 
       {erroreAzione && <Avviso messaggio={erroreAzione} />}
-      {esitoAzione && <p role="status">{esitoAzione}</p>}
+      {esitoAzione && (
+        <p role="status" tabIndex={-1} data-fuoco="esito">
+          {esitoAzione}
+        </p>
+      )}
 
       {elenco.fase === "attesa" && <p role="status">Caricamento…</p>}
       {elenco.fase === "errore" && (
@@ -154,6 +163,7 @@ function TabellaAttacchi({ attacchi, categoria, stato, occupati, onCambia }: Tab
                     <button
                       type="button"
                       className="secondario"
+                      data-fuoco={voce.id}
                       disabled={occupati.includes(voce.id)}
                       aria-label={`${verbo} ${voce.id}`}
                       onClick={() => onCambia(voce)}

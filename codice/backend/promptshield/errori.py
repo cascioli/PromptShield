@@ -73,13 +73,22 @@ VIOLAZIONI = {
     "literal_error": "Il valore non è tra quelli ammessi.",
 }
 
+# Al posto di "almeno 1 caratteri"
+VIOLAZIONI_VUOTO = {
+    "string_too_short": "Il campo non può essere vuoto.",
+    "too_short": "Indica almeno un elemento.",
+}
+
 
 def spiega_violazione(violazione: ErrorDetails | dict[str, Any]) -> str:
     """Spiegazione in italiano di una voce di `ValidationError.errors()`."""
     contesto = violazione.get("ctx", {})
-    if violazione["type"] == "value_error":
+    tipo = violazione["type"]
+    if tipo == "value_error":
         return str(contesto["error"])
-    modello = VIOLAZIONI.get(violazione["type"])
+    if contesto.get("min_length") == 1 and tipo in VIOLAZIONI_VUOTO:
+        return VIOLAZIONI_VUOTO[tipo]
+    modello = VIOLAZIONI.get(tipo)
     return (
         modello.format(**contesto) if modello else "Il valore non è valido. Correggilo e riprova."
     )

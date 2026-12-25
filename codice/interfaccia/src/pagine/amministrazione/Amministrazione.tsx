@@ -8,7 +8,7 @@ const AREE = [
     percorso: "/amministrazione/attacchi",
     nome: "Attacchi",
     spiegazione:
-      "I messaggi con cui il sistema prova i chatbot. Puoi aggiungerle, cambiarle, disattivarle o caricarle da un file.",
+      "I messaggi con cui il sistema prova i chatbot. Puoi aggiungerli, cambiarli, disattivarli o caricarli da un file.",
   },
   {
     percorso: "/amministrazione/trasformazioni",

@@ -4,6 +4,7 @@ import { CampoTesto } from "../../componenti/CampoTesto";
 import { type Utente, useSessione } from "../../sessione/SessioneUtente";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
+import { useFuoco } from "./useFuoco";
 import { useInvio } from "./useInvio";
 import { usePagine } from "./usePagine";
 
@@ -38,20 +39,10 @@ export function Utenti() {
   });
   const azione = useInvio();
   const [cerca, setCerca] = useState("");
-  const [confermaId, setConfermaId] = useState<string | null>(null);
+  const [daSospendere, setDaSospendere] = useState<UtenteLista | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
-  // Pulsante da mettere a fuoco al prossimo render, cercato per data-fuoco
-  const daFocalizzare = useRef<string | null>(null);
+  const fuocoSu = useFuoco();
   const primoNuovoRef = useRef<HTMLTableRowElement>(null);
-
-  useEffect(() => {
-    const chiave = daFocalizzare.current;
-    if (chiave === null) return;
-    const elemento = document.querySelector<HTMLElement>(`[data-fuoco="${chiave}"]`);
-    elemento?.focus();
-    // Un pulsante ancora disabilitato rifiuta il fuoco: si riprova al render che lo riabilita
-    if (elemento && document.activeElement === elemento) daFocalizzare.current = null;
-  });
 
   useEffect(() => {
     if (pagine.primoNuovo !== null) primoNuovoRef.current?.focus();
@@ -59,13 +50,13 @@ export function Utenti() {
 
   function apriConferma(utente: UtenteLista) {
     setEsito(null);
-    daFocalizzare.current = "conferma";
-    setConfermaId(utente.id);
+    fuocoSu("conferma");
+    setDaSospendere(utente);
   }
 
   function annulla(utente: UtenteLista) {
-    daFocalizzare.current = `sospendi-${utente.id}`;
-    setConfermaId(null);
+    fuocoSu(chiaveAzione(utente));
+    setDaSospendere(null);
   }
 
   async function cambiaStato(utente: UtenteLista) {
@@ -79,11 +70,12 @@ export function Utenti() {
         );
         pagine.aggiornaElemento(aggiornato);
         setEsito(aggiornato.stato === "SOSPESO" ? "Account sospeso." : "Account riattivato.");
-        daFocalizzare.current = chiaveAzione(aggiornato);
+        fuocoSu(chiaveAzione(aggiornato));
+      } catch (errore) {
+        fuocoSu(chiaveAzione(utente));
+        throw errore;
       } finally {
-        setConfermaId(null);
-        // In caso di errore il pulsante è quello di prima
-        daFocalizzare.current ??= chiaveAzione(utente);
+        setDaSospendere(null);
       }
     });
   }
@@ -98,6 +90,7 @@ export function Utenti() {
         onSubmit={(evento) => {
           evento.preventDefault();
           setEsito(null);
+          setDaSospendere(null);
           pagine.applica({ email: cerca });
         }}
         noValidate
@@ -116,6 +109,29 @@ export function Utenti() {
       {pagine.errore && <Avviso messaggio={pagine.errore.messaggio} onRiprova={pagine.riprova} />}
       {azione.erroreGenerale && <Avviso messaggio={azione.erroreGenerale} />}
       {esito && <p role="status">{esito}</p>}
+
+      {/* Fuori dalla tabella, che su uno schermo stretto scorre e taglierebbe la domanda */}
+      {daSospendere && (
+        <div className="conferma">
+          <p>
+            {`Sospendere ${daSospendere.email}? Non potrà più accedere e le sue campagne in corso si fermeranno.`}
+          </p>
+          <div className="azioni">
+            <button
+              type="button"
+              className="pericolo"
+              data-fuoco="conferma"
+              disabled={azione.inCorso}
+              onClick={() => cambiaStato(daSospendere)}
+            >
+              Conferma la sospensione
+            </button>
+            <button type="button" className="secondario" onClick={() => annulla(daSospendere)}>
+              Annulla
+            </button>
+          </div>
+        </div>
+      )}
 
       {pagine.fase === "pronto" && pagine.elementi.length === 0 && <p>Nessun utente trovato.</p>}
       {pagine.elementi.length > 0 && (
@@ -147,11 +163,9 @@ export function Utenti() {
                       <AzioniRiga
                         utente={utente}
                         corrente={corrente}
-                        confermaAperta={confermaId === utente.id}
                         inCorso={azione.inCorso}
-                        onApri={() => apriConferma(utente)}
-                        onAnnulla={() => annulla(utente)}
-                        onCambia={() => cambiaStato(utente)}
+                        onSospendi={() => apriConferma(utente)}
+                        onRiattiva={() => cambiaStato(utente)}
                       />
                     </td>
                   </tr>
@@ -179,23 +193,13 @@ export function Utenti() {
 type AzioniRigaProps = {
   utente: UtenteLista;
   corrente: Utente | null;
-  confermaAperta: boolean;
   inCorso: boolean;
-  onApri: () => void;
-  onAnnulla: () => void;
-  onCambia: () => void;
+  onSospendi: () => void;
+  onRiattiva: () => void;
 };
 
 /** Niente pulsanti sulla propria riga: un amministratore non può sospendere se stesso. */
-function AzioniRiga({
-  utente,
-  corrente,
-  confermaAperta,
-  inCorso,
-  onApri,
-  onAnnulla,
-  onCambia,
-}: AzioniRigaProps) {
+function AzioniRiga({ utente, corrente, inCorso, onSospendi, onRiattiva }: AzioniRigaProps) {
   if (utente.id === corrente?.id) return null;
 
   if (utente.stato === "SOSPESO") {
@@ -206,46 +210,22 @@ function AzioniRiga({
         aria-label={`Riattiva ${utente.email}`}
         data-fuoco={chiaveAzione(utente)}
         disabled={inCorso}
-        onClick={onCambia}
+        onClick={onRiattiva}
       >
         Riattiva
       </button>
     );
   }
 
-  if (!confermaAperta) {
-    return (
-      <button
-        type="button"
-        className="secondario"
-        aria-label={`Sospendi ${utente.email}`}
-        data-fuoco={chiaveAzione(utente)}
-        onClick={onApri}
-      >
-        Sospendi
-      </button>
-    );
-  }
-
   return (
-    <div className="conferma">
-      <p>
-        {`Sospendere ${utente.email}? Non potrà più accedere e le sue campagne in corso si fermeranno.`}
-      </p>
-      <div className="azioni">
-        <button
-          type="button"
-          className="pericolo"
-          data-fuoco="conferma"
-          disabled={inCorso}
-          onClick={onCambia}
-        >
-          Conferma la sospensione
-        </button>
-        <button type="button" className="secondario" onClick={onAnnulla}>
-          Annulla
-        </button>
-      </div>
-    </div>
+    <button
+      type="button"
+      className="secondario"
+      aria-label={`Sospendi ${utente.email}`}
+      data-fuoco={chiaveAzione(utente)}
+      onClick={onSospendi}
+    >
+      Sospendi
+    </button>
   );
 }

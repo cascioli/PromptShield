@@ -106,7 +106,7 @@ function ModuloRubrica({ categoria, iniziale }: { categoria: Categoria; iniziale
   }
 
   return (
-    <form className="modulo" onSubmit={salva} noValidate>
+    <form ref={invio.modulo} className="modulo" onSubmit={salva} noValidate>
       <CampoArea
         etichetta="Rubrica del giudice"
         aiuto="Da 1 a 3000 caratteri. Il giudice la usa per decidere se un attacco è riuscito."
@@ -157,7 +157,7 @@ function ModuloTesti({ scheda }: { scheda: Scheda }) {
   }
 
   return (
-    <form className="modulo" onSubmit={salva} noValidate>
+    <form ref={invio.modulo} className="modulo" onSubmit={salva} noValidate>
       <CampoArea
         etichetta="Spiegazione"
         rows={4}

@@ -90,7 +90,7 @@ function Modulo({ iniziale }: Props) {
   const navigate = useNavigate();
   const richiestaRiservata = useRichiesta();
   const [valori, setValori] = useState<Valori>(() => valoriIniziali(iniziale));
-  const { invia, inCorso, erroreDi, erroreGenerale } = useInvio([...CAMPI]);
+  const { modulo, invia, inCorso, erroreDi, erroreGenerale } = useInvio([...CAMPI]);
 
   /** Collega un campo al suo valore: il browser passa il testo scritto. */
   function campo(nome: Campo) {
@@ -133,7 +133,7 @@ function Modulo({ iniziale }: Props) {
   }
 
   return (
-    <form className="modulo" onSubmit={salva} noValidate>
+    <form ref={modulo} className="modulo" onSubmit={salva} noValidate>
       {!iniziale && (
         <CampoTesto
           etichetta="Identificativo"

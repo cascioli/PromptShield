@@ -8,7 +8,7 @@ type Props = { titolo: string; sommario?: ReactNode; children: ReactNode };
 export function Sottopagina({ titolo, sommario, children }: Props) {
   useTitolo(titolo);
   return (
-    <article>
+    <article className="amministrazione">
       <p>
         <Link to="/amministrazione">Torna all'amministrazione</Link>
       </p>

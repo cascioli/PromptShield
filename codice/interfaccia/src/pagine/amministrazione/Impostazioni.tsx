@@ -1,9 +1,9 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
-import { useInvio } from "./useInvio";
+import { useInvio, vaiAlPrimoErrore } from "./useInvio";
 
 type Limiti = {
   max_campagne_giornaliere: number;
@@ -130,11 +130,15 @@ export function Impostazioni() {
 
 function ModuloLimiti({ limiti }: { limiti: Limiti }) {
   const richiestaRiservata = useRichiesta();
-  const { invia, inCorso, erroreDi, erroreGenerale } = useInvio(CAMPI_LIMITI);
+  const { modulo, invia, inCorso, erroreDi, erroreGenerale } = useInvio(CAMPI_LIMITI);
   const [valori, setValori] = useState<Testi>(() => daLimiti(limiti));
   const [locali, setLocali] = useState<Errori>({});
   const [esito, setEsito] = useState<string | null>(null);
   const idErroreSoglie = useId();
+
+  useEffect(() => {
+    if (Object.keys(locali).length > 0) vaiAlPrimoErrore(modulo.current);
+  }, [locali, modulo]);
 
   const cambia = (chiave: Chiave) => (evento: { target: { value: string } }) =>
     setValori((precedenti) => ({ ...precedenti, [chiave]: evento.target.value }));
@@ -162,7 +166,7 @@ function ModuloLimiti({ limiti }: { limiti: Limiti }) {
   return (
     <>
       <h2>Limiti</h2>
-      <form className="modulo" onSubmit={salva} noValidate>
+      <form ref={modulo} className="modulo" onSubmit={salva} noValidate>
         <CampoTesto
           etichetta="Campagne al giorno per utente"
           aiuto="Da 1 a 1000."

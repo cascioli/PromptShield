@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErroreApi } from "../../api/richiesta";
+
+/** In un modulo lungo il campo da correggere può essere fuori dallo schermo. */
+export function vaiAlPrimoErrore(modulo: HTMLFormElement | null) {
+  modulo?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+}
 
 type Problema = { campo: string | null; messaggio: string };
 
 /**
  * Invio di un modulo. `campi` sono i nomi che il modulo mostra: un errore dell'API su uno di loro, o
- * su una sua parte (`campo.0`), va accanto al campo; ogni altro errore è generale.
+ * su una sua parte (`campo.0`), va accanto al campo; ogni altro errore è generale. `modulo` è il ref
+ * del <form>: serve a portare il fuoco sul campo sbagliato.
  */
 export function useInvio(campi: readonly string[] = []) {
   const [inCorso, setInCorso] = useState(false);
   const [problema, setProblema] = useState<Problema | null>(null);
+  const modulo = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (problema) vaiAlPrimoErrore(modulo.current);
+  }, [problema]);
 
   async function invia(azione: () => Promise<void>) {
     setProblema(null);
@@ -30,6 +41,7 @@ export function useInvio(campi: readonly string[] = []) {
   }
 
   return {
+    modulo,
     invia,
     inCorso,
     problema,
