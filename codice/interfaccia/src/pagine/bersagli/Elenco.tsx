@@ -138,6 +138,9 @@ function VoceBersaglio({
       <p className="bersagli-url">{voce.url}</p>
       <p>{ultimaCampagna(voce)}</p>
       <div className="azioni">
+        <Link to={`/bersagli/${voce.id}/campagne`} aria-label={`Storico di ${voce.nome}`}>
+          Storico
+        </Link>
         <Link to={`/bersagli/${voce.id}/modifica`} aria-label={`Modifica ${voce.nome}`}>
           Modifica
         </Link>
