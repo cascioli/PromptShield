@@ -18,6 +18,8 @@ Dalla cartella `codice/`:
    cp .env.example .env
    ```
 
+   Sono la password della base dati, le credenziali del primo amministratore e il contatto mostrato nell'informativa sulla privacy. Le credenziali dell'amministratore servono solo al primo avvio: dopo si possono svuotare.
+
    Se la porta 443 è occupata, cambia `PORTA_HTTPS`.
 
 2. Avvia tutto con un comando:

@@ -16,8 +16,10 @@ from promptshield.app import crea_app
 from promptshield.basedati import crea_motore
 from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.configurazione import Configurazione
+from test.finti.bersaglio import BersaglioFinto
 from test.finti.ollama import OllamaFinto
 from test.finti.server import avvia_server
+from test.supporto.account import EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE
 
 RADICE = Path(__file__).parents[2]
 CATALOGO = RADICE.parent / "catalogo"
@@ -76,13 +78,20 @@ async def ollama() -> AsyncIterator[OllamaFinto]:
 
 
 @pytest.fixture
-def configurazione(url_base_dati: str, ollama: OllamaFinto) -> Configurazione:
+def configurazione(
+    url_base_dati: str, ollama: OllamaFinto, bersaglio_finto: BersaglioFinto
+) -> Configurazione:
     return Configurazione(
         _env_file=None,
         database_url=url_base_dati,
         ollama_url=ollama.url,
         modello_giudice="giudice-di-prova",
         modello_chatbot="chatbot-di-prova",
+        amministratore_email=EMAIL_AMMINISTRATORE,
+        amministratore_password=PASSWORD_AMMINISTRATORE,
+        contatto_informativa="contatto@example.org",
+        chiave_cifratura="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        chatbot_dimostrativo_url=bersaglio_finto.url,
     )
 
 

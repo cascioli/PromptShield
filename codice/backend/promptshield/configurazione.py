@@ -1,7 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ErroreConfigurazione(Exception):
+    """Valore mancante o non valido: il messaggio dice quale variabile correggere."""
 
 
 class Configurazione(BaseSettings):
@@ -19,6 +24,11 @@ class Configurazione(BaseSettings):
 
     # Catalogo degli attacchi
     cartella_catalogo: Path = Path("catalogo")
+
+    # Account: il primo amministratore è creato all'avvio, se non esiste già
+    amministratore_email: str | None = None
+    amministratore_password: SecretStr | None = None
+    contatto_informativa: str = ""
 
 
 @lru_cache

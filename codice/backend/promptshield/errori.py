@@ -57,6 +57,8 @@ VIOLAZIONI = {
     "int_parsing": "Il valore deve essere un numero intero.",
     "int_type": "Il valore deve essere un numero intero.",
     "float_parsing": "Il valore deve essere un numero.",
+    "bool_type": "Il valore deve essere vero o falso.",
+    "email": "L'indirizzo email non è valido. Scrivilo nella forma nome@dominio.it.",
     "enum": "Il valore non è tra quelli ammessi.",
 }
 

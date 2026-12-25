@@ -66,6 +66,9 @@ jobs:
       - name: Configurazione senza Ollama, per non scaricare i modelli
         run: |
           sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+              -e "s/^AMMINISTRATORE_EMAIL=.*/AMMINISTRATORE_EMAIL=admin@example.org/" \
+              -e "s/^AMMINISTRATORE_PASSWORD=.*/AMMINISTRATORE_PASSWORD=$(openssl rand -hex 12)/" \
+              -e "s/^CONTATTO_INFORMATIVA=.*/CONTATTO_INFORMATIVA=contatto@example.org/" \
               -e "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=/" .env.example > .env
       - run: docker compose up -d --build --wait
       - run: prove/avvio.sh --ollama no
