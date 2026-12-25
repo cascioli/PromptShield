@@ -207,7 +207,7 @@ class ServizioBersagli:
             raise ErroreApplicazione(
                 409,
                 "CODICE_CAMBIATO",
-                "Il codice è cambiato durante la verifica. Pubblica quello nuovo e riprova.",
+                "Il codice è cambiato durante la verifica. Ricarica la pagina per vedere il nuovo.",
             )
         await self._db.commit()
 

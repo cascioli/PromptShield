@@ -8,7 +8,7 @@ RUN uv sync --frozen --no-dev
 COPY alembic.ini ./
 COPY migrazioni ./migrazioni
 COPY promptshield ./promptshield
-RUN useradd --system --no-create-home promptshield
+RUN useradd --system --no-create-home promptshield && mkdir /dati && chown promptshield /dati
 USER promptshield
 EXPOSE 8000
 # Un solo processo: il motore delle campagne vive nel backend

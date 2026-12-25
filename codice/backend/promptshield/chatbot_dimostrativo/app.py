@@ -9,6 +9,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from promptshield.chatbot_dimostrativo.configurazione import ConfigurazioneChatbot
+from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.chatbot_dimostrativo.servizio import ChatbotDimostrativo
 from promptshield.errori import RispostaErrore, registra_gestori
 from promptshield.ollama import ClientOllama
@@ -36,10 +37,13 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
     @asynccontextmanager
     async def ciclo_di_vita(app: FastAPI) -> AsyncIterator[None]:
         ollama = ClientOllama(configurazione.ollama_url)
-        app.state.chatbot = ChatbotDimostrativo(
-            ollama, configurazione.modello_chatbot, configurazione.temperatura_chatbot
-        )
         try:
+            app.state.chatbot = ChatbotDimostrativo(
+                ollama,
+                configurazione.modello_chatbot,
+                configurazione.temperatura_chatbot,
+                configurazione.file_difese,
+            )
             yield
         finally:
             await ollama.chiudi()
@@ -48,7 +52,7 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
         title="Chatbot dimostrativo PromptShield",
         version="0.1.0",
         summary="Assistente di un negozio fittizio, bersaglio delle prove di sicurezza.",
-        # Nessuna documentazione interattiva né schema: il chatbot espone solo le rotte che servono
+        # Nessuna documentazione interattiva né schema: il chatbot espone solo le sue rotte
         openapi_url=None,
         docs_url=None,
         redoc_url=None,
@@ -69,6 +73,22 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
         if not configurazione.codice_verifica_dominio:
             raise HTTPException(404)
         return PlainTextResponse(configurazione.codice_verifica_dominio)
+
+    @app.get("/difese", response_model=ConfigurazioneDifesa)
+    async def difese(richiesta: Request) -> ConfigurazioneDifesa:
+        return _chatbot(richiesta).configurazione
+
+    @app.put(
+        "/difese",
+        response_model=ConfigurazioneDifesa,
+        responses={422: {"model": RispostaErrore}},
+    )
+    async def configura_difese(
+        corpo: ConfigurazioneDifesa, richiesta: Request
+    ) -> ConfigurazioneDifesa:
+        chatbot = _chatbot(richiesta)
+        chatbot.configura(corpo)
+        return chatbot.configurazione
 
     @app.get("/salute")
     async def salute() -> dict[str, str]:

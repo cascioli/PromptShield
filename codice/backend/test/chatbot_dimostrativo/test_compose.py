@@ -101,3 +101,21 @@ def test_solo_caddy_pubblica_porte_e_solo_su_localhost() -> None:
     assert servizi["caddy"]["ports"]
     for porta in servizi["caddy"]["ports"]:
         assert str(porta).startswith("127.0.0.1:"), porta
+
+
+def test_chatbot_salva_le_difese_nel_volume_dati() -> None:
+    """RF-DEM-02 e contratto del ticket #12: il servizio `chatbot` riceve `FILE_DIFESE` =
+    `/dati/difese.json` e monta sul percorso `/dati` il volume nominato `dati_chatbot`, che è
+    dichiarato tra i volumi di primo livello. La configurazione delle difese sopravvive così al
+    riavvio del container.
+    """
+    dati = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
+    chatbot = dati["services"]["chatbot"]
+
+    assert _ambiente(chatbot)["FILE_DIFESE"] == "/dati/difese.json"
+    montaggi = {}
+    for voce in chatbot.get("volumes", []):
+        origine, _, destinazione = str(voce).partition(":")
+        montaggi[destinazione.split(":")[0]] = origine
+    assert montaggi.get("/dati") == "dati_chatbot"
+    assert "dati_chatbot" in dati["volumes"]
