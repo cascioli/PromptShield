@@ -1,9 +1,25 @@
-from sqlalchemy import update
-from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
+from dataclasses import dataclass
+from datetime import date
 
+from sqlalchemy import Date, cast, func, select, tuple_, update
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
+
+from promptshield import orologio
 from promptshield.account.modelli import Utente
 from promptshield.audit.azioni import AzioneAudit
 from promptshield.audit.modelli import VoceAudit
+
+
+@dataclass(frozen=True)
+class FiltriAudit:
+    azione: AzioneAudit | None = None
+    # Parte dell'email
+    autore: str | None = None
+    # Giorni compresi, in ora italiana
+    dal: date | None = None
+    al: date | None = None
 
 
 class RegistroAudit:
@@ -25,3 +41,34 @@ class RegistroAudit:
             .values(autore_id=None, dettagli="rimossi con l'account")
             .execution_options(synchronize_session=False)
         )
+
+    async def cerca(
+        self, filtri: FiltriAudit, limite: int, dopo: uuid.UUID | None = None
+    ) -> list[VoceAudit] | None:
+        """Voci dalla più recente, dopo la voce `dopo`. Nessun elenco se `dopo` non esiste."""
+        ricerca = (
+            select(VoceAudit)
+            .options(joinedload(VoceAudit.autore))
+            .order_by(VoceAudit.istante.desc(), VoceAudit.id.desc())
+            .limit(limite)
+        )
+        if dopo is not None:
+            ultima = await self._sessione.get(VoceAudit, dopo)
+            if ultima is None:
+                return None
+            # Più voci possono avere lo stesso istante: l'id le mette in fila
+            ricerca = ricerca.where(
+                tuple_(VoceAudit.istante, VoceAudit.id) < (ultima.istante, ultima.id)
+            )
+        if filtri.azione is not None:
+            ricerca = ricerca.where(VoceAudit.azione == filtri.azione)
+        if filtri.autore:
+            ricerca = ricerca.where(
+                VoceAudit.autore.has(Utente.email.icontains(filtri.autore, autoescape=True))
+            )
+        giorno = cast(func.timezone(orologio.FUSO_ORARIO.key, VoceAudit.istante), Date)
+        if filtri.dal is not None:
+            ricerca = ricerca.where(giorno >= filtri.dal)
+        if filtri.al is not None:
+            ricerca = ricerca.where(giorno <= filtri.al)
+        return list(await self._sessione.scalars(ricerca))

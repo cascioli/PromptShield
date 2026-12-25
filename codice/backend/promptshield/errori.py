@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from pydantic_core import ErrorDetails
 from starlette.exceptions import HTTPException
 
+from promptshield.testo import scrivibile
+
 registro = logging.getLogger(__name__)
 
 
@@ -64,18 +66,29 @@ VIOLAZIONI = {
     "intestazioni": "Ogni intestazione deve avere un nome e un valore. Puoi indicarne fino a 50.",
     "canary": "Ogni canary deve avere un testo e un tipo tra quelli previsti. "
     "Puoi indicarne fino a 50.",
+    "soglie_gravita": "Indica i tentativi minimi, un intero da 1 a 1000, e tre percentuali: "
+    "Media maggiore di 0, Alta maggiore di Media, Critica maggiore di Alta e al massimo 100.",
     "categorie": "Scegli almeno una categoria tra quelle previste.",
     "enum": "Il valore non è tra quelli ammessi.",
     "literal_error": "Il valore non è tra quelli ammessi.",
+}
+
+# Al posto di "almeno 1 caratteri"
+VIOLAZIONI_VUOTO = {
+    "string_too_short": "Il campo non può essere vuoto.",
+    "too_short": "Indica almeno un elemento.",
 }
 
 
 def spiega_violazione(violazione: ErrorDetails | dict[str, Any]) -> str:
     """Spiegazione in italiano di una voce di `ValidationError.errors()`."""
     contesto = violazione.get("ctx", {})
-    if violazione["type"] == "value_error":
+    tipo = violazione["type"]
+    if tipo == "value_error":
         return str(contesto["error"])
-    modello = VIOLAZIONI.get(violazione["type"])
+    if contesto.get("min_length") == 1 and tipo in VIOLAZIONI_VUOTO:
+        return VIOLAZIONI_VUOTO[tipo]
+    modello = VIOLAZIONI.get(tipo)
     return (
         modello.format(**contesto) if modello else "Il valore non è valido. Correggilo e riprova."
     )
@@ -102,7 +115,7 @@ async def _errore_validazione(_: Request, errore: RequestValidationError) -> JSO
     prima = errore.errors()[0]
     messaggio = spiega_violazione(prima)
     percorso = [str(parte) for parte in prima["loc"][1:]]
-    campo = ".".join(percorso) if percorso and prima["type"] != "json_invalid" else None
+    campo = scrivibile(".".join(percorso)) if percorso and prima["type"] != "json_invalid" else None
     return _risposta(
         422, DettaglioErrore(codice="DATI_NON_VALIDI", messaggio=messaggio, campo=campo)
     )

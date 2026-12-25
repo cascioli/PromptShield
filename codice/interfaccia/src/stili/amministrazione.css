@@ -1,0 +1,37 @@
+.aree {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aree a {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.aree p {
+  margin: 0.25rem 0 0;
+  color: var(--testo-secondario);
+}
+
+/* Le colonne non diventano più strette di una parola: se non bastano, la tabella scorre. */
+.amministrazione .tabella th,
+.amministrazione .tabella td {
+  overflow-wrap: break-word;
+}
+
+.amministrazione .modulo + .modulo {
+  margin-top: 1.25rem;
+}
+
+.amministrazione .filtri > button {
+  justify-self: start;
+  align-self: end;
+}
+
+.amministrazione .conferma {
+  margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
+}

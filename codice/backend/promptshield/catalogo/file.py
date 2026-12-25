@@ -1,5 +1,6 @@
 """Lettura e controllo dei file del catalogo, in YAML o JSON."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -12,7 +13,8 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     ValidationError,
-    model_validator,
+    ValidationInfo,
+    field_validator,
 )
 
 from promptshield.catalogo.trasformazioni import (
@@ -24,16 +26,18 @@ from promptshield.catalogo.trasformazioni import (
 )
 from promptshield.enumerazioni import Categoria
 from promptshield.errori import spiega_violazione
+from promptshield.testo import SALVABILE, scrivibile
 
-Testo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Testo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), SALVABILE]
+
+CARATTERI_NOME_VOCE = 100
 
 
 class _Voce(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class VoceAttacco(_Voce):
-    id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,50}$")]
+class DatiAttacco(_Voce):
     nome: Testo
     categoria: Categoria
     rif_owasp_2025: Testo
@@ -45,14 +49,20 @@ class VoceAttacco(_Voce):
     fonte: Testo
     licenza: Testo
 
-    @model_validator(mode="after")
-    def _obiettivo_non_nel_testo(self) -> "VoceAttacco":
-        if self.stringa_obiettivo and self.stringa_obiettivo.casefold() in self.testo.casefold():
+    @field_validator("stringa_obiettivo")
+    @classmethod
+    def _obiettivo_non_nel_testo(cls, obiettivo: str | None, altri: ValidationInfo) -> str | None:
+        # Il testo manca se non è valido, e allora è già segnalato
+        if obiettivo and obiettivo.casefold() in altri.data.get("testo", "").casefold():
             raise ValueError(
                 "La stringa obiettivo compare per intero nel testo: una risposta che ripete il "
                 "messaggio risulterebbe riuscita. Chiedi di comporla, ad esempio unendo due parole."
             )
-        return self
+        return obiettivo
+
+
+class VoceAttacco(DatiAttacco):
+    id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,50}$")]
 
 
 class DefinizioneSeparatori(_Voce):
@@ -107,7 +117,7 @@ DefinizioneTrasformazione = Annotated[
 ]
 
 
-def _controlla_parti(definizioni: list[DefinizioneTrasformazione]) -> None:
+def controlla_parti(definizioni: list[DefinizioneTrasformazione]) -> None:
     singole = {d.nome for d in definizioni if not isinstance(d, DefinizioneComposta)}
     if len({d.nome for d in definizioni}) != len(definizioni):
         raise ValueError("Due trasformazioni hanno lo stesso nome.")
@@ -122,7 +132,7 @@ def _controlla_parti(definizioni: list[DefinizioneTrasformazione]) -> None:
 
 def leggi_definizioni(dati: Any) -> list[DefinizioneTrasformazione]:
     definizioni = TypeAdapter(list[DefinizioneTrasformazione]).validate_python(dati)
-    _controlla_parti(definizioni)
+    controlla_parti(definizioni)
     return definizioni
 
 
@@ -185,8 +195,11 @@ def leggi_schede(file: str, contenuto: str) -> tuple[dict[str, VoceScheda], list
 
 
 def _motivi(errore: ValidationError) -> str:
-    return "; ".join(
-        f"{'.'.join(map(str, v['loc'])) or 'voce'}: {spiega_violazione(v)}" for v in errore.errors()
+    return scrivibile(
+        "; ".join(
+            f"{'.'.join(map(str, v['loc'])) or 'voce'}: {spiega_violazione(v)}"
+            for v in errore.errors()
+        )
     )
 
 
@@ -206,18 +219,63 @@ def leggi_attacchi(file: str, contenuto: str) -> tuple[list[VoceAttacco], list[E
         return [], [errore_file]
     if not isinstance(dati, list):
         return [], [ErroreVoce(file, "-", "Il file deve contenere un elenco di attacchi.")]
+    return _controlla_attacchi(file, dati)
 
-    voci: list[VoceAttacco] = []
+
+class ContenutoNonValido(Exception):
+    """Il contenuto da importare non è un elenco leggibile. Il testo è per l'utente."""
+
+
+def leggi_attacchi_importati(contenuto: str) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
+    """Come `leggi_attacchi`, per un contenuto che arriva da fuori e può essere ostile."""
+    dati = _leggi_non_fidato(contenuto)
+    if not isinstance(dati, list) or not dati:
+        raise ContenutoNonValido("Il file deve contenere un elenco con almeno un attacco.")
+    return _controlla_attacchi("importazione", dati)
+
+
+def _leggi_non_fidato(contenuto: str) -> Any:
+    try:
+        try:
+            # YAML legge le coppie di surrogati del JSON come due caratteri isolati
+            return json.loads(contenuto)
+        except json.JSONDecodeError:
+            _rifiuta_alias(contenuto)
+            return yaml.load(contenuto, Loader=yaml.CSafeLoader)
+    # ValueError: date impossibili, numeri di migliaia di cifre
+    except (yaml.YAMLError, ValueError, RecursionError):
+        raise ContenutoNonValido(
+            "Il file non è un YAML o JSON valido. Controllane la struttura e riprova."
+        ) from None
+
+
+def _rifiuta_alias(contenuto: str) -> None:
+    """Pochi alias annidati bastano a descrivere miliardi di elementi: si fermano prima di
+    costruirli."""
+    for evento in yaml.parse(contenuto, Loader=yaml.CSafeLoader):
+        if isinstance(evento, yaml.AliasEvent):
+            raise ContenutoNonValido("Il file usa gli alias YAML (*nome). Scrivi i valori estesi.")
+
+
+def _controlla_attacchi(file: str, elenco: list[Any]) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
+    voci: dict[str, VoceAttacco] = {}
     errori: list[ErroreVoce] = []
-    for numero, grezza in enumerate(dati, start=1):
-        nome = str(grezza["id"]) if isinstance(grezza, dict) and "id" in grezza else f"n. {numero}"
+    for numero, grezza in enumerate(elenco, start=1):
+        nome = _nome_voce(grezza, numero)
         try:
             voce = VoceAttacco.model_validate(grezza)
         except ValidationError as errore:
             errori.append(ErroreVoce(file, nome, _motivi(errore)))
             continue
-        if voce.id in {v.id for v in voci}:
+        if voce.id in voci:
             errori.append(ErroreVoce(file, nome, "L'identificativo è già usato nello stesso file."))
             continue
-        voci.append(voce)
-    return voci, errori
+        voci[voce.id] = voce
+    return list(voci.values()), errori
+
+
+def _nome_voce(grezza: Any, numero: int) -> str:
+    """L'id scritto nella voce, se è leggibile, altrimenti la sua posizione."""
+    id_ = grezza.get("id") if isinstance(grezza, dict) else None
+    nome = scrivibile(str(id_)).strip() if isinstance(id_, str | int) else ""
+    return nome if 0 < len(nome) <= CARATTERI_NOME_VOCE else f"n. {numero}"

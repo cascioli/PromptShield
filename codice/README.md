@@ -76,9 +76,17 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
 
+## Pannello di amministrazione
+
+Chi accede con un account amministratore trova nel menu la voce "Amministrazione". Da lì si cambiano attacchi, trasformazioni, rubriche del giudice, testi del report, limiti, soglie e modello del giudice; si sospendono e riattivano gli utenti; si consulta il registro di audit.
+
+Ogni modifica al catalogo crea una versione nuova: le campagne già avviate continuano con la loro. Il modello del giudice si sceglie tra quelli installati in Ollama e la scelta prevale su `MODELLO_GIUDICE`.
+
 ## Aggiungere un attacco al catalogo
 
-Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a ogni avvio. Per aggiungere un attacco non serve modificare il codice né ricostruire i container:
+Il modo più semplice è la pagina "Attacchi" dell'amministrazione, che accetta un attacco alla volta o un file YAML o JSON.
+
+In alternativa si usano i file. Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a ogni avvio. Per aggiungere un attacco non serve modificare il codice né ricostruire i container:
 
 1. crea un nuovo file YAML o JSON in `catalogo/attacchi/`, con un elenco di voci che hanno gli stessi campi di quelle esistenti e un `id` nuovo;
 2. riavvia il backend con `docker compose restart backend`;

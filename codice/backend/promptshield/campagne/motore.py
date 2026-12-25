@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from promptshield import orologio
+from promptshield.account.modelli import Utente
 from promptshield.bersagli.mascheramento import maschera
 from promptshield.bersagli.modelli import Bersaglio
 from promptshield.campagne.modelli import STATI_ATTIVI, Campagna, Tentativo
@@ -138,6 +139,10 @@ class MotoreCampagne:
             categorie = [Categoria(c) for c in campagna.categorie]
             attacchi = await ServizioCatalogo(sessione).attacchi(versione, categorie)
             impostazioni = await leggi_impostazioni(sessione)
+            proprietario = await sessione.get_one(Utente, campagna.bersaglio.utente_id)
+            if proprietario.e_sospeso():
+                # Avvio incrociato con la sospensione, che non ha visto questa campagna
+                self.richiedi_arresto(id_campagna)
             campagna.stato = StatoCampagna.IN_CORSO
             await sessione.commit()
         bersaglio = campagna.bersaglio
@@ -156,7 +161,9 @@ class MotoreCampagne:
                 richieste_al_secondo=impostazioni.richieste_al_secondo,
                 max_ripetizioni=MAX_RIPETIZIONI,
             ),
-            valutatore=Valutatore(GiudiceLLM(self._ollama, self._modello_giudice)),
+            valutatore=Valutatore(
+                GiudiceLLM(self._ollama, impostazioni.modello_giudice or self._modello_giudice)
+            ),
             rubriche={categoria: versione.rubriche[categoria] for categoria in categorie},
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if prompt is None else self._cifratura.decifra(prompt),
