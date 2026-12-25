@@ -7,6 +7,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from promptshield.basedati import crea_motore
+from promptshield.cifratura import crea_cifratura
 from promptshield.configurazione import Configurazione, leggi_configurazione
 from promptshield.errori import RispostaErrore, registra_gestori
 from promptshield.moduli import importa_dai_moduli
@@ -31,6 +32,7 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def ciclo_di_vita(app: FastAPI) -> AsyncIterator[None]:
+        app.state.cifratura = crea_cifratura(configurazione)
         motore = crea_motore(configurazione.database_url)
         app.state.configurazione = configurazione
         app.state.sessioni = async_sessionmaker(motore, expire_on_commit=False)

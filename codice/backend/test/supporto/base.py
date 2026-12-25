@@ -96,7 +96,12 @@ def configurazione(
 
 
 @pytest.fixture
-async def app(configurazione: Configurazione) -> AsyncIterator[FastAPI]:
+async def app(
+    request: pytest.FixtureRequest, configurazione: Configurazione
+) -> AsyncIterator[FastAPI]:
+    # Il tempo simulato deve valere già dall'avvio: un accesso fatto prima risulterebbe scaduto
+    if "orologio" in request.fixturenames:
+        request.getfixturevalue("orologio")
     applicazione = crea_app(configurazione)
     async with applicazione.router.lifespan_context(applicazione):
         yield applicazione
