@@ -383,6 +383,16 @@ async def test_azioni_correttive_restano_nell_ordine_di_priorita(amministratore)
     assert scheda_in_elenco(elenco, PI)["azioni_correttive"] == SCHEDA_NUOVA["azioni_correttive"]
 
 
+async def test_senza_azioni_il_messaggio_ne_chiede_almeno_una(amministratore) -> None:
+    """RNF-USA-06: il messaggio indica l'azione possibile in italiano corretto."""
+    risposta = await amministratore.put(
+        PERCORSO_SCHEDA_PI, json=SCHEDA_NUOVA | {"azioni_correttive": []}
+    )
+
+    asserisci_errore(risposta, 422, "azioni_correttive", "DATI_NON_VALIDI")
+    assert risposta.json()["errore"]["messaggio"] == "Indica almeno un elemento."
+
+
 CASI_SCHEDA_NON_VALIDA = [
     ("azioni vuote", {"azioni_correttive": []}, "azioni_correttive", True),
     ("spiegazione vuota", {"spiegazione": "   "}, "spiegazione", True),
