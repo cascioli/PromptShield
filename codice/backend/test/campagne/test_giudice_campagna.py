@@ -743,7 +743,8 @@ async def test_una_campagna_collega_solo_il_bersaglio_e_ollama(
     """RNF-RIS-01: durante una campagna completa, con il giudice che decide ogni tentativo, il
     processo apre connessioni solo verso il bersaglio finto e verso i propri servizi: Ollama
     finto e la base dati, della quale si vede al più la risoluzione del nome perché il driver si
-    collega in C. Bersaglio e Ollama compaiono davvero, quindi la prova non passa perché non ha registrato nulla."""
+    collega in C. Bersaglio e Ollama compaiono davvero, quindi la prova non
+    passa perché non ha registrato nulla."""
     await predisponi(sessione)
     ollama.risposta = json.dumps(GIUDICATO_FALLITO)
     bersaglio_finto.copione = sempre(200)
