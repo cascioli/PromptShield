@@ -82,9 +82,11 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
       </dl>
 
       <div className="azioni">
-        <Link to={`/bersagli/${bersaglio.id}/modifica`} className="pulsante">
-          Modifica
+        <Link to={`/campagne/nuova?bersaglio=${bersaglio.id}`} className="pulsante">
+          Nuova campagna
         </Link>
+        <Link to={`/bersagli/${bersaglio.id}/campagne`}>Storico delle campagne</Link>
+        <Link to={`/bersagli/${bersaglio.id}/modifica`}>Modifica</Link>
         <Link to="/bersagli">Torna ai bersagli</Link>
       </div>
 

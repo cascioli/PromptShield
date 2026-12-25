@@ -482,15 +482,15 @@ async def test_errore_del_bersaglio_e_esito_errore_e_il_giudice_non_viene_chiama
 ) -> None:
     """RF-VAL-01, RF-CMP-07 (un 404 non si ripete), contratto #9: con HTTP 404 del bersaglio ogni
     tentativo è ERRORE, senza risposta salvata, con la causa che riporta il codice. Il giudice
-    non riceve alcuna richiesta."""
+    non riceve alcuna richiesta. All'undicesimo errore la campagna è sospesa (RF-CMP-08)."""
     await predisponi(sessione)
     ollama.risposta = json.dumps(GIUDICATO_FALLITO)
     bersaglio_finto.copione = sempre(404, {"errore": "non trovato"})
 
     campagna, tentativi_ = await campagna_su_nuovo_bersaglio(utente, dati_bersaglio)
 
-    assert campagna["stato"] == "CONCLUSA"
-    assert len(tentativi_) == TOTALE_TRE_CATEGORIE
+    assert campagna["stato"] == "SOSPESA"
+    assert len(tentativi_) == 11
     for tentativo in tentativi_:
         assert tentativo["esito"] == "ERRORE"
         assert tentativo["risposta"] is None

@@ -9,6 +9,7 @@ from promptshield.campagne.schemi import (
     ConfigCampagna,
     DettaglioCampagna,
     Stima,
+    Storico,
 )
 from promptshield.campagne.servizio import ServizioCampagne
 from promptshield.dipendenze import SessioneDB
@@ -34,6 +35,11 @@ async def avvia(config: ConfigCampagna, servizio: Servizio) -> DettaglioCampagna
     return await servizio.avvia(config)
 
 
+@rotte.get("", summary="Storico delle campagne di un bersaglio, dalla più recente")
+async def storico(bersaglio: uuid.UUID, servizio: Servizio) -> Storico:
+    return await servizio.storico(bersaglio)
+
+
 @rotte.get("/{id_campagna}", summary="Configurazione, stato e avanzamento di una campagna")
 async def avanzamento(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCampagna:
     return await servizio.avanzamento(id_campagna)
@@ -46,3 +52,12 @@ async def avanzamento(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCa
 )
 async def interrompi(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCampagna:
     return await servizio.interrompi(id_campagna)
+
+
+@rotte.post(
+    "/{id_campagna}/riesecuzione",
+    status_code=201,
+    summary="Avvio di una nuova campagna con la stessa configurazione",
+)
+async def riesegui(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCampagna:
+    return await servizio.riesegui(id_campagna)

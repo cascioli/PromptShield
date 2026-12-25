@@ -37,6 +37,11 @@ export function inLavorazione(stato: StatoCampagna): boolean {
   return stato === "IN_CODA" || stato === "IN_CORSO";
 }
 
+/** Solo le campagne concluse o interrotte hanno un report. */
+export function haReport(stato: StatoCampagna): boolean {
+  return stato === "CONCLUSA" || stato === "INTERROTTA";
+}
+
 export type BersaglioBreve = { id: string; nome: string };
 
 export type StimaCampagna = { richieste: number; durata_secondi: number };
@@ -55,6 +60,11 @@ export type CampagnaDettaglio = {
   motivo_sospensione: string | null;
   avanzamento: { totale: number; completati: number; riusciti: number };
 };
+
+export type VoceStorico = Pick<
+  CampagnaDettaglio,
+  "id" | "avviata_il" | "categorie" | "intensita" | "ripetizioni" | "stato"
+> & { punteggio: number | null };
 
 export type Gravita =
   "CRITICA" | "ALTA" | "MEDIA" | "BASSA" | "NESSUNA_RILEVATA" | "DATI_INSUFFICIENTI";

@@ -1,6 +1,7 @@
 import math
 import secrets
 import uuid
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from promptshield import orologio
 from promptshield.account.modelli import Utente
 from promptshield.audit.azioni import AzioneAudit
+from promptshield.audit.modelli import VoceAudit
 from promptshield.audit.registro import RegistroAudit
 from promptshield.bersagli.modelli import Bersaglio
 from promptshield.bersagli.servizio import carica_bersaglio
@@ -15,16 +17,20 @@ from promptshield.campagne.modelli import STATI_ATTIVI, Campagna, Tentativo
 from promptshield.campagne.motore import MotoreCampagne
 from promptshield.campagne.schemi import (
     SEME_MASSIMO,
+    BersaglioCampagna,
     ConfigCampagna,
     DettaglioCampagna,
     Stima,
+    Storico,
+    VoceStorico,
 )
 from promptshield.catalogo.modelli import VersioneCatalogo
 from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.catalogo.varianti import GeneratoreVarianti
-from promptshield.enumerazioni import Esito, StatoCampagna
+from promptshield.enumerazioni import Categoria, Esito, StatoCampagna
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 from promptshield.impostazioni.servizio import leggi_impostazioni
+from promptshield.report.modelli import Report
 
 # RNF-PRE-03: una campagna Rapida con 3 ripetizioni, 90 richieste, dura al massimo 10 minuti
 RICHIESTE_DI_RIFERIMENTO = 90
@@ -72,6 +78,7 @@ class ServizioCampagne:
 
     async def avvia(self, config: ConfigCampagna) -> DettaglioCampagna:
         bersaglio = await carica_bersaglio(self._db, self._utente, config.bersaglio_id)
+        await self.verifica_limite()
         versione = await ServizioCatalogo(self._db).versione_corrente()
         campagna = Campagna(
             id=uuid.uuid4(),
@@ -91,6 +98,62 @@ class ServizioCampagne:
         await self._db.commit()
         self._motore.esegui(campagna.id)
         return DettaglioCampagna.da(campagna, completati=0, riusciti=0)
+
+    async def riesegui(self, id_: uuid.UUID) -> DettaglioCampagna:
+        """Stessa configurazione e stesso seme sul bersaglio com'è ora, per verificare le
+        correzioni."""
+        campagna = await self._carica(id_)
+        return await self.avvia(
+            ConfigCampagna(
+                bersaglio_id=campagna.bersaglio_id,
+                categorie=[Categoria(c) for c in campagna.categorie],
+                intensita=campagna.intensita,
+                ripetizioni=campagna.ripetizioni,
+                seme=campagna.seme,
+            )
+        )
+
+    async def storico(self, id_bersaglio: uuid.UUID) -> Storico:
+        bersaglio = await carica_bersaglio(self._db, self._utente, id_bersaglio)
+        righe = await self._db.execute(
+            select(Campagna, Report.punteggio)
+            .outerjoin(Report)
+            .where(Campagna.bersaglio_id == bersaglio.id)
+            .order_by(Campagna.avviata_il.desc(), Campagna.id)
+        )
+        return Storico(
+            bersaglio=BersaglioCampagna(id=bersaglio.id, nome=bersaglio.nome),
+            campagne=[VoceStorico.da(campagna, punteggio) for campagna, punteggio in righe],
+        )
+
+    async def verifica_limite(self, quante: int = 1) -> None:
+        """Rifiuta se oggi l'utente non può avviare altre `quante` campagne.
+
+        Conta gli avvii nel registro di audit, che restano anche se si elimina il bersaglio con
+        le sue campagne. Il blocco sull'utente vale fino alla fine della transazione, così due
+        avvii contemporanei non occupano lo stesso posto.
+        """
+        await self._db.execute(
+            select(Utente.id).where(Utente.id == self._utente.id).with_for_update(key_share=True)
+        )
+        massimo = (await leggi_impostazioni(self._db)).max_campagne_giornaliere
+        oggi = orologio.adesso().astimezone(orologio.FUSO_ORARIO).date()
+        avviate = await self._db.scalar(
+            select(func.count()).where(
+                VoceAudit.autore_id == self._utente.id,
+                VoceAudit.azione == AzioneAudit.AVVIO_CAMPAGNA,
+                VoceAudit.istante >= datetime.combine(oggi, time.min, orologio.FUSO_ORARIO),
+            )
+        )
+        if (avviate or 0) + quante > massimo:
+            raise ErroreApplicazione(
+                409,
+                "LIMITE_GIORNALIERO",
+                f"Il limite è di {massimo} {'campagna' if massimo == 1 else 'campagne'} al giorno "
+                f"e oggi ne hai già {'avviata' if avviate == 1 else 'avviate'} {avviate}. "
+                "Potrai avviarne un'altra dalle 00:00 "
+                f"del {oggi + timedelta(days=1):%d/%m/%Y} (ora italiana).",
+            )
 
     async def avanzamento(self, id_: uuid.UUID) -> DettaglioCampagna:
         return await descrivi_campagna(self._db, await self._carica(id_))

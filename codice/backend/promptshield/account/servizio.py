@@ -6,7 +6,6 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from functools import cache
 from hashlib import sha256
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -30,8 +29,6 @@ from promptshield.audit.registro import RegistroAudit
 from promptshield.enumerazioni import StatoAccount
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 
-FUSO_ORARIO = ZoneInfo("Europe/Rome")
-
 
 def _credenziali_errate() -> ErroreApplicazione:
     return ErroreApplicazione(
@@ -44,7 +41,7 @@ def _account_bloccato(utente: Utente) -> ErroreApplicazione:
     attesa = utente.bloccato_fino - orologio.adesso()
     minuti = math.ceil(attesa / timedelta(minutes=1))
     # L'orario è arrotondato al minuto successivo: a quell'ora il blocco è di certo finito
-    fine = (utente.bloccato_fino + timedelta(seconds=59)).astimezone(FUSO_ORARIO)
+    fine = (utente.bloccato_fino + timedelta(seconds=59)).astimezone(orologio.FUSO_ORARIO)
     tra = "1 minuto" if minuti == 1 else f"{minuti} minuti"
     return ErroreApplicazione(
         403,
