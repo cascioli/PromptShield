@@ -4,7 +4,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "t17_recupero"
-down_revision = "t10_report"
+down_revision = "t15_correzione"
 branch_labels = None
 depends_on = None
 
