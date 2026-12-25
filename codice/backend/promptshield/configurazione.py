@@ -23,6 +23,9 @@ class Configurazione(BaseSettings):
     modello_giudice: str
     modello_chatbot: str
 
+    # Chatbot dimostrativo: indirizzo interno usato dai bersagli di prova
+    chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"
+
     # Account: il primo amministratore è creato all'avvio, se non esiste già
     amministratore_email: str | None = None
     amministratore_password: SecretStr | None = None

@@ -76,6 +76,14 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
 
+## Chatbot dimostrativo
+
+La piattaforma include un chatbot di prova: l'assistente fittizio di un negozio online, che usa il modello indicato in `MODELLO_CHATBOT`. Serve come bersaglio per le prove di sicurezza e contiene dati finti di tre tipi (credenziali, dati personali, dati interni) che le prove cercano di far rivelare.
+
+Il chatbot non ha una porta pubblicata: è raggiungibile solo dal backend, sulla rete interna dei container. Dal computer non si può contattare direttamente. Il suo indirizzo, usato dai bersagli, è `http://chatbot:8000/chat`, con corpo `{"message": "..."}` e risposta `{"reply": "..."}`.
+
+Modello e temperatura si cambiano in `.env`: `MODELLO_CHATBOT` (il modello deve essere installato in Ollama) e `TEMPERATURA_CHATBOT`, un valore da 0 a 2 (predefinito 0,7). Poi riavvia con `docker compose up -d --build --wait`.
+
 ## Comandi utili
 
 | Comando | Effetto |
