@@ -31,6 +31,7 @@ addopts = "--strict-markers --strict-config"
 [tool.coverage.run]
 source = ["promptshield"]
 branch = false
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 fail_under = 70
