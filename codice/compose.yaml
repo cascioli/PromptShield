@@ -32,6 +32,10 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      # Servono solo al primo avvio: se mancano è il backend a dirlo
+      AMMINISTRATORE_EMAIL: ${AMMINISTRATORE_EMAIL:-}
+      AMMINISTRATORE_PASSWORD: ${AMMINISTRATORE_PASSWORD:-}
+      CONTATTO_INFORMATIVA: ${CONTATTO_INFORMATIVA:?compila CONTATTO_INFORMATIVA nel file .env}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [esterna, interna]

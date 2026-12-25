@@ -1,6 +1,11 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ErroreConfigurazione(Exception):
+    """Valore mancante o non valido: il messaggio dice quale variabile correggere."""
 
 
 class Configurazione(BaseSettings):
@@ -18,6 +23,11 @@ class Configurazione(BaseSettings):
 
     # Chatbot dimostrativo: indirizzo interno usato dai bersagli di prova
     chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"
+
+    # Account: il primo amministratore è creato all'avvio, se non esiste già
+    amministratore_email: str | None = None
+    amministratore_password: SecretStr | None = None
+    contatto_informativa: str = ""
 
 
 @lru_cache

@@ -1,7 +1,9 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from promptshield.basedati import crea_motore
@@ -9,6 +11,18 @@ from promptshield.configurazione import Configurazione, leggi_configurazione
 from promptshield.errori import RispostaErrore, registra_gestori
 from promptshield.moduli import importa_dai_moduli
 from promptshield.ollama import ClientOllama
+
+registro = logging.getLogger(__name__)
+
+
+async def _esegui_avvii(app: FastAPI) -> None:
+    """Chiama `all_avvio(app)` di ogni modulo che ha un `avvio.py`."""
+    try:
+        for modulo in importa_dai_moduli("avvio"):
+            await modulo.all_avvio(app)
+    except OperationalError:
+        # La pagina dello stato deve poter dire che la base dati non risponde
+        registro.error("Avvio incompleto: la base dati non risponde. Riavvia quando è disponibile.")
 
 
 def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
@@ -22,6 +36,7 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
         app.state.sessioni = async_sessionmaker(motore, expire_on_commit=False)
         app.state.ollama = ClientOllama(configurazione.ollama_url)
         try:
+            await _esegui_avvii(app)
             yield
         finally:
             await app.state.ollama.chiudi()
