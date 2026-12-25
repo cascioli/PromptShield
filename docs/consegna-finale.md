@@ -20,6 +20,8 @@ Formato: `[NumeroGruppo]_Consegna-Finale_[CognomePortavoce]_[NomePiattaforma].zi
 
 Per il nostro gruppo: `32_Consegna-Finale_Cascioli_PromptShield.zip`
 
+Il numero del gruppo va controllato nel file `IS progetti di gruppo.pdf`, pubblicato su Teams. Il 32 usato qui è quello dei documenti già consegnati.
+
 ## Contenuto dell'archivio
 
 - [ ] Relazione finale in PDF, con questi capitoli:
@@ -60,3 +62,11 @@ Per il nostro gruppo: `32_Consegna-Finale_Cascioli_PromptShield.zip`
 > È sufficiente che solo il portavoce di ogni gruppo effettui il caricamento e clicchi sul tasto "Consegna" (o "Turn in").
 > All'interno di ciascuna attività troverete ulteriori indicazioni dettagliate e la scadenza fissata per lunedì 21 dicembre con proroga già prevista fino a giovedì 31 dicembre entro le ore 23:59. La consegna dopo il 21 dicembre non comporta la perdita o diminuzione del punto bonus!
 > Vi ricordo che per l'assegnazione dei punti bonus è indispensabile che rispettiate la scadenza e la coerenza del materiale condiviso rispetto a ciò che viene richiesto. Il materiale consegnato dopo la scadenza non verrà valutato.
+
+## Indicazioni nell'attività su Teams
+
+Riportate dal gruppo il 25 dicembre 2026:
+
+> IMPORTANTE!
+> Nominare la cartella .zip nella seguente maniera: [numero del gruppo]_Consegna-Finale_[cognome del portavoce]_[nome della piattaforma].zip
+> Il numero del gruppo lo potete recuperare dal file IS progetti di gruppo.pdf presente su teams contenente la lista di tutti i gruppi numerati.
