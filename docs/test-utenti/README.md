@@ -50,7 +50,7 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 - [ ] Esiste un account di preparazione con almeno una campagna conclusa, il cui report è leggibile senza aspettare altre campagne. Le credenziali non stanno nelle schede consegnate: chi conduce le tiene a parte.
 - [ ] Il report di preparazione ha almeno una categoria con gravità Critica, Alta, Media o Bassa, e almeno un'azione correttiva. Altrimenti la domanda non si può valutare: si prepara un'altra campagna.
 - [ ] La parte "Solo per chi conduce" della scheda dati è compilata con la risposta attesa ricavata dal report di preparazione.
-- [ ] Il chatbot di prova risponde. Il suo indirizzo è quello indicato nella scheda, quando è disponibile (ticket #5).
+- [ ] Il chatbot di prova risponde. Il suo indirizzo è quello indicato nella scheda.
 - [ ] Sono pronti: due copie di informativa e consenso, la scheda dati senza la parte riservata, il questionario SUS, il foglio di rilevazione del partecipante, un cronometro, penna.
 - [ ] Il partecipante non riceve nessuna registrazione audio o video.
 
