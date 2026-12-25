@@ -58,7 +58,10 @@
   font-size: 0.95rem;
 }
 
-.campo input:not([type="checkbox"]) {
+.campo input:not([type="checkbox"]),
+.campo textarea,
+.campo select {
+  width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--linea-controllo);
@@ -69,7 +72,15 @@
   font-size: 1rem;
 }
 
-.campo input[aria-invalid="true"] {
+.campo textarea {
+  resize: vertical;
+}
+
+.campo .testo-codice {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.campo [aria-invalid="true"] {
   border: 2px solid var(--negativo);
 }
 
@@ -136,4 +147,33 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.gruppo {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 1rem 1.25rem;
+  border: 1px solid var(--linea-controllo);
+  border-radius: var(--raggio);
+}
+
+.gruppo legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+
+.riga {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+@media (min-width: 40rem) {
+  .riga {
+    grid-template-columns: 1fr 1fr;
+  }
 }
