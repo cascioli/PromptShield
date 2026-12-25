@@ -11,6 +11,7 @@ from promptshield.campagne.motore import MotoreCampagne
 from promptshield.cifratura import crea_cifratura
 from promptshield.configurazione import Configurazione, leggi_configurazione
 from promptshield.errori import RispostaErrore, registra_gestori
+from promptshield.esperimenti.rivalutazione import Rivalutazioni
 from promptshield.moduli import importa_dai_moduli
 from promptshield.ollama import ClientOllama
 from promptshield.rete.limitatore import LimitatoreFrequenza
@@ -49,11 +50,13 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
             app.state.ollama,
             configurazione.modello_giudice,
         )
+        app.state.rivalutazioni = Rivalutazioni(app.state.sessioni, app.state.ollama)
         try:
             await _esegui_avvii(app)
             yield
         finally:
             await app.state.motore.chiudi()
+            await app.state.rivalutazioni.chiudi()
             await app.state.ollama.chiudi()
             await motore.dispose()
 

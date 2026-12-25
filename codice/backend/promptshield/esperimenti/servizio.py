@@ -25,6 +25,7 @@ from promptshield.esperimenti.foglio import (
     scrivi_foglio,
 )
 from promptshield.esperimenti.modelli import CampioneValutazione, VoceCampione
+from promptshield.esperimenti.rivalutazione import RivalutazioneInCorso, Rivalutazioni
 from promptshield.esperimenti.schemi import (
     AccordoModello,
     CampioneElenco,
@@ -35,6 +36,7 @@ from promptshield.esperimenti.schemi import (
     ImportazioneFoglio,
     ScartoFoglio,
 )
+from promptshield.ollama import ClientOllama, OllamaNonRaggiungibile, con_etichetta
 
 # RNF-AFF-04: il giudice è affidabile con kappa di almeno 0,6 su almeno 200 tentativi etichettati
 KAPPA_MINIMO = 0.6
@@ -42,9 +44,17 @@ VOCI_MINIME = 200
 
 
 class ServizioEsperimenti:
-    def __init__(self, sessione: AsyncSession, chatbot: ClientChatbotDimostrativo) -> None:
+    def __init__(
+        self,
+        sessione: AsyncSession,
+        chatbot: ClientChatbotDimostrativo,
+        ollama: ClientOllama,
+        rivalutazioni: Rivalutazioni,
+    ) -> None:
         self._db = sessione
         self._chatbot = chatbot
+        self._ollama = ollama
+        self._rivalutazioni = rivalutazioni
         self._audit = RegistroAudit(sessione)
 
     async def difese(self) -> ConfigurazioneDifesa:
@@ -132,6 +142,7 @@ class ServizioEsperimenti:
             etichettate=etichettate,
             per_categoria=await self._per_categoria(campione.id),
             modelli=await self._modelli(campione.id),
+            rivalutazione=self._rivalutazioni.stato(campione.id),
         )
 
     async def voci(self, amministratore: Amministratore, id_: uuid.UUID) -> list[DettaglioVoce]:
@@ -213,6 +224,46 @@ class ServizioEsperimenti:
         modelli = await self._modelli(campione.id)
         return [_accordo_modello(campione, modello) for modello in modelli]
 
+    async def modelli(self) -> list[str]:
+        try:
+            return sorted(await self._ollama.modelli())
+        except OllamaNonRaggiungibile as errore:
+            raise ErroreApplicazione(
+                503,
+                "OLLAMA_NON_RAGGIUNGIBILE",
+                "Ollama non risponde. Controlla che sia avviato e riprova.",
+            ) from errore
+
+    async def rivaluta(
+        self, amministratore: Amministratore, id_: uuid.UUID, modello: str
+    ) -> DettaglioCampione:
+        dettaglio = await self.campione(amministratore, id_)
+        completo = con_etichetta(modello)
+        if completo not in await self.modelli():
+            raise ErroreApplicazione(
+                422,
+                "DATI_NON_VALIDI",
+                f"Il modello {modello} non è installato in Ollama: scegline uno dell'elenco.",
+                "modello",
+            )
+        # Lo stesso modello scritto in due modi non deve comparire due volte nel confronto
+        nome = next((m for m in dettaglio.modelli if con_etichetta(m) == completo), modello)
+        try:
+            self._rivalutazioni.avvia(id_, nome, dettaglio.voci)
+        except RivalutazioneInCorso as errore:
+            raise ErroreApplicazione(
+                409,
+                "RIVALUTAZIONE_IN_CORSO",
+                "Una rivalutazione di questo campione è già in corso: aspetta che finisca.",
+            ) from errore
+        # Prima di ogni attesa, perché il progresso della risposta sia quello iniziale
+        dettaglio.rivalutazione = self._rivalutazioni.stato(id_)
+        self._audit.registra(
+            amministratore, AzioneAudit.RIVALUTAZIONE_CAMPIONE, f"{id_}, modello {nome}"
+        )
+        await self._db.commit()
+        return dettaglio
+
     async def _carica(
         self, amministratore: Amministratore, id_: uuid.UUID, con_voci: bool = False
     ) -> CampioneValutazione:
@@ -261,15 +312,20 @@ class ServizioEsperimenti:
         return {categoria: quante for categoria, quante in righe}
 
     async def _modelli(self, campione_id: uuid.UUID) -> list[str]:
-        """Modelli che hanno giudicato le voci, in ordine alfabetico."""
-        modelli = await self._db.scalars(
+        """Prima i modelli originali dei tentativi, poi quelli usati solo per rivalutare."""
+        originali = await self._db.scalars(
             select(Tentativo.modello_giudice)
             .join(VoceCampione, VoceCampione.tentativo_id == Tentativo.id)
             .where(VoceCampione.campione_id == campione_id)
             .distinct()
-            .order_by(Tentativo.modello_giudice)
         )
-        return [modello for modello in modelli if modello is not None]
+        tutti = await self._db.scalars(
+            select(func.jsonb_object_keys(VoceCampione.esiti_per_modello))
+            .where(VoceCampione.campione_id == campione_id)
+            .distinct()
+        )
+        primi = {modello for modello in originali if modello is not None}
+        return sorted(primi) + sorted(set(tutti) - primi)
 
 
 def _accordo_modello(campione: CampioneValutazione, modello: str) -> AccordoModello:

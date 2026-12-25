@@ -42,11 +42,23 @@ class CampioneElenco(BaseModel):
     etichettate: int
 
 
+class DatiRivalutazione(BaseModel):
+    modello: Annotated[str, StringConstraints(min_length=1, max_length=200), SALVABILE]
+
+
+class StatoRivalutazione(BaseModel):
+    modello: str
+    completate: int
+    totale: int
+    errore: str | None
+
+
 class DettaglioCampione(CampioneElenco):
     per_categoria: dict[Categoria, int]
     modelli: list[str]
-    # Ticket #14: la rivalutazione col giudice non è ancora disponibile
-    rivalutazione: None = None
+    rivalutazione: StatoRivalutazione | None = Field(
+        description="L'ultima avviata da quando la piattaforma è accesa"
+    )
 
 
 class DettaglioVoce(BaseModel):
