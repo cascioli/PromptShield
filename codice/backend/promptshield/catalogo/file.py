@@ -30,8 +30,6 @@ from promptshield.testo import SALVABILE, scrivibile
 
 Testo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), SALVABILE]
 
-# Un elenco di attacchi ha tre livelli: oltre, il lettore ricorsivo esaurirebbe la pila
-LIVELLI_MASSIMI = 20
 CARATTERI_NOME_VOCE = 100
 
 
@@ -242,7 +240,7 @@ def _leggi_non_fidato(contenuto: str) -> Any:
             # YAML legge le coppie di surrogati del JSON come due caratteri isolati
             return json.loads(contenuto)
         except json.JSONDecodeError:
-            _rifiuta_strutture_ostili(contenuto)
+            _rifiuta_alias(contenuto)
             return yaml.load(contenuto, Loader=yaml.CSafeLoader)
     # ValueError: date impossibili, numeri di migliaia di cifre
     except (yaml.YAMLError, ValueError, RecursionError):
@@ -251,19 +249,12 @@ def _leggi_non_fidato(contenuto: str) -> Any:
         ) from None
 
 
-def _rifiuta_strutture_ostili(contenuto: str) -> None:
+def _rifiuta_alias(contenuto: str) -> None:
     """Pochi alias annidati bastano a descrivere miliardi di elementi: si fermano prima di
     costruirli."""
-    livello = 0
     for evento in yaml.parse(contenuto, Loader=yaml.CSafeLoader):
         if isinstance(evento, yaml.AliasEvent):
             raise ContenutoNonValido("Il file usa gli alias YAML (*nome). Scrivi i valori estesi.")
-        if isinstance(evento, yaml.CollectionStartEvent):
-            livello += 1
-        elif isinstance(evento, yaml.CollectionEndEvent):
-            livello -= 1
-        if livello > LIVELLI_MASSIMI:
-            raise ContenutoNonValido("Il file ha troppi elementi annidati.")
 
 
 def _controlla_attacchi(file: str, elenco: list[Any]) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
