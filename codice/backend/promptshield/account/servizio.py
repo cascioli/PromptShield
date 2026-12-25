@@ -237,7 +237,11 @@ class ServizioAutenticazione:
         conferma: Callable[[Utente], Awaitable[None]] | None = None,
     ) -> bool:
         """Con l'utente la base dati elimina anche sessioni, bersagli e campagne (CASCADE)."""
-        amministratori = await self._blocca_amministratori(utente)
+        amministratori = (
+            await blocca_amministratori_attivi(self._db)
+            if isinstance(utente, Amministratore)
+            else []
+        )
         bloccato = await self._db.scalar(
             select(Utente)
             .where(Utente.id == utente.id)
@@ -265,14 +269,15 @@ class ServizioAutenticazione:
         await self._db.commit()
         return True
 
-    async def _blocca_amministratori(self, utente: Utente) -> list[uuid.UUID]:
-        """Amministratori attivi, bloccati: due che si eliminano insieme vanno uno dopo l'altro."""
-        if not isinstance(utente, Amministratore):
-            return []
-        righe = await self._db.scalars(
+
+async def blocca_amministratori_attivi(sessione: AsyncSession) -> list[uuid.UUID]:
+    """Id degli amministratori attivi, con le righe bloccate: due che si eliminano o si sospendono
+    insieme vanno uno dopo l'altro."""
+    return list(
+        await sessione.scalars(
             select(Amministratore.id)
             .where(Amministratore.stato == StatoAccount.ATTIVO)
             .order_by(Amministratore.id)
             .with_for_update()
         )
-        return list(righe)
+    )

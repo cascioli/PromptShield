@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from promptshield.dipendenze import ConfigurazioneCorrente, Ollama, SessioneDB
+from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.ollama import OllamaNonRaggiungibile, con_etichetta
 
 rotte = APIRouter(prefix="/stato", tags=["Stato"])
@@ -27,12 +28,10 @@ class StatoServizi(BaseModel):
 async def stato(
     sessione: SessioneDB, ollama: Ollama, configurazione: ConfigurazioneCorrente
 ) -> StatoServizi:
-    return StatoServizi(
-        base_dati=await _stato_base_dati(sessione),
-        ollama=await _stato_ollama(
-            ollama, [configurazione.modello_giudice, configurazione.modello_chatbot]
-        ),
-    )
+    base_dati = await _stato_base_dati(sessione)
+    scelto = (await leggi_impostazioni(sessione)).modello_giudice if base_dati.risponde else None
+    richiesti = [scelto or configurazione.modello_giudice, configurazione.modello_chatbot]
+    return StatoServizi(base_dati=base_dati, ollama=await _stato_ollama(ollama, richiesti))
 
 
 async def _stato_base_dati(sessione: SessioneDB) -> StatoBaseDati:

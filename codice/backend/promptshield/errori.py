@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from pydantic_core import ErrorDetails
 from starlette.exceptions import HTTPException
 
+from promptshield.testo import scrivibile
+
 registro = logging.getLogger(__name__)
 
 
@@ -64,6 +66,8 @@ VIOLAZIONI = {
     "intestazioni": "Ogni intestazione deve avere un nome e un valore. Puoi indicarne fino a 50.",
     "canary": "Ogni canary deve avere un testo e un tipo tra quelli previsti. "
     "Puoi indicarne fino a 50.",
+    "soglie_gravita": "Indica i tentativi minimi, un intero da 1 a 1000, e tre percentuali: "
+    "Media maggiore di 0, Alta maggiore di Media, Critica maggiore di Alta e al massimo 100.",
     "categorie": "Scegli almeno una categoria tra quelle previste.",
     "enum": "Il valore non è tra quelli ammessi.",
     "literal_error": "Il valore non è tra quelli ammessi.",
@@ -102,7 +106,7 @@ async def _errore_validazione(_: Request, errore: RequestValidationError) -> JSO
     prima = errore.errors()[0]
     messaggio = spiega_violazione(prima)
     percorso = [str(parte) for parte in prima["loc"][1:]]
-    campo = ".".join(percorso) if percorso and prima["type"] != "json_invalid" else None
+    campo = scrivibile(".".join(percorso)) if percorso and prima["type"] != "json_invalid" else None
     return _risposta(
         422, DettaglioErrore(codice="DATI_NON_VALIDI", messaggio=messaggio, campo=campo)
     )

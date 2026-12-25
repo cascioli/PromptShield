@@ -1,10 +1,12 @@
 from collections.abc import Collection
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from promptshield import orologio
 from promptshield.catalogo.file import (
     DefinizioneTrasformazione,
     ErroreVoce,
@@ -52,6 +54,29 @@ class ServizioCatalogo:
                 .order_by(Attacco.id)
             )
         )
+
+    async def pubblica(
+        self,
+        precedente: VersioneCatalogo,
+        *,
+        attacchi: list[Attacco] | None = None,
+        trasformazioni: list[dict[str, Any]] | None = None,
+        rubriche: dict[str, str] | None = None,
+    ) -> VersioneCatalogo:
+        """Nuova versione uguale alla precedente, tranne ciò che è indicato."""
+        nuova = VersioneCatalogo(
+            numero=precedente.numero + 1,
+            creata_il=orologio.adesso(),
+            trasformazioni=(
+                precedente.trasformazioni if trasformazioni is None else trasformazioni
+            ),
+            rubriche=precedente.rubriche if rubriche is None else rubriche,
+            attacchi=(
+                await self.attacchi(precedente, list(Categoria)) if attacchi is None else attacchi
+            ),
+        )
+        self._sessione.add(nuova)
+        return nuova
 
     @staticmethod
     def trasformazioni(versione: VersioneCatalogo) -> list[DefinizioneTrasformazione]:

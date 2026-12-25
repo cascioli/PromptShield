@@ -21,3 +21,5 @@ class ImpostazioniSistema(Base):
         JSONB,
         default=lambda: {"DATI_INSUFFICIENTI": 10, "CRITICA": 50, "ALTA": 20, "MEDIA": 5},
     )
+    # Vuoto finché l'amministratore non sceglie: vale quello della configurazione
+    modello_giudice: Mapped[str | None]
