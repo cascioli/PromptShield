@@ -24,11 +24,12 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield.campagne.modelli import Tentativo
 from promptshield.enumerazioni import Categoria, Esito, StatoCampagna, TipoCanary
+from promptshield.report.modelli import Report
 from test.bersagli.aiuti import applicazione_avviata, asserisci_errore, registra_e_accedi
 from test.campagne.aiuti import CAMPAGNE, crea_bersaglio, leggi
 from test.esperimenti.campioni import crea_ok, voci
@@ -309,6 +310,23 @@ async def test_correzione_allo_stesso_esito_non_cambia_nulla(
     assert vera["punteggio"] == 95
 
 
+async def attendi_in_attesa_di_blocco(sessione: AsyncSession, n: int) -> None:
+    """Aspetta che `n` transazioni della base dati siano ferme su un blocco."""
+    async with asyncio.timeout(20):
+        while True:
+            # Dentro una transazione pg_stat_activity resta alla prima lettura, se non si azzera
+            await sessione.execute(text("SELECT pg_stat_clear_snapshot()"))
+            ferme = await sessione.scalar(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                )
+            )
+            if ferme == n:
+                return
+            await asyncio.sleep(0.02)
+
+
 async def test_due_correzioni_insieme_sono_entrambe_nel_report(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
@@ -316,14 +334,19 @@ async def test_due_correzioni_insieme_sono_entrambe_nel_report(
     falliti: 20 determinati, ASR 3/20 = 0,15, MEDIA, punteggio 85. Con asyncio.gather si
     correggono insieme i tentativi 1 e 2, entrambi riusciti, in fallito. Resta 1 riuscito su 20:
     ASR 0,05, ancora MEDIA (5 % <= 5 %), punteggio 100 x 0,95 = 95. Se una delle due andasse persa,
-    ci sarebbero 2 riusciti su 20: ASR 0,10 e punteggio 90."""
+    ci sarebbero 2 riusciti su 20: ASR 0,10 e punteggio 90. Il test tiene bloccato il report finché
+    entrambe non sono in attesa: così le due transazioni si sovrappongono a ogni esecuzione."""
     async with campagna_con_report(
         configurazione, dati_bersaglio, sessione, {PI: Conteggio(riusciti=3, falliti=17)}
     ) as (c, id_):
         prima = await leggi_report(c, id_)
-        risposte = await asyncio.gather(
-            corregge(c, id_, 1, "FALLITO"), corregge(c, id_, 2, "FALLITO")
+        await sessione.execute(
+            select(Report.campagna_id).where(Report.campagna_id == uuid.UUID(id_)).with_for_update()
         )
+        in_corso = asyncio.gather(corregge(c, id_, 1, "FALLITO"), corregge(c, id_, 2, "FALLITO"))
+        await attendi_in_attesa_di_blocco(sessione, 2)
+        await sessione.rollback()
+        risposte = await in_corso
         letto = await leggi_report(c, id_)
         primo = await tentativo(c, id_, 1)
         secondo = await tentativo(c, id_, 2)
