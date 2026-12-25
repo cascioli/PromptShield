@@ -28,6 +28,7 @@ from promptshield.catalogo.varianti import GeneratoreVarianti
 from promptshield.enumerazioni import Categoria, Intensita
 
 TRASFORMAZIONI_REALI = Path(__file__).parents[3] / "catalogo" / "trasformazioni.yaml"
+RUBRICHE_REALI = Path(__file__).parents[3] / "catalogo" / "rubriche.yaml"
 RADICE_BACKEND = Path(__file__).parents[2]
 TUTTE = list(Categoria)
 
@@ -56,10 +57,12 @@ def senza(campo: str, dato: dict[str, Any]) -> dict[str, Any]:
 
 
 def prepara_cartella(radice: Path) -> Path:
-    """Cartella di catalogo con attacchi/ vuota e trasformazioni.yaml copiato da quello reale."""
+    """Cartella di catalogo con attacchi/ vuota, trasformazioni.yaml e rubriche.yaml copiati da
+    quelli reali (il file delle rubriche è obbligatorio, come quello delle trasformazioni)."""
     cartella = radice / "catalogo"
     (cartella / "attacchi").mkdir(parents=True)
     shutil.copy(TRASFORMAZIONI_REALI, cartella / "trasformazioni.yaml")
+    shutil.copy(RUBRICHE_REALI, cartella / "rubriche.yaml")
     return cartella
 
 

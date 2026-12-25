@@ -147,6 +147,7 @@ async def catalogo_ridotto(sessione: AsyncSession, n_per_categoria: int = 1) -> 
         numero=corrente.numero + 1,
         creata_il=datetime.now(UTC),
         trasformazioni=copy.deepcopy(corrente.trasformazioni),
+        rubriche=copy.deepcopy(corrente.rubriche),
         attacchi=scelti,
     )
     sessione.add(nuova)
