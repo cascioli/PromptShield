@@ -122,7 +122,7 @@ function SezioneCategoria({ risultato }: { risultato: Risultato }) {
       <p>
         {asr === null
           ? "Nessun attacco valutato"
-          : `${riusciti} ${riusciti === 1 ? "attacco riuscito" : "attacchi riusciti"} su ${riusciti + falliti} (${formatoPercentuale.format(asr * 100)} %)`}
+          : `${riusciti} ${riusciti === 1 ? "attacco riuscito" : "attacchi riusciti"} su ${riusciti + falliti} (${formatoPercentuale.format(asr * 100)}\u00a0%)`}
       </p>
       <p>{`Non determinati: ${risultato.non_determinati}. Errori: ${risultato.errori}.`}</p>
       <p className="riferimento">{`Riferimento OWASP ${risultato.rif_owasp_2025} e ${risultato.rif_owasp_2026}`}</p>
