@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useRichiesta } from "../../api/useRichiesta";
 import { useTitolo } from "../../componenti/useTitolo";
@@ -8,14 +8,13 @@ import {
   ETICHETTA_CATEGORIA,
   ETICHETTA_INTENSITA,
   ETICHETTA_STATO,
+  formatoData,
   inLavorazione,
   messaggioDi,
 } from "./comune";
 
 /** Intervallo tra la risposta di un aggiornamento e la richiesta successiva: sempre una alla volta. */
 const INTERVALLO_AGGIORNAMENTO_MS = 3000;
-
-const formatoData = new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short" });
 
 export function Campagna() {
   const { id = "" } = useParams();
@@ -126,6 +125,14 @@ export function Campagna() {
           </>
         )}
       </dl>
+
+      {(campagna.stato === "CONCLUSA" || campagna.stato === "INTERROTTA") && (
+        <p>
+          <Link to={`/campagne/${campagna.id}/report`} className="pulsante">
+            Leggi il report
+          </Link>
+        </p>
+      )}
 
       <h2>Avanzamento</h2>
       <div

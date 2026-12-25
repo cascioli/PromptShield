@@ -32,6 +32,13 @@ Scelte fatte durante la realizzazione dove i documenti consegnati lasciano un pu
 | #9 | RF-VAL-05, giudice | Una risposta troppo lunga per il contesto del modello dà *non determinato* con il motivo | I documenti non prevedono il caso; tagliarla potrebbe nascondere un attacco riuscito |
 | #9 | Ticket #9, manipolazione del giudice | Il formato non è mai alterato; l'esito lo è ancora in circa una manipolazione costruita su dieci con gemma4:e2b | Misure e difese in `docs/giudice.md` |
 | #9 | RNF-SIC-05, RF-VAL-04 | La spiegazione del giudice è mascherata come le risposte prima di essere salvata | Il giudice può citare un dato riservato che ha letto |
+| #10 | RF-REP-01 | I mezzi si arrotondano verso l'alto: 98,5 diventa 99 | Il requisito dice solo "arrotondato all'intero" |
+| #10 | RF-REP-02, Tabella della gravità | Il confronto con le soglie usa i conteggi esatti, non la percentuale arrotondata che si legge nella pagina | 19,96 % compare come 20 % ma resta sotto la soglia |
+| #10 | RF-REP-02, RF-ADM-02 | Le soglie sono salvate nella campagna all'avvio e il report le cita | Cambiarle dopo non deve modificare i report delle campagne già avviate |
+| #10 | UML, `SchedaCategoria` | I testi arrivano da `codice/catalogo/schede.yaml`; dopo il primo caricamento fa fede la base dati | Come per attacchi e rubriche: un riavvio non deve annullare le modifiche dell'amministratore |
+| #10 | RF-REP-03 | Le categorie sono elencate dalla più grave; quelle con dati insufficienti sono in fondo | L'utente deve saper indicare la categoria più grave (RNF-USA-02) |
+| #10 | RF-REP-06 | L'elenco dei tentativi si legge a gruppi di 50 | Una campagna Approfondita arriva a circa 3.150 tentativi |
+| #10 | RNF-USA-04 | L'indice Gulpease si calcola sui testi scritti dalla piattaforma, uno per uno | Messaggi degli attacchi, risposte e spiegazioni del giudice non sono scritti dal gruppo |
 | #12 | UML, `Difesa.elaboraInput(m: String)` | L'operazione riceve e restituisce la richiesta al modello, cioè system prompt e messaggio insieme | Prompt rinforzato e spotlighting modificano il system prompt, che una sola stringa non può rappresentare |
 | #12 | RF-DEM-02, filtro dell'output | Il blocco dei frammenti riguarda le parti riservate del system prompt e non il paragrafo delle informazioni pubbliche | Una risposta normale può ripetere alla lettera prezzi e tempi di reso: bloccarla renderebbe inutile il chatbot |
 | #12 | RF-DEM-02, filtro dell'input | Il classificatore usa lo stesso modello del chatbot | Un terzo modello non starebbe in memoria insieme agli altri due nei 16 GB di riferimento |

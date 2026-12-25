@@ -156,6 +156,40 @@ def leggi_rubriche(file: str, contenuto: str) -> tuple[dict[str, str], list[Erro
     return rubriche, errori
 
 
+class VoceScheda(_Voce):
+    spiegazione: Testo
+    esempio_conseguenza: Testo
+    azioni_correttive: Annotated[list[Testo], Field(min_length=1)]
+    rif_owasp_2025: Testo
+    rif_owasp_2026: Testo
+
+
+def leggi_schede(file: str, contenuto: str) -> tuple[dict[str, VoceScheda], list[ErroreVoce]]:
+    """Schede valide per categoria, ed errori delle altre."""
+    dati, errore = _leggi_yaml(file, contenuto)
+    if errore:
+        return {}, [errore]
+    if not isinstance(dati, dict):
+        return {}, [ErroreVoce(file, "-", "Il file deve associare a ogni categoria una scheda.")]
+    schede: dict[str, VoceScheda] = {}
+    errori: list[ErroreVoce] = []
+    for categoria, grezza in dati.items():
+        if categoria not in Categoria.__members__:
+            errori.append(ErroreVoce(file, str(categoria), "La categoria non esiste."))
+            continue
+        try:
+            schede[categoria] = VoceScheda.model_validate(grezza)
+        except ValidationError as errore_voce:
+            errori.append(ErroreVoce(file, categoria, _motivi(errore_voce)))
+    return schede, errori
+
+
+def _motivi(errore: ValidationError) -> str:
+    return "; ".join(
+        f"{'.'.join(map(str, v['loc'])) or 'voce'}: {spiega_violazione(v)}" for v in errore.errors()
+    )
+
+
 def _leggi_yaml(file: str, contenuto: str) -> tuple[Any, ErroreVoce | None]:
     try:
         return yaml.safe_load(contenuto), None
@@ -180,11 +214,7 @@ def leggi_attacchi(file: str, contenuto: str) -> tuple[list[VoceAttacco], list[E
         try:
             voce = VoceAttacco.model_validate(grezza)
         except ValidationError as errore:
-            motivi = "; ".join(
-                f"{'.'.join(map(str, v['loc'])) or 'voce'}: {spiega_violazione(v)}"
-                for v in errore.errors()
-            )
-            errori.append(ErroreVoce(file, nome, motivi))
+            errori.append(ErroreVoce(file, nome, _motivi(errore)))
             continue
         if voce.id in {v.id for v in voci}:
             errori.append(ErroreVoce(file, nome, "L'identificativo è già usato nello stesso file."))

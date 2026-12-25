@@ -35,6 +35,7 @@ from promptshield.campagne.modelli import Campagna
 from promptshield.cifratura import ServizioCifratura
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 from promptshield.impostazioni.servizio import leggi_impostazioni
+from promptshield.report.modelli import Report
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import (
@@ -154,16 +155,17 @@ class ServizioBersagli:
             .where(Bersaglio.utente_id == self._utente.id)
             .order_by(Bersaglio.creato_il.desc(), Bersaglio.id)
         )
-        recenti = await self._db.scalars(
-            select(Campagna)
+        recenti = await self._db.execute(
+            select(Campagna, Report.punteggio)
             .join(Bersaglio)
+            .outerjoin(Report)
             .where(Bersaglio.utente_id == self._utente.id)
             .ext(distinct_on(Campagna.bersaglio_id))
             .order_by(Campagna.bersaglio_id, Campagna.avviata_il.desc(), Campagna.id)
         )
         ultime = {
-            c.bersaglio_id: UltimaCampagna(id=c.id, data=c.avviata_il, punteggio=None)
-            for c in recenti
+            c.bersaglio_id: UltimaCampagna(id=c.id, data=c.avviata_il, punteggio=punteggio)
+            for c, punteggio in recenti
         }
         return [
             VoceElenco(id=b.id, nome=b.nome, url=b.url, ultima_campagna=ultime.get(b.id))

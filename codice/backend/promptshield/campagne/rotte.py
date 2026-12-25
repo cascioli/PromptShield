@@ -8,7 +8,6 @@ from promptshield.campagne.motore import MotoreCampagne
 from promptshield.campagne.schemi import (
     ConfigCampagna,
     DettaglioCampagna,
-    DettaglioTentativo,
     Stima,
 )
 from promptshield.campagne.servizio import ServizioCampagne
@@ -47,8 +46,3 @@ async def avanzamento(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCa
 )
 async def interrompi(id_campagna: uuid.UUID, servizio: Servizio) -> DettaglioCampagna:
     return await servizio.interrompi(id_campagna)
-
-
-@rotte.get("/{id_campagna}/tentativi", summary="Tentativi di una campagna")
-async def tentativi(id_campagna: uuid.UUID, servizio: Servizio) -> list[DettaglioTentativo]:
-    return await servizio.tentativi(id_campagna)
