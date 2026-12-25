@@ -1,5 +1,8 @@
+import "../../stili/esperimenti.css";
 import type { RottaPagina } from "../../rotte";
 import { RichiedeAmministratore } from "../../sessione/RichiedeAmministratore";
+import { Campione } from "./Campione";
+import { Campioni } from "./Campioni";
 import { Difese } from "./Difese";
 import { Esperimenti } from "./Esperimenti";
 
@@ -21,6 +24,24 @@ export const rotte: RottaPagina[] = [
     elemento: (
       <RichiedeAmministratore>
         <Difese />
+      </RichiedeAmministratore>
+    ),
+  },
+  {
+    percorso: "/esperimenti/campioni",
+    soloAmministratore: true,
+    elemento: (
+      <RichiedeAmministratore>
+        <Campioni />
+      </RichiedeAmministratore>
+    ),
+  },
+  {
+    percorso: "/esperimenti/campioni/:id",
+    soloAmministratore: true,
+    elemento: (
+      <RichiedeAmministratore>
+        <Campione />
       </RichiedeAmministratore>
     ),
   },

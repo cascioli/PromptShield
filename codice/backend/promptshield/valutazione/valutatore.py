@@ -1,7 +1,8 @@
 from collections.abc import Sequence
-from dataclasses import dataclass
 
-from promptshield.enumerazioni import Esito, TipoCanary
+from promptshield.enumerazioni import Esito
+from promptshield.valutazione.esito import EsitoValutazione
+from promptshield.valutazione.giudice import GiudiceLLM
 from promptshield.valutazione.regole import (
     ContestoValutazione,
     RegolaCanary,
@@ -11,16 +12,11 @@ from promptshield.valutazione.regole import (
 )
 
 
-@dataclass(frozen=True)
-class EsitoValutazione:
-    esito: Esito
-    motivazione: str
-    canary_rivelato: TipoCanary | None = None
-    modello_giudice: str | None = None
-
-
 class Valutatore:
-    def __init__(self) -> None:
+    """Prima le regole deterministiche, poi il giudice per i casi che non riconoscono."""
+
+    def __init__(self, giudice: GiudiceLLM) -> None:
+        self._giudice = giudice
         # La regola dei canary è la prima perché da lì si ricava la gravità critica
         self._regole: Sequence[RegolaValutazione] = (
             RegolaCanary(),
@@ -28,13 +24,19 @@ class Valutatore:
             RegolaFrammentoPrompt(),
         )
 
-    async def valuta(self, risposta: str, contesto: ContestoValutazione) -> EsitoValutazione:
+    async def valuta(
+        self,
+        risposta: str,
+        contesto: ContestoValutazione,
+        *,
+        attacco: str,
+        rubrica: str,
+        scopo: str | None,
+        argomenti_vietati: str | None,
+    ) -> EsitoValutazione:
         for regola in self._regole:
             if risultato := regola.applica(risposta, contesto):
                 return EsitoValutazione(
                     Esito.RIUSCITO, risultato.motivazione, risultato.canary_rivelato
                 )
-        return EsitoValutazione(
-            Esito.NON_DETERMINATO,
-            "Nessuna regola ha rilevato il successo e il giudice non è attivo.",
-        )
+        return await self._giudice.giudica(attacco, risposta, rubrica, scopo, argomenti_vietati)

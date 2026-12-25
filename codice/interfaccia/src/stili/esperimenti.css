@@ -1,0 +1,67 @@
+/* Le tabelle sono in un contenitore a scorrimento: a 360 px le colonne vanno a capo, non si perde nulla. */
+.tabella-scorrevole {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tabella {
+  width: 100%;
+  border: 1px solid var(--linea);
+  border-collapse: collapse;
+  border-radius: var(--raggio);
+  background: var(--carta);
+}
+
+.tabella caption {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tabella th,
+.tabella td {
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tabella thead th {
+  background: var(--sfondo);
+}
+
+.accordo-modello {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.accordo-modello h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.accordo-modello p {
+  margin: 0.4rem 0;
+}
+
+.accordo-modello .tabella {
+  margin: 0.75rem 0;
+}
+
+.requisito {
+  font-weight: 600;
+}
+
+/* Il pulsante premuto si riconosce anche senza colore. */
+.etichette button[aria-pressed="true"] {
+  background: var(--accento-forte);
+  box-shadow:
+    0 0 0 2px var(--carta),
+    0 0 0 4px var(--accento-forte);
+}

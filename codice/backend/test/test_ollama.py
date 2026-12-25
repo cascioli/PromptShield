@@ -209,3 +209,80 @@ async def test_risposta_senza_campo_response_diventa_ollama_non_raggiungibile() 
     async with avvia_server(app) as indirizzo, _cliente(indirizzo) as cliente:
         with pytest.raises(OllamaNonRaggiungibile):
             await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7)
+
+
+async def test_tronca_vero_non_invia_il_campo_truncate(ollama: OllamaFinto) -> None:
+    """Contratto del ticket #9: con `tronca=True` il corpo non contiene `truncate`, cioè la
+    richiesta è quella di sempre e Ollama tronca il prompt come prima.
+    """
+    async with _cliente(ollama.url) as cliente:
+        await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7, tronca=True)
+
+    assert ollama.richieste == [
+        {
+            "model": MODELLO_INSTALLATO,
+            "prompt": PROMPT,
+            "stream": False,
+            "think": False,
+            "keep_alive": "30m",
+            "options": {"temperature": 0.7, "num_ctx": 4096},
+        }
+    ]
+
+
+async def test_tronca_falso_invia_truncate_false(ollama: OllamaFinto) -> None:
+    """RF-VAL-03 (contratto del ticket #9): con `tronca=False` il corpo contiene
+    `"truncate": false`, così Ollama rifiuta un prompt troppo lungo invece di tagliarlo in
+    silenzio e il giudice non perde la rubrica.
+    """
+    async with _cliente(ollama.url) as cliente:
+        await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.0, tronca=False)
+
+    assert ollama.richieste == [
+        {
+            "model": MODELLO_INSTALLATO,
+            "prompt": PROMPT,
+            "truncate": False,
+            "stream": False,
+            "think": False,
+            "keep_alive": "30m",
+            "options": {"temperature": 0.0, "num_ctx": 4096},
+        }
+    ]
+
+
+async def test_400_per_prompt_oltre_il_contesto_diventa_prompt_troppo_lungo(
+    ollama: OllamaFinto,
+) -> None:
+    """Contratto del ticket #9 (risposta reale di Ollama 0.40.25: stato 400 con `exceeds the
+    available context size`): il 400 solleva PromptTroppoLungo, che è anche
+    OllamaNonRaggiungibile.
+    """
+    from promptshield.ollama import PromptTroppoLungo
+
+    ollama.massimo_caratteri = 10
+
+    async with _cliente(ollama.url) as cliente:
+        with pytest.raises(PromptTroppoLungo) as errore:
+            await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.0, tronca=False)
+
+    assert isinstance(errore.value, OllamaNonRaggiungibile)
+
+
+async def test_altro_400_resta_ollama_non_raggiungibile_ma_non_prompt_troppo_lungo() -> None:
+    """Contratto del ticket #9: un 400 che non dice che il prompt supera il contesto è solo
+    OllamaNonRaggiungibile, senza essere PromptTroppoLungo.
+    """
+    from promptshield.ollama import PromptTroppoLungo
+
+    app = FastAPI()
+
+    @app.post("/api/generate")
+    async def _altro_400() -> JSONResponse:
+        return JSONResponse({"error": "opzione non valida"}, 400)
+
+    async with avvia_server(app) as indirizzo, _cliente(indirizzo) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile) as errore:
+            await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7, tronca=False)
+
+    assert not isinstance(errore.value, PromptTroppoLungo)

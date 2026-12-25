@@ -18,6 +18,7 @@ const utenteNormale = {
 
 const URL_CORRENTE = "GET /api/account/corrente";
 const URL_DIFESE = "GET /api/esperimenti/difese";
+const URL_CAMPIONI = "GET /api/esperimenti/campioni";
 
 function montaApplicazione(percorso: string) {
   return render(
@@ -54,6 +55,16 @@ describe("Menu di Esperimenti (UC-29)", () => {
       .map((link) => link.textContent);
     expect(nomi.indexOf("Bersagli")).toBeGreaterThanOrEqual(0);
     expect(nomi.indexOf("Esperimenti")).toBeGreaterThan(nomi.indexOf("Bersagli"));
+  });
+
+  it("RF-DEM-04: nel menu principale non c'è una voce per i campioni: restano le voci già previste", async () => {
+    simulaRete({ [URL_CORRENTE]: { stato: 200, corpo: amministratore } });
+    montaApplicazione("/");
+
+    await within(menuPrincipale()).findByRole("link", { name: "Esperimenti" });
+    expect(
+      within(menuPrincipale()).queryByRole("link", { name: "Campioni etichettati" }),
+    ).not.toBeInTheDocument();
   });
 
   it("UC-29: un utente normale non vede la voce Esperimenti nel menu", async () => {
@@ -188,6 +199,33 @@ describe("Pagina Esperimenti (UC-29, RF-DEM-02)", () => {
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Difese del chatbot dimostrativo" }),
+    ).toBeInTheDocument();
+  });
+
+  it("RF-DEM-04, RNF-USA-05: la pagina Esperimenti ha il link Campioni etichettati verso /esperimenti/campioni, con una frase che ne spiega lo scopo", async () => {
+    simulaRete({ [URL_CORRENTE]: { stato: 200, corpo: amministratore } });
+    montaApplicazione("/esperimenti");
+
+    await screen.findByRole("heading", { level: 1, name: "Esperimenti" });
+    expect(screen.getByRole("link", { name: "Campioni etichettati" })).toHaveAttribute(
+      "href",
+      "/esperimenti/campioni",
+    );
+    expect(screen.getAllByText(/campione/i, { selector: "p" }).length).toBeGreaterThan(0);
+  });
+
+  it("RF-DEM-04, UC-32: il link Campioni etichettati apre la pagina dei campioni", async () => {
+    simulaRete({
+      [URL_CORRENTE]: { stato: 200, corpo: amministratore },
+      [URL_CAMPIONI]: { stato: 200, corpo: [] },
+    });
+    const utente = userEvent.setup();
+    montaApplicazione("/esperimenti");
+
+    await utente.click(await screen.findByRole("link", { name: "Campioni etichettati" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Campioni etichettati" }),
     ).toBeInTheDocument();
   });
 });

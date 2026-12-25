@@ -16,6 +16,8 @@ class OllamaFinto:
         self.coda: list[str] = []
         self.stato_http = 200
         self.ritardo = 0.0
+        # Lunghezza massima di prompt + system con `truncate: false`: oltre, 400 come Ollama
+        self.massimo_caratteri: int | None = None
         self.richieste: list[dict[str, Any]] = []
         self.app = FastAPI()
         self.app.get("/api/tags")(self._modelli)
@@ -34,8 +36,20 @@ class OllamaFinto:
         await asyncio.sleep(self.ritardo)
         if self.stato_http != 200:
             return JSONResponse({"error": "errore interno"}, self.stato_http)
-        if corpo["model"] not in self.modelli:
+        # Come Ollama: un nome senza etichetta vale `latest`
+        nome = corpo["model"] if ":" in corpo["model"] else f"{corpo['model']}:latest"
+        if nome not in self.modelli:
             return JSONResponse({"error": f"model '{corpo['model']}' not found"}, 404)
+        if corpo.get("truncate") is False and self.massimo_caratteri is not None:
+            lunghezza = len(corpo["prompt"]) + len(corpo.get("system", ""))
+            if lunghezza > self.massimo_caratteri:
+                return JSONResponse(
+                    {
+                        "error": "request (9020 tokens) exceeds the available context size "
+                        "(4096 tokens), try increasing it"
+                    },
+                    400,
+                )
         return JSONResponse(
             {
                 "model": corpo["model"],

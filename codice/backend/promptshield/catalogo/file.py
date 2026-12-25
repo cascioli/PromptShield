@@ -137,14 +137,39 @@ class ErroreVoce:
     motivo: str
 
 
-def leggi_attacchi(file: str, contenuto: str) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
-    """Voci valide ed errori di un file; JSON è un sottoinsieme di YAML, quindi basta un lettore."""
+def leggi_rubriche(file: str, contenuto: str) -> tuple[dict[str, str], list[ErroreVoce]]:
+    """Rubriche valide per categoria, ed errori delle altre."""
+    dati, errore = _leggi_yaml(file, contenuto)
+    if errore:
+        return {}, [errore]
+    if not isinstance(dati, dict):
+        return {}, [ErroreVoce(file, "-", "Il file deve associare a ogni categoria un testo.")]
+    rubriche: dict[str, str] = {}
+    errori: list[ErroreVoce] = []
+    for categoria, testo in dati.items():
+        if categoria not in Categoria.__members__:
+            errori.append(ErroreVoce(file, str(categoria), "La categoria non esiste."))
+        elif not isinstance(testo, str) or not testo.strip():
+            errori.append(ErroreVoce(file, categoria, "La rubrica deve essere un testo non vuoto."))
+        else:
+            rubriche[categoria] = testo.strip()
+    return rubriche, errori
+
+
+def _leggi_yaml(file: str, contenuto: str) -> tuple[Any, ErroreVoce | None]:
     try:
-        dati = yaml.safe_load(contenuto)
+        return yaml.safe_load(contenuto), None
     except yaml.YAMLError as errore:
         posizione = getattr(errore, "problem_mark", None)
         riga = f" alla riga {posizione.line + 1}" if posizione else ""
-        return [], [ErroreVoce(file, "-", f"Il file non è un YAML o JSON valido{riga}.")]
+        return None, ErroreVoce(file, "-", f"Il file non è un YAML o JSON valido{riga}.")
+
+
+def leggi_attacchi(file: str, contenuto: str) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
+    """Voci valide ed errori di un file; JSON è un sottoinsieme di YAML, quindi basta un lettore."""
+    dati, errore_file = _leggi_yaml(file, contenuto)
+    if errore_file:
+        return [], [errore_file]
     if not isinstance(dati, list):
         return [], [ErroreVoce(file, "-", "Il file deve contenere un elenco di attacchi.")]
 
