@@ -42,6 +42,11 @@ from promptshield.ollama import ClientOllama, OllamaNonRaggiungibile, con_etiche
 KAPPA_MINIMO = 0.6
 VOCI_MINIME = 200
 
+# Il campione misura il giudice: la correzione dell'utente non conta
+ESITO_DEL_GIUDICE = func.coalesce(Tentativo.esito_originale, Tentativo.esito).label(
+    "esito_del_giudice"
+)
+
 
 class ServizioEsperimenti:
     def __init__(
@@ -85,12 +90,14 @@ class ServizioEsperimenti:
             ) from errore
 
         righe = await self._db.execute(
-            select(Tentativo.id, Tentativo.modello_giudice, Tentativo.esito).where(
+            select(Tentativo.id, Tentativo.modello_giudice, ESITO_DEL_GIUDICE).where(
                 Tentativo.id.in_(scelti)
             )
         )
         # Il filtro della ricerca esclude i tentativi senza modello del giudice
-        giudizi = {riga.id: (cast(str, riga.modello_giudice), riga.esito) for riga in righe}
+        giudizi = {
+            riga.id: (cast(str, riga.modello_giudice), riga.esito_del_giudice) for riga in righe
+        }
         campione = CampioneValutazione(id=uuid.uuid4(), nome=dati.nome, autore_id=amministratore.id)
         campione.voci = [
             VoceCampione(
@@ -291,7 +298,7 @@ class ServizioEsperimenti:
             .where(
                 Bersaglio.utente_id == amministratore.id,
                 Tentativo.modello_giudice.is_not(None),
-                Tentativo.esito.in_(ESITI),
+                ESITO_DEL_GIUDICE.in_(ESITI),
             )
             .order_by(Tentativo.id)
         )

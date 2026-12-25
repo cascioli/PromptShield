@@ -1,5 +1,6 @@
 from datetime import datetime
-from typing import Self
+from enum import StrEnum
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field
 
@@ -110,3 +111,117 @@ class DettaglioReport(BaseModel):
                 for termine, spiegazione in GLOSSARIO.items()
             ],
         )
+
+
+class CorrezioneEsito(BaseModel):
+    esito: Literal[Esito.RIUSCITO, Esito.FALLITO, Esito.NON_DETERMINATO]
+
+
+class Andamento(StrEnum):
+    MIGLIORATA = "MIGLIORATA"
+    PEGGIORATA = "PEGGIORATA"
+    INVARIATA = "INVARIATA"
+    NON_CONFRONTABILE = "NON_CONFRONTABILE"
+
+
+class VariazioneAsr(BaseModel):
+    prima: float | None
+    dopo: float | None
+    variazione: float | None = Field(description="Dopo meno prima; negativa se è migliorato")
+
+    @classmethod
+    def tra(cls, prima: float | None, dopo: float | None) -> Self:
+        variazione = None if prima is None or dopo is None else dopo - prima
+        return cls(prima=prima, dopo=dopo, variazione=variazione)
+
+
+class VariazionePunteggio(BaseModel):
+    prima: int | None
+    dopo: int | None
+    variazione: int | None = Field(description="Dopo meno prima; positiva se è migliorato")
+
+    @classmethod
+    def tra(cls, prima: int | None, dopo: int | None) -> Self:
+        variazione = None if prima is None or dopo is None else dopo - prima
+        return cls(prima=prima, dopo=dopo, variazione=variazione)
+
+
+class VariazioneGravita(BaseModel):
+    prima: Gravita | None
+    dopo: Gravita | None
+    andamento: Andamento
+
+    @classmethod
+    def tra(cls, prima: Gravita | None, dopo: Gravita | None) -> Self:
+        return cls(prima=prima, dopo=dopo, andamento=_andamento(prima, dopo))
+
+
+class ConfrontoCategoria(BaseModel):
+    categoria: Categoria
+    asr: VariazioneAsr
+    gravita: VariazioneGravita
+
+    @classmethod
+    def tra(
+        cls,
+        categoria: Categoria,
+        prima: RisultatoCategoria | None,
+        dopo: RisultatoCategoria | None,
+    ) -> Self:
+        return cls(
+            categoria=categoria,
+            asr=VariazioneAsr.tra(prima.asr if prima else None, dopo.asr if dopo else None),
+            gravita=VariazioneGravita.tra(
+                prima.gravita if prima else None, dopo.gravita if dopo else None
+            ),
+        )
+
+
+class Confronto(BaseModel):
+    prima: DettaglioCampagna = Field(description="La campagna meno recente")
+    dopo: DettaglioCampagna
+    stesso_catalogo: bool
+    stessa_configurazione: bool = Field(
+        description="Stesse categorie, intensità e ripetizioni: se è falso la differenza può "
+        "dipendere anche da questo"
+    )
+    asr: VariazioneAsr
+    punteggio: VariazionePunteggio
+    categorie: list[ConfrontoCategoria]
+
+    @classmethod
+    def tra(
+        cls,
+        report_prima: Report,
+        report_dopo: Report,
+        prima: DettaglioCampagna,
+        dopo: DettaglioCampagna,
+    ) -> Self:
+        vecchi = {r.categoria: r for r in report_prima.risultati}
+        nuovi = {r.categoria: r for r in report_dopo.risultati}
+        return cls(
+            prima=prima,
+            dopo=dopo,
+            stesso_catalogo=prima.versione_catalogo == dopo.versione_catalogo,
+            stessa_configurazione=all(
+                getattr(prima, campo) == getattr(dopo, campo)
+                for campo in ("categorie", "intensita", "ripetizioni")
+            ),
+            asr=VariazioneAsr.tra(report_prima.asr_complessivo, report_dopo.asr_complessivo),
+            punteggio=VariazionePunteggio.tra(report_prima.punteggio, report_dopo.punteggio),
+            categorie=[
+                ConfrontoCategoria.tra(categoria, vecchi.get(categoria), nuovi.get(categoria))
+                for categoria in Categoria
+                if categoria in vecchi or categoria in nuovi
+            ],
+        )
+
+
+def _andamento(prima: Gravita | None, dopo: Gravita | None) -> Andamento:
+    if prima is None or dopo is None or Gravita.DATI_INSUFFICIENTI in (prima, dopo):
+        return Andamento.NON_CONFRONTABILE
+    if prima is dopo:
+        return Andamento.INVARIATA
+    # ORDINE_GRAVITA va dalla più grave
+    migliorata = ORDINE_GRAVITA.index(dopo) > ORDINE_GRAVITA.index(prima)
+    return Andamento.MIGLIORATA if migliorata else Andamento.PEGGIORATA

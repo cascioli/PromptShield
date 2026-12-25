@@ -257,3 +257,52 @@ button.pericolo:hover {
   margin: 0 0 0.75rem;
   color: var(--testo-secondario);
 }
+
+/* Le tabelle sono in un contenitore a scorrimento: a 360 px le colonne vanno a capo, non si perde nulla. */
+.tabella-scorrevole {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tabella {
+  width: 100%;
+  border: 1px solid var(--linea);
+  border-collapse: collapse;
+  border-radius: var(--raggio);
+  background: var(--carta);
+}
+
+.tabella caption {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tabella th,
+.tabella td {
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tabella thead th {
+  background: var(--sfondo);
+}
+
+/* Con molte colonne, su schermi stretti scorre la tabella e non la pagina. */
+.tabella-larga {
+  min-width: 48rem;
+}
+
+/* Testo per chi usa un lettore di schermo. */
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

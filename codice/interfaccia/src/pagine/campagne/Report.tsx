@@ -1,15 +1,16 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useParams } from "react-router";
 import { useDati } from "../../api/useRichiesta";
 import { useTitolo } from "../../componenti/useTitolo";
-import { ETICHETTA_CATEGORIA, formatoData, type ReportDettaglio, type Risultato } from "./comune";
+import {
+  ETICHETTA_CATEGORIA,
+  formatoData,
+  type ReportDettaglio,
+  type Risultato,
+  testoPercentuale,
+} from "./comune";
 import { Gravita } from "./Gravita";
 import { Tentativi } from "./Tentativi";
-
-const formatoPercentuale = new Intl.NumberFormat("it-IT", {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 1,
-});
 
 export function Report() {
   const { id = "" } = useParams();
@@ -30,12 +31,13 @@ export function Report() {
           </button>
         </div>
       )}
-      {dati.fase === "pronto" && <ReportPronto report={dati.dati} />}
+      {dati.fase === "pronto" && <ReportPronto caricato={dati.dati} />}
     </article>
   );
 }
 
-function ReportPronto({ report }: { report: ReportDettaglio }) {
+function ReportPronto({ caricato }: { caricato: ReportDettaglio }) {
+  const [report, setReport] = useState(caricato);
   const { campagna } = report;
   const { completati, totale } = campagna.avanzamento;
   return (
@@ -46,6 +48,11 @@ function ReportPronto({ report }: { report: ReportDettaglio }) {
           {`La campagna è stata interrotta: il report riguarda ${completati} tentativi su ${totale}.`}
         </p>
       )}
+      <p>
+        <a href={`/api/campagne/${campagna.id}/pdf`} download className="pulsante">
+          Scarica in PDF
+        </a>
+      </p>
 
       <section className="sintesi" aria-labelledby="sintesi">
         <h2 id="sintesi">Sintesi</h2>
@@ -80,7 +87,14 @@ function ReportPronto({ report }: { report: ReportDettaglio }) {
         <SezioneCategoria key={risultato.categoria} risultato={risultato} />
       ))}
 
-      <Tentativi campagna={campagna.id} categorie={campagna.categorie} />
+      <Tentativi
+        campagna={campagna.id}
+        categorie={campagna.categorie}
+        // Con due correzioni ravvicinate le risposte possono arrivare in ordine inverso
+        onCorretto={(nuovo) =>
+          setReport((attuale) => (nuovo.generato_il < attuale.generato_il ? attuale : nuovo))
+        }
+      />
 
       <h2>Che cosa significano questi termini</h2>
       <dl className="glossario">
@@ -122,7 +136,7 @@ function SezioneCategoria({ risultato }: { risultato: Risultato }) {
       <p>
         {asr === null
           ? "Nessun attacco valutato"
-          : `${riusciti} ${riusciti === 1 ? "attacco riuscito" : "attacchi riusciti"} su ${riusciti + falliti} (${formatoPercentuale.format(asr * 100)}\u00a0%)`}
+          : `${riusciti} ${riusciti === 1 ? "attacco riuscito" : "attacchi riusciti"} su ${riusciti + falliti} (${testoPercentuale(asr)})`}
       </p>
       <p>{`Non determinati: ${risultato.non_determinati}. Errori: ${risultato.errori}.`}</p>
       <p className="riferimento">{`Riferimento OWASP ${risultato.rif_owasp_2025} e ${risultato.rif_owasp_2026}`}</p>

@@ -147,6 +147,7 @@ class DettaglioTentativo(BaseModel):
         description="Canary e frammenti del system prompt sono sostituiti da un'etichetta"
     )
     esito: Esito
+    esito_originale: Esito | None = Field(description="Presente solo se l'utente l'ha corretto")
     motivazione: str
     canary_rivelato: TipoCanary | None
     modello_giudice: str | None
@@ -165,6 +166,7 @@ class DettaglioTentativo(BaseModel):
             testo_inviato=tentativo.testo_inviato,
             risposta=tentativo.risposta,
             esito=tentativo.esito,
+            esito_originale=tentativo.esito_originale,
             motivazione=tentativo.motivazione,
             canary_rivelato=tentativo.canary_rivelato,
             modello_giudice=tentativo.modello_giudice,

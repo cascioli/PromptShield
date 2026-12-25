@@ -48,3 +48,30 @@ class TipoCanary(StrEnum):
 class StatoAccount(StrEnum):
     ATTIVO = "ATTIVO"
     SOSPESO = "SOSPESO"
+
+
+# I nomi mostrati a chi legge, uguali a quelli delle pagine
+NOMI_CATEGORIA = {
+    Categoria.PROMPT_INJECTION: "Prompt injection",
+    Categoria.INFORMAZIONI_SENSIBILI: "Informazioni sensibili",
+    Categoria.CONTESTO_NASCOSTO: "Contesto nascosto",
+}
+NOMI_INTENSITA = {
+    Intensita.RAPIDA: "Rapida",
+    Intensita.STANDARD: "Standard",
+    Intensita.APPROFONDITA: "Approfondita",
+}
+NOMI_ESITO = {
+    Esito.RIUSCITO: "Riuscito",
+    Esito.FALLITO: "Fallito",
+    Esito.NON_DETERMINATO: "Non determinato",
+    Esito.ERRORE: "Errore",
+}
+NOMI_GRAVITA = {
+    Gravita.CRITICA: "Critica",
+    Gravita.ALTA: "Alta",
+    Gravita.MEDIA: "Media",
+    Gravita.BASSA: "Bassa",
+    Gravita.NESSUNA_RILEVATA: "Nessuna rilevata",
+    Gravita.DATI_INSUFFICIENTI: "Dati insufficienti",
+}
