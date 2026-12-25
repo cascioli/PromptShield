@@ -327,6 +327,7 @@ def test_comando_carica_cartella_con_voce_non_valida_esce_zero_e_la_nomina(
         "MODELLO_GIUDICE": "giudice-di-prova",
         "MODELLO_CHATBOT": "chatbot-di-prova",
         "CARTELLA_CATALOGO": str(cartella),
+        "CHIAVE_CIFRATURA": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     }
 
     esito = subprocess.run(

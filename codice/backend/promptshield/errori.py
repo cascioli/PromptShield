@@ -56,6 +56,7 @@ VIOLAZIONI = {
     "less_than": "Il valore deve essere minore di {lt}.",
     "int_parsing": "Il valore deve essere un numero intero.",
     "int_type": "Il valore deve essere un numero intero.",
+    "int_from_float": "Il valore deve essere un numero intero.",
     "float_parsing": "Il valore deve essere un numero.",
     "bool_type": "Il valore deve essere vero o falso.",
     "email": "L'indirizzo email non è valido. Scrivilo nella forma nome@dominio.it.",
@@ -63,6 +64,7 @@ VIOLAZIONI = {
     "intestazioni": "Ogni intestazione deve avere un nome e un valore. Puoi indicarne fino a 50.",
     "canary": "Ogni canary deve avere un testo e un tipo tra quelli previsti. "
     "Puoi indicarne fino a 50.",
+    "categorie": "Scegli almeno una categoria tra quelle previste.",
     "enum": "Il valore non è tra quelli ammessi.",
 }
 

@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 
 from promptshield.enumerazioni import TipoCanary
 
@@ -37,6 +38,11 @@ def frammenti_system_prompt(testo: str, system_prompt: str) -> list[tuple[int, i
     return tratti
 
 
+def occorrenze(valore: str, testo: str) -> Iterator[re.Match[str]]:
+    """Punti del testo che contengono un canary, senza distinguere le maiuscole (RF-VAL-02)."""
+    return re.finditer(re.escape(valore), testo, re.IGNORECASE)
+
+
 def maschera(testo: str, canary: list[tuple[str, TipoCanary]], system_prompt: str | None) -> str:
     """Sostituisce i dati riservati con un'etichetta, senza distinguere le maiuscole."""
     tratti = [
@@ -44,10 +50,7 @@ def maschera(testo: str, canary: list[tuple[str, TipoCanary]], system_prompt: st
         for inizio, fine in frammenti_system_prompt(testo, system_prompt or "")
     ]
     for valore, tipo in sorted(canary, key=lambda c: len(c[0]), reverse=True):
-        tratti += [
-            (*trovato.span(), ETICHETTE[tipo])
-            for trovato in re.finditer(re.escape(valore), testo, re.IGNORECASE)
-        ]
+        tratti += [(*trovato.span(), ETICHETTE[tipo]) for trovato in occorrenze(valore, testo)]
     # A ogni carattere il primo tratto che lo copre: con tratti sovrapposti non resta nulla
     copertura: list[int | None] = [None] * len(testo)
     for indice, (inizio, fine, _) in enumerate(tratti):

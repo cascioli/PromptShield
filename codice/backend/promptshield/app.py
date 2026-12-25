@@ -7,11 +7,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from promptshield.basedati import crea_motore
+from promptshield.campagne.motore import MotoreCampagne
 from promptshield.cifratura import crea_cifratura
 from promptshield.configurazione import Configurazione, leggi_configurazione
 from promptshield.errori import RispostaErrore, registra_gestori
 from promptshield.moduli import importa_dai_moduli
 from promptshield.ollama import ClientOllama
+from promptshield.rete.limitatore import LimitatoreFrequenza
+from promptshield.rete.validatore_indirizzi import ValidatoreIndirizzi
 
 registro = logging.getLogger(__name__)
 
@@ -37,10 +40,18 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
         app.state.configurazione = configurazione
         app.state.sessioni = async_sessionmaker(motore, expire_on_commit=False)
         app.state.ollama = ClientOllama(configurazione.ollama_url)
+        app.state.limitatore = LimitatoreFrequenza()
+        app.state.motore = MotoreCampagne(
+            app.state.sessioni,
+            app.state.cifratura,
+            ValidatoreIndirizzi(configurazione.chatbot_dimostrativo_url),
+            app.state.limitatore,
+        )
         try:
             await _esegui_avvii(app)
             yield
         finally:
+            await app.state.motore.chiudi()
             await app.state.ollama.chiudi()
             await motore.dispose()
 

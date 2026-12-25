@@ -1,0 +1,64 @@
+.casella input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--accento);
+}
+
+.stima {
+  margin: 0;
+  font-weight: 600;
+}
+
+.dati-campagna {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.dati-campagna dt {
+  font-weight: 600;
+}
+
+.dati-campagna dd {
+  margin: 0;
+}
+
+.stato-campagna {
+  font-weight: 600;
+}
+
+.elenco-semplice {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.barra {
+  height: 0.75rem;
+  overflow: hidden;
+  background: var(--linea);
+  border-radius: 999px;
+}
+
+.barra-riempimento {
+  height: 100%;
+  background: var(--accento);
+}
+
+.avanzamento-testo {
+  margin: 0.4rem 0 0;
+}
+
+.interruzione {
+  margin-top: 1.5rem;
+}
+
+.interruzione button {
+  justify-self: start;
+}

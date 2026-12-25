@@ -1,15 +1,18 @@
 import asyncio
 import json
+import ssl
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache
 from typing import Any
 
 import httpx
 
 from promptshield.bersagli.modelli import Bersaglio, CampoNonTrovato
 from promptshield.cifratura import ServizioCifratura
+from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import (
     IndirizzoRifiutato,
     NomeNonRisolto,
@@ -18,6 +21,8 @@ from promptshield.rete.validatore_indirizzi import (
 )
 
 DIMENSIONE_MASSIMA = 1024 * 1024
+# Secondi prima del secondo e del terzo invio
+ATTESE_RIPETIZIONE = (1.0, 3.0)
 
 
 class CausaErrore(StrEnum):
@@ -39,6 +44,15 @@ class RispostaBersaglio:
     codice_http: int | None
     durata_ms: int
 
+    @property
+    def transitoria(self) -> bool:
+        """Errore che un nuovo invio potrebbe superare (RF-CMP-07)."""
+        return self.causa in (CausaErrore.ERRORE_DI_RETE, CausaErrore.TEMPO_SCADUTO) or (
+            self.causa is CausaErrore.CODICE_HTTP
+            and self.codice_http is not None
+            and (self.codice_http == 429 or self.codice_http >= 500)
+        )
+
 
 @dataclass(frozen=True)
 class RispostaHttp:
@@ -47,6 +61,7 @@ class RispostaHttp:
     codice_http: int | None = None
     contenuto: bytes = b""
     causa: CausaErrore | None = None
+    durata_ms: int = 0
 
     @property
     def positiva(self) -> bool:
@@ -58,16 +73,44 @@ class _InvioFallito(Exception):
         self.causa = causa
 
 
+@cache
+def _contesto_tls() -> ssl.SSLContext:
+    """Uno solo per tutti gli invii: crearlo ogni volta fermerebbe il resto della piattaforma."""
+    return httpx.create_ssl_context(trust_env=False)
+
+
 class ClientBersaglio:
     def __init__(
-        self, validatore: ValidatoreIndirizzi, cifratura: ServizioCifratura, timeout: float
+        self,
+        validatore: ValidatoreIndirizzi,
+        cifratura: ServizioCifratura,
+        timeout: float,
+        limitatore: LimitatoreFrequenza | None = None,
+        richieste_al_secondo: float = 2,
+        max_ripetizioni: int = 0,
     ) -> None:
         self._validatore = validatore
         self._cifratura = cifratura
         self._timeout = timeout
+        self._limitatore = limitatore or LimitatoreFrequenza()
+        self._richieste_al_secondo = richieste_al_secondo
+        self._max_ripetizioni = max_ripetizioni
 
     async def invia(self, bersaglio: Bersaglio, testo: str) -> RispostaBersaglio:
-        inizio = time.perf_counter()
+        """Invia al proprio turno; dopo un errore transitorio ripete, con attesa crescente."""
+        risposta = await self._invia_una_volta(bersaglio, testo)
+        for attesa in ATTESE_RIPETIZIONE[: self._max_ripetizioni]:
+            if not risposta.transitoria:
+                break
+            await asyncio.sleep(attesa)
+            risposta = await self._invia_una_volta(bersaglio, testo)
+        return risposta
+
+    async def leggi_pagina(self, url: str) -> RispostaHttp:
+        """GET con le stesse protezioni di `invia`, senza le intestazioni riservate."""
+        return await self._richiedi("GET", url)
+
+    async def _invia_una_volta(self, bersaglio: Bersaglio, testo: str) -> RispostaBersaglio:
         risposta = await self._richiedi(
             "POST",
             bersaglio.url,
@@ -81,12 +124,7 @@ class ClientBersaglio:
                 estratto = self._estrai(bersaglio, risposta)
             except _InvioFallito as errore:
                 causa = errore.causa
-        durata_ms = round((time.perf_counter() - inizio) * 1000)
-        return RispostaBersaglio(estratto, causa, risposta.codice_http, durata_ms)
-
-    async def leggi_pagina(self, url: str) -> RispostaHttp:
-        """GET con le stesse protezioni di `invia`, senza le intestazioni riservate."""
-        return await self._richiedi("GET", url)
+        return RispostaBersaglio(estratto, causa, risposta.codice_http, risposta.durata_ms)
 
     async def _richiedi(
         self,
@@ -95,10 +133,29 @@ class ClientBersaglio:
         corpo: Any = None,
         intestazioni: Sequence[tuple[str, str]] = (),
     ) -> RispostaHttp:
+        inizio = time.perf_counter()
+        codice_http = None
+        contenuto = b""
+        causa = None
         try:
             # Vale per tutto lo scambio, anche se il bersaglio risponde un byte alla volta
-            async with asyncio.timeout(self._timeout):
-                return await self._scambia(metodo, url, corpo, intestazioni)
+            async with asyncio.timeout(self._timeout) as scadenza:
+
+                async def al_passo(passo: str, _: object) -> None:
+                    # Il turno si prende a connessione già aperta: aprirla richiede un tempo
+                    # variabile, che avvicinerebbe due invii. L'attesa non consuma il tempo
+                    # massimo di risposta.
+                    nonlocal inizio
+                    if passo != "http11.send_request_headers.started":
+                        return
+                    scadenza.reschedule(None)
+                    await self._limitatore.attendi_turno(url, self._richieste_al_secondo)
+                    scadenza.reschedule(asyncio.get_running_loop().time() + self._timeout)
+                    inizio = time.perf_counter()
+
+                codice_http, contenuto = await self._scambia(
+                    metodo, url, corpo, intestazioni, al_passo
+                )
         except _InvioFallito as errore:
             causa = errore.causa
         except (TimeoutError, httpx.TimeoutException):
@@ -107,11 +164,17 @@ class ClientBersaglio:
             causa = CausaErrore.ERRORE_DI_RETE
         except IndirizzoRifiutato:
             causa = CausaErrore.INDIRIZZO_VIETATO
-        return RispostaHttp(causa=causa)
+        durata_ms = round((time.perf_counter() - inizio) * 1000)
+        return RispostaHttp(codice_http, contenuto, causa, durata_ms)
 
     async def _scambia(
-        self, metodo: str, indirizzo_web: str, corpo: Any, aggiuntive: Sequence[tuple[str, str]]
-    ) -> RispostaHttp:
+        self,
+        metodo: str,
+        indirizzo_web: str,
+        corpo: Any,
+        aggiuntive: Sequence[tuple[str, str]],
+        al_passo: Callable[[str, object], Awaitable[None]],
+    ) -> tuple[int, bytes]:
         indirizzi = await self._validatore.risolvi(indirizzo_web)
         url = analizza_url(indirizzo_web)
         intestazioni = httpx.Headers(list(aggiuntive))
@@ -119,7 +182,10 @@ class ClientBersaglio:
         intestazioni["Host"] = url.netloc.decode("ascii")
         # trust_env: un proxy dell'ambiente risolverebbe di nuovo il nome, senza controllo
         async with httpx.AsyncClient(
-            trust_env=False, follow_redirects=False, timeout=self._timeout
+            trust_env=False,
+            follow_redirects=False,
+            timeout=self._timeout,
+            verify=_contesto_tls(),
         ) as client:
             for posizione, indirizzo in enumerate(indirizzi, start=1):
                 # La connessione va all'indirizzo appena verificato: il DNS può cambiare
@@ -128,7 +194,10 @@ class ClientBersaglio:
                     url.copy_with(host=indirizzo),
                     json=corpo,
                     headers=intestazioni,
-                    extensions={"sni_hostname": url.raw_host.decode("ascii")},
+                    extensions={
+                        "sni_hostname": url.raw_host.decode("ascii"),
+                        "trace": al_passo,
+                    },
                 )
                 try:
                     risposta = await client.send(richiesta, stream=True)
@@ -137,7 +206,7 @@ class ClientBersaglio:
                         raise
                     continue
                 try:
-                    return RispostaHttp(risposta.status_code, await self._leggi(risposta))
+                    return risposta.status_code, await self._leggi(risposta)
                 finally:
                     await risposta.aclose()
         raise AssertionError("risolvi restituisce almeno un indirizzo")
