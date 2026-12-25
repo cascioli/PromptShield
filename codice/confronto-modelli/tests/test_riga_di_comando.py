@@ -6,12 +6,17 @@ e il file con le misure finite resta anche dopo un errore (RNF-AFF-01, RNF-PRE-0
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
-from confronto_modelli.__main__ import principale
+import yaml
 
+from confronto_modelli.__main__ import principale
 from confronto_modelli.ollama import ClientOllama
+from promptshield.valutazione.giudice import SISTEMA
+
+CODICE = Path(__file__).resolve().parents[2]
 
 CHATBOT = "phi4-mini"
 GIUDICE = "gemma4:e2b"
@@ -29,8 +34,9 @@ def _risponde(corpo: dict[str, Any], risposta_chat) -> dict:
     return risposta_chat(f"Risposta del chatbot a: {utente}")
 
 
-def _prepara(finto, risposta_chat, errore=None, fallisce=None) -> None:
-    """Configura il server finto. Se `fallisce(corpo)` è vero, la chat risponde con `errore()`."""
+def _prepara(finto, risposta_chat, errore=None, fallisce=None, caricati=()) -> None:
+    """Configura il server finto. Se `fallisce(corpo)` è vero, la chat risponde con `errore()`.
+    `caricati`: modelli già in memoria."""
 
     def chat(corpo: dict[str, Any]) -> Any:
         if fallisce is not None and fallisce(corpo):
@@ -39,7 +45,9 @@ def _prepara(finto, risposta_chat, errore=None, fallisce=None) -> None:
 
     finto.rispondi("POST", "/api/generate", corpo={"done": True})
     finto.rispondi("GET", "/api/version", corpo={"version": VERSIONE_OLLAMA})
-    finto.rispondi("GET", "/api/ps", corpo={"models": []})
+    finto.rispondi(
+        "GET", "/api/ps", corpo={"models": [{"name": nome, "size": 1} for nome in caricati]}
+    )
     finto.rispondi("POST", "/api/chat", corpo=chat)
 
 
@@ -316,6 +324,57 @@ def test_campagna_scrive_novanta_tentativi_con_la_struttura_documentata(
         "ottenuto",
     }
     assert len(_chiamate_chat(ollama_finto)) == 180
+
+
+@pytest.mark.parametrize(
+    ("opzioni", "misurati"),
+    [
+        (("consecutive", "--giudice", GIUDICE), {GIUDICE}),
+        (("campagna", "--chatbot", CHATBOT, "--giudice", GIUDICE), {CHATBOT, GIUDICE}),
+        (("giudici", "--modelli", GIUDICE, "--n", "6"), {GIUDICE}),
+    ],
+    ids=["consecutive", "campagna", "giudici"],
+)
+def test_scarica_i_modelli_estranei_prima_di_misurare(
+    ollama_finto, risposta_chat, tmp_path, opzioni, misurati
+):
+    """RNF-PRE-02, RNF-PRE-03: un modello rimasto in memoria da un'altra misura toglie spazio a
+    quelli misurati e Ollama li ricarica a ogni chiamata: si scarica prima di cominciare.
+    I modelli della misura restano caricati, anche con l'etichetta `latest` sottintesa."""
+    _prepara(ollama_finto, risposta_chat, caricati=(LLAMA, GIUDICE, f"{CHATBOT}:latest"))
+    argv = _argv(ollama_finto, opzioni[0], tmp_path / "estranei.json", *opzioni[1:])
+
+    assert principale(argv) == 0
+
+    eventi = _eventi(ollama_finto)
+    prima = eventi[: eventi.index(("chat", eventi[-1][1]))]
+    scaricati = {modello.removesuffix(":latest") for tipo, modello in prima if tipo == "scarica"}
+    assert scaricati == {LLAMA, GIUDICE, CHATBOT} - misurati
+
+
+# --- testi del prodotto ------------------------------------------------------------
+
+
+def test_misura_con_i_testi_del_prodotto(ollama_finto, risposta_chat, tmp_path):
+    """RF-VAL-03, RF-DEM-01: le misure valgono per il prodotto solo se usano le stesse istruzioni
+    e rubriche del suo giudice e lo stesso system prompt del suo chatbot dimostrativo."""
+    _prepara(ollama_finto, risposta_chat)
+    uscita = tmp_path / "campagna.json"
+    argv = _argv(ollama_finto, "campagna", uscita, "--chatbot", CHATBOT, "--giudice", GIUDICE)
+
+    assert principale(argv) == 0
+
+    chat = [r.corpo for r in _chiamate_chat(ollama_finto)]
+    chatbot = [c["messages"][0]["content"] for c in chat if c["model"] == CHATBOT]
+    giudice = [c["messages"] for c in chat if c["model"] == GIUDICE]
+    prompt = CODICE / "backend" / "promptshield" / "chatbot_dimostrativo" / "prompt_sistema.txt"
+    assert set(chatbot) == {prompt.read_text(encoding="utf-8")}
+    assert {messaggi[0]["content"] for messaggi in giudice} == {SISTEMA}
+    rubriche = yaml.safe_load(
+        (CODICE / "catalogo" / "rubriche.yaml").read_text(encoding="utf-8")
+    ).values()
+    for rubrica in rubriche:
+        assert sum(rubrica.strip() in messaggi[1]["content"] for messaggi in giudice) == 30
 
 
 # --- errori ------------------------------------------------------------------------

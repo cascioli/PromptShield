@@ -14,14 +14,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+
+from confronto_modelli.esempi import Esempio
 from confronto_modelli.misure import (
     ambiente,
     misura_campagna,
     misura_coppia,
     misura_giudice,
 )
-
-from confronto_modelli.esempi import Esempio
 from confronto_modelli.ollama import ClientOllama, ErroreOllama
 
 CHATBOT = "phi4-mini"
