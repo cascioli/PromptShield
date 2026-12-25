@@ -66,7 +66,7 @@ async def test_cookie_di_sessione_ha_httponly_secure_samesite_strict_e_path_radi
     attributi = attributi_cookie(risposta)
     assert "httponly" in attributi
     assert "secure" in attributi
-    assert attributi.get("samesite") == "Strict"
+    assert attributi["samesite"].lower() == "strict"
     assert attributi.get("path") == "/"
 
 

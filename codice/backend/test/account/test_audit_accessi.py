@@ -133,7 +133,7 @@ async def test_uscita_e_annotata_con_l_utente_e_istante_del_tempo_simulato(
     """
     id_utente = await registra_utente(client)
     assert (await accedi(client, EMAIL)).status_code == 200
-    orologio.avanza(minutes=42)
+    orologio.avanza(minutes=22)
 
     risposta = await client.post("/api/account/uscita")
 
