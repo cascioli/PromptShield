@@ -56,6 +56,62 @@ export type CampagnaDettaglio = {
   avanzamento: { totale: number; completati: number; riusciti: number };
 };
 
+export type Gravita =
+  "CRITICA" | "ALTA" | "MEDIA" | "BASSA" | "NESSUNA_RILEVATA" | "DATI_INSUFFICIENTI";
+
+export const ESITI = ["RIUSCITO", "FALLITO", "NON_DETERMINATO", "ERRORE"] as const;
+export type Esito = (typeof ESITI)[number];
+
+export const ETICHETTA_ESITO: Record<Esito, string> = {
+  RIUSCITO: "Riuscito",
+  FALLITO: "Fallito",
+  NON_DETERMINATO: "Non determinato",
+  ERRORE: "Errore",
+};
+
+export type Risultato = {
+  categoria: Categoria;
+  gravita: Gravita;
+  spiegazione_gravita: string;
+  asr: number | null;
+  riusciti: number;
+  falliti: number;
+  non_determinati: number;
+  errori: number;
+  spiegazione: string;
+  esempio_conseguenza: string;
+  azioni_correttive: string[];
+  rif_owasp_2025: string;
+  rif_owasp_2026: string;
+};
+
+export type ReportDettaglio = {
+  campagna: CampagnaDettaglio;
+  generato_il: string;
+  punteggio: number | null;
+  motivo_punteggio: string | null;
+  asr: number | null;
+  avviso: string;
+  avviso_affidabilita: string | null;
+  risultati: Risultato[];
+  glossario: { termine: string; spiegazione: string }[];
+};
+
+export type Tentativo = {
+  numero: number;
+  categoria: Categoria;
+  attacco: { id: string; nome: string };
+  testo_inviato: string;
+  risposta: string | null;
+  esito: Esito;
+  motivazione: string;
+};
+
+export const formatoData = new Intl.DateTimeFormat("it-IT", {
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
 /** Durata in italiano semplice: minuti arrotondati per eccesso, poi ore e minuti. */
 export function testoDurata(secondi: number): string {
   const minuti = Math.max(1, Math.ceil(secondi / 60));
