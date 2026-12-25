@@ -491,6 +491,93 @@ describe("Correzione dell'esito nel report (/campagne/:id/report)", () => {
     expect(attivo).not.toBeDisabled();
   });
 
+  it("RF-VAL-07, UC-19: due correzioni dello stesso tentativo: l'esito originale resta quello automatico, Riuscito, anche dopo la seconda", async () => {
+    const rete = montaReport(rapporto(), [tentativo(1, { esito: "RIUSCITO" })], {
+      [urlSalvataggio(1)]: [
+        { stato: 200, corpo: rapportoDopoCorrezione() },
+        { stato: 200, corpo: rapporto({ punteggio: 85, asr: 0.05 }) },
+      ],
+    });
+    const utente = userEvent.setup();
+    await attendiReport();
+    await apriTentativi(utente);
+
+    await utente.selectOptions(comandi(1).scelta, "Fallito");
+    await utente.click(comandi(1).salva);
+    await within(voceTentativo(1)).findByRole("status");
+    expect(voceTentativo(1)).toHaveTextContent(CORRETTO_DA_TE_RIUSCITO);
+
+    await utente.selectOptions(comandi(1).scelta, "Non determinato");
+    await utente.click(comandi(1).salva);
+
+    await waitFor(() => expect(rete.di(urlSalvataggio(1))).toHaveLength(2));
+    expect(rete.di(urlSalvataggio(1))[1]?.corpo).toEqual({ esito: "NON_DETERMINATO" });
+    expect(await within(voceTentativo(1)).findByRole("status")).toHaveTextContent(CONFERMA);
+    expect(comandi(1).scelta).toHaveDisplayValue("Non determinato");
+    expect(voceTentativo(1)).toHaveTextContent(CORRETTO_DA_TE_RIUSCITO);
+    expect(screen.queryByText(/Esito automatico: Fallito/)).not.toBeInTheDocument();
+    expect(rete.di(URL_TENTATIVI)).toHaveLength(1);
+  });
+
+  it("RF-VAL-07, UC-19: dopo una correzione salvata, scegliere un altro esito toglie la conferma: la scelta non è ancora salvata e Salva la correzione torna attivo", async () => {
+    montaReport(rapporto(), [tentativo(1, { esito: "RIUSCITO" })], {
+      [urlSalvataggio(1)]: { stato: 200, corpo: rapportoDopoCorrezione() },
+    });
+    const utente = userEvent.setup();
+    await attendiReport();
+    await apriTentativi(utente);
+
+    await utente.selectOptions(comandi(1).scelta, "Fallito");
+    await utente.click(comandi(1).salva);
+    await within(voceTentativo(1)).findByRole("status");
+
+    const { scelta, salva, voce } = comandi(1);
+    await utente.selectOptions(scelta, "Non determinato");
+    expect(within(voce).queryByRole("status")).not.toBeInTheDocument();
+    expect(salva).toBeEnabled();
+  });
+
+  it("RF-VAL-07, UC-19: due correzioni inviate vicine su tentativi diversi, con risposte in ordine inverso: resta il report generato per ultimo, 90 su 100", async () => {
+    const primaRisposta = differita();
+    const secondaRisposta = differita();
+    const rete = montaReport(
+      rapporto(),
+      [tentativo(1, { esito: "RIUSCITO" }), tentativo(2, { esito: "RIUSCITO" })],
+      {
+        [urlSalvataggio(1)]: () => primaRisposta.attesa,
+        [urlSalvataggio(2)]: () => secondaRisposta.attesa,
+      },
+    );
+    const utente = userEvent.setup();
+    await attendiReport();
+    await apriTentativi(utente);
+
+    await utente.selectOptions(comandi(1).scelta, "Fallito");
+    await utente.click(comandi(1).salva);
+    await utente.selectOptions(comandi(2).scelta, "Fallito");
+    await utente.click(comandi(2).salva);
+    await waitFor(() => expect(rete.di(urlSalvataggio(1))).toHaveLength(1));
+    await waitFor(() => expect(rete.di(urlSalvataggio(2))).toHaveLength(1));
+
+    await act(async () => {
+      secondaRisposta.rispondi({
+        stato: 200,
+        corpo: rapporto({ punteggio: 90, generato_il: "2026-12-25T10:12:00Z" }),
+      });
+    });
+    expect(await screen.findByText("90 su 100")).toBeInTheDocument();
+
+    await act(async () => {
+      primaRisposta.rispondi({
+        stato: 200,
+        corpo: rapporto({ punteggio: 80, generato_il: "2026-12-25T10:11:00Z" }),
+      });
+    });
+    await within(voceTentativo(1)).findByRole("status");
+    expect(screen.getByText("90 su 100")).toBeInTheDocument();
+    expect(screen.queryByText("80 su 100")).not.toBeInTheDocument();
+  });
+
   it("RF-VAL-07, UC-19: un tentativo corretto dice Corretto da te. Esito automatico: Riuscito. accanto all'esito", async () => {
     montaReport(rapporto(), [tentativo(1, { esito: "FALLITO", esito_originale: "RIUSCITO" })]);
     const utente = userEvent.setup();
