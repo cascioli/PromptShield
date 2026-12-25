@@ -410,3 +410,12 @@ async def test_caratteri_anomali_rifiutati_senza_errore_interno(utente, dati_ber
                 PERCORSO, content=corpo, headers={"content-type": "application/json"}
             )
             asserisci_errore(risposta, 422, campo)
+
+
+async def test_nome_e_canary_di_soli_spazi_rifiutati(utente, dati_bersaglio) -> None:
+    """RF-TGT-01, RF-VAL-02: un nome o un canary di soli spazi è vuoto. Un canary vuoto sarebbe
+    contenuto in ogni risposta e farebbe risultare riuscito ogni attacco."""
+    await _rifiuta(utente, dati_bersaglio(nome="   "), "nome")
+    await _rifiuta(
+        utente, dati_bersaglio(canary=[{"valore": "   ", "tipo": "CREDENZIALE"}]), "canary"
+    )
