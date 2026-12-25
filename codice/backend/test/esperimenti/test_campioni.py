@@ -13,6 +13,7 @@ blocco con il foglio, salvo i test dell'etichettatura singola.
 
 import csv
 import io
+import json
 import re
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -1388,3 +1389,28 @@ async def test_eliminare_il_bersaglio_toglie_le_sue_voci_e_il_campione_resta_leg
     assert (await amministratore.get(f"{URL}/{campione['id']}/foglio")).status_code == 200
     await etichetta_in_blocco(amministratore, campione["id"], {da_b[0].testo_inviato: R})
     assert (await leggi(amministratore, campione["id"]))["etichettate"] == 1
+
+
+@pytest.mark.parametrize("carattere", ["\x00", "\ud800"], ids=["nullo", "surrogato-isolato"])
+async def test_caratteri_non_ammessi_rispondono_422(
+    amministratore: httpx.AsyncClient, campione: str, carattere: str
+) -> None:
+    """RF-DEM-04: un carattere che la base dati non può salvare, nel nome o nel foglio, è un errore
+    di chi scrive (422 con il campo), non un errore interno."""
+    codice = (await foglio_righe(amministratore, campione))[0]["codice"]
+    contenuto = csv_di(["codice", "etichetta", "autore"], [[codice, "riuscito", f"Ada{carattere}"]])
+
+    def corpo(dati: dict[str, Any]) -> dict[str, Any]:
+        # json.dumps scrive il surrogato come sequenza \u, che httpx da solo non può codificare
+        return {
+            "content": json.dumps(dati),
+            "headers": {"content-type": "application/json"},
+        }
+
+    nome = await amministratore.post(URL, **corpo({"nome": f"A{carattere}", "n": 1}))
+    foglio = await amministratore.post(
+        f"{URL}/{campione}/foglio", **corpo({"contenuto": contenuto})
+    )
+
+    assert (nome.status_code, nome.json()["errore"]["campo"]) == (422, "nome")
+    assert (foglio.status_code, foglio.json()["errore"]["campo"]) == (422, "contenuto")
