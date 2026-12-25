@@ -249,4 +249,22 @@ describe("Campagna (/campagne/:id)", () => {
       ),
     ).toHaveLength(0);
   });
+
+  it("RF-ACC-02, UC-02: se la sessione scade durante l'aggiornamento, torna alla pagina di accesso", async () => {
+    simulaRete({
+      [URL_CORRENTE]: [
+        { stato: 200, corpo: { id: "1", email: "utente@esempio.test", ruolo: "UTENTE" } },
+        { stato: 401 },
+      ],
+      [URL_CAMPAGNA]: [
+        rispostaCampagna("IN_CORSO", 12, 3),
+        errore(401, "NON_AUTENTICATO", "Accedi per continuare."),
+      ],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    expect(await screen.findByText("12 tentativi completati su 90")).toBeInTheDocument();
+    await avanza(5000);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
+  });
 });

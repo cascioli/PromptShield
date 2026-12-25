@@ -481,4 +481,18 @@ describe("Nuova campagna (/campagne/nuova)", () => {
       ),
     ).toHaveLength(0);
   });
+
+  it("RF-ACC-02, UC-02: se la sessione è scaduta all'avvio, torna alla pagina di accesso", async () => {
+    const utente = userEvent.setup();
+    reteConUtente({
+      [URL_CORRENTE]: [{ stato: 200, corpo: utenteAccesso }, { stato: 401 }],
+      [URL_CREA]: errore(401, "NON_AUTENTICATO", "Accedi per continuare."),
+    });
+    montaApplicazione(`/campagne/nuova?bersaglio=${ID_BERSAGLIO}`);
+    await attendiPagina();
+
+    await utente.click(await screen.findByRole("button", { name: "Avvia campagna" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
+  });
 });
