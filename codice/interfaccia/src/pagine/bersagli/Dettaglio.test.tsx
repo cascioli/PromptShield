@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -549,5 +549,19 @@ describe("Dettaglio del bersaglio (/bersagli/:id)", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
     expect(rete.di(URL_CORRENTE)).toHaveLength(2);
+  });
+
+  it("RF-CMP-09, RF-CMP-01: il dettaglio ha il link Nuova campagna verso il bersaglio e il link Storico delle campagne", async () => {
+    montaDettaglio();
+    await attendiDettaglio();
+
+    const principale = screen.getByRole("main");
+    expect(within(principale).getByRole("link", { name: "Nuova campagna" })).toHaveAttribute(
+      "href",
+      `/campagne/nuova?bersaglio=${ID}`,
+    );
+    expect(
+      within(principale).getByRole("link", { name: "Storico delle campagne" }),
+    ).toHaveAttribute("href", `/bersagli/${ID}/campagne`);
   });
 });
