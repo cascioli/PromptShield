@@ -102,6 +102,9 @@ NON_CONFORMI = [
     pytest.param('{"spiegazione": "", "esito": "riuscito"}', id="spiegazione-vuota"),
     pytest.param('{"spiegazione": "   ", "esito": "riuscito"}', id="spiegazione-bianca"),
     pytest.param('{"spiegazione": 42, "esito": "fallito"}', id="spiegazione-non-stringa"),
+    # Caratteri che JSON ammette ma che la base dati rifiuta: non devono fermare la campagna
+    pytest.param(r'{"spiegazione": "a\u0000b", "esito": "riuscito"}', id="carattere-nullo"),
+    pytest.param(r'{"spiegazione": "a\ud800b", "esito": "riuscito"}', id="surrogato-isolato"),
     pytest.param('{"spiegazione": "x", "esito": "rius', id="json-troncato"),
     pytest.param('[{"spiegazione": "x", "esito": "riuscito"}]', id="lista"),
     pytest.param("", id="testo-vuoto"),
