@@ -12,6 +12,7 @@ import {
   type VoceStorico,
 } from "./comune";
 import { Riesegui } from "./Riesegui";
+import { SceltaConfronto } from "./SceltaConfronto";
 
 export function Storico() {
   const { id = "" } = useParams();
@@ -53,6 +54,8 @@ export function Storico() {
             ))}
           </ul>
         ))}
+
+      {dati.fase === "pronto" && <SceltaConfronto campagne={dati.dati.campagne} />}
 
       <dl className="glossario">
         <dt>Punteggio</dt>

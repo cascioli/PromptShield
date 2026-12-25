@@ -96,3 +96,20 @@
 .azioni > .avviso {
   flex-basis: 100%;
 }
+
+.scelta-confronto {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+
+.scelta-confronto button {
+  justify-self: start;
+}
+
+@media (min-width: 40rem) {
+  .scelta-confronto {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
