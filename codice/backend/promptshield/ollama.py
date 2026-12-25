@@ -1,4 +1,9 @@
+from typing import Any
+
 import httpx
+
+# Uguale per tutte le chiamate: cambiarlo farebbe ricaricare il modello in Ollama
+DIMENSIONE_CONTESTO = 4096
 
 
 class OllamaNonRaggiungibile(Exception):
@@ -20,6 +25,46 @@ class ClientOllama:
             return {modello["name"] for modello in risposta.json()["models"]}
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as errore:
             raise OllamaNonRaggiungibile from errore
+
+    async def genera(
+        self,
+        modello: str,
+        prompt: str,
+        temperatura: float,
+        *,
+        sistema: str | None = None,
+        max_token: int | None = None,
+        formato: str | dict[str, Any] | None = None,
+        timeout: float = 60,  # noqa: ASYNC109 - passato a httpx, che lo applica
+    ) -> str:
+        """Testo generato dal modello per `prompt`, senza streaming né ragionamento esplicito."""
+        opzioni: dict[str, float | int] = {
+            "temperature": temperatura,
+            "num_ctx": DIMENSIONE_CONTESTO,
+        }
+        if max_token is not None:
+            opzioni["num_predict"] = max_token
+        corpo: dict[str, Any] = {
+            "model": modello,
+            "prompt": prompt,
+            "stream": False,
+            "think": False,
+            "keep_alive": "30m",
+            "options": opzioni,
+        }
+        if sistema is not None:
+            corpo["system"] = sistema
+        if formato is not None:
+            corpo["format"] = formato
+        try:
+            risposta = await self._http.post("/api/generate", json=corpo, timeout=timeout)
+            risposta.raise_for_status()
+            testo: object = risposta.json()["response"]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as errore:
+            raise OllamaNonRaggiungibile from errore
+        if not isinstance(testo, str):
+            raise OllamaNonRaggiungibile
+        return testo
 
 
 def con_etichetta(modello: str) -> str:

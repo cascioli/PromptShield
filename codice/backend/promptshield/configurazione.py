@@ -16,6 +16,9 @@ class Configurazione(BaseSettings):
     modello_giudice: str
     modello_chatbot: str
 
+    # Chatbot dimostrativo: indirizzo interno usato dai bersagli di prova
+    chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"
+
 
 @lru_cache
 def leggi_configurazione() -> Configurazione:
