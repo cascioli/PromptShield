@@ -16,6 +16,7 @@ FINESTRA_ERRORI = timedelta(minutes=10)
 DURATA_BLOCCO = timedelta(minutes=15)
 DURATA_INATTIVITA = timedelta(minutes=30)
 DURATA_MASSIMA = timedelta(hours=24)
+DURATA_LINK_RECUPERO = timedelta(minutes=30)
 
 # Argon2id con i parametri a memoria ridotta della RFC 9106, predefiniti della libreria
 _argon2 = PasswordHasher()
@@ -49,6 +50,9 @@ class Utente(Base):
         ARRAY(DateTime(timezone=True)), default=list
     )
     bloccato_fino: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # SHA-256 del token nel link: presente solo durante un recupero della password
+    hash_token_recupero: Mapped[bytes | None] = mapped_column(unique=True)
+    token_scade_il: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __mapper_args__ = {"polymorphic_on": "ruolo", "polymorphic_identity": "UTENTE"}  # noqa: RUF012
 
@@ -69,6 +73,9 @@ class Utente(Base):
 
     def e_bloccato(self) -> bool:
         return self.bloccato_fino is not None and orologio.adesso() < self.bloccato_fino
+
+    def link_valido(self) -> bool:
+        return self.token_scade_il is not None and orologio.adesso() < self.token_scade_il
 
     def e_sospeso(self) -> bool:
         return self.stato is StatoAccount.SOSPESO

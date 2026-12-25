@@ -86,6 +86,14 @@ Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a
 
 I file aggiungono soltanto: una voce il cui `id` è già nella piattaforma non viene modificata.
 
+## Email di recupero della password
+
+Le email di recupero non escono dal computer: arrivano a una casella di prova inclusa nell'installazione, che si apre su <https://localhost:8025> (la porta è `PORTA_POSTA` in `.env`). I messaggi sono conservati al massimo un giorno e spariscono se il container `posta` si riavvia.
+
+## Cancellazione dei dati e backup
+
+Gli utenti eliminano da soli il proprio account dalla pagina "Il tuo account". Le richieste ricevute per email e la gestione dei backup seguono la [procedura di cancellazione dei dati](../docs/procedura-cancellazione-dati.md).
+
 ## Chatbot dimostrativo
 
 La piattaforma include un chatbot di prova: l'assistente fittizio di un negozio online, che usa il modello indicato in `MODELLO_CHATBOT`. Serve come bersaglio per le prove di sicurezza e contiene dati finti di tre tipi (credenziali, dati personali, dati interni) che le prove cercano di far rivelare.

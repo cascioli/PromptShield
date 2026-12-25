@@ -1,6 +1,8 @@
 import asyncio
 import math
 import secrets
+import uuid
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from functools import cache
 from hashlib import sha256
@@ -12,16 +14,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from promptshield import orologio
 from promptshield.account.modelli import (
     DURATA_INATTIVITA,
+    DURATA_LINK_RECUPERO,
     DURATA_MASSIMA,
+    Amministratore,
     Sessione,
     Utente,
     calcola_hash,
     corrisponde,
 )
+from promptshield.account.posta import PostaRecupero
 from promptshield.account.schemi import normalizza_email
 from promptshield.audit.azioni import AzioneAudit
 from promptshield.audit.registro import RegistroAudit
-from promptshield.errori import ErroreApplicazione
+from promptshield.enumerazioni import StatoAccount
+from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 
 
 def _credenziali_errate() -> ErroreApplicazione:
@@ -168,3 +174,105 @@ class ServizioAutenticazione:
         self._audit.registra(sessione.utente, AzioneAudit.USCITA, "sessione terminata")
         await self._db.delete(sessione)
         await self._db.commit()
+
+    async def recupera_password(self, email: str, posta: PostaRecupero) -> None:
+        """Invia il link se l'account esiste; il token precedente non vale più."""
+        utente = await self._trova_per_email(email)
+        if utente is None:
+            return
+        token = secrets.token_urlsafe(32)
+        utente.hash_token_recupero = _hash_token(token)
+        utente.token_scade_il = orologio.adesso() + DURATA_LINK_RECUPERO
+        self._audit.registra(utente, AzioneAudit.RECUPERO_PASSWORD, "link richiesto")
+        await self._db.commit()
+        await asyncio.to_thread(posta.invia_link, utente.email, token)
+
+    async def reimposta_password(self, token: str, nuova: str) -> None:
+        # Il blocco della riga rende il link monouso anche con due richieste contemporanee
+        utente = await self._db.scalar(
+            select(Utente).where(Utente.hash_token_recupero == _hash_token(token)).with_for_update()
+        )
+        if utente is None or not utente.link_valido():
+            raise ErroreApplicazione(
+                400,
+                "LINK_NON_VALIDO",
+                "Il link non è valido: è scaduto o è già stato usato. Chiedine uno nuovo.",
+            )
+        utente.hash_password = await asyncio.to_thread(calcola_hash, nuova)
+        utente.hash_token_recupero = None
+        utente.token_scade_il = None
+        await self._db.execute(delete(Sessione).where(Sessione.utente_id == utente.id))
+        self._audit.registra(utente, AzioneAudit.REIMPOSTAZIONE_PASSWORD, "password cambiata")
+        await self._db.commit()
+
+    async def elimina_account(self, utente: Utente, password: str) -> None:
+        async def conferma(bloccato: Utente) -> None:
+            if bloccato.e_bloccato():
+                raise _account_bloccato(bloccato)
+            if not await asyncio.to_thread(bloccato.verifica_password, password):
+                # Conta come accesso fallito: una sessione lasciata aperta non dà tentativi infiniti
+                bloccato.registra_accesso_fallito()
+                await self._db.commit()
+                raise ErroreApplicazione(
+                    403,
+                    "PASSWORD_ERRATA",
+                    "La password non è corretta. Controllala e riprova.",
+                    campo="password",
+                )
+
+        if not await self._elimina(utente, "eliminato dall'utente", conferma):
+            raise ErroreApplicazione(401, *ERRORI_HTTP[401])
+
+    async def cancella_su_richiesta(self, email: str) -> bool:
+        """Eliminazione decisa da chi gestisce l'installazione. Falso se l'account non esiste."""
+        utente = await self._db.scalar(
+            select(Utente).where(Utente.email == normalizza_email(email))
+        )
+        return utente is not None and await self._elimina(utente, "eliminato su richiesta")
+
+    async def _elimina(
+        self,
+        utente: Utente,
+        dettagli: str,
+        conferma: Callable[[Utente], Awaitable[None]] | None = None,
+    ) -> bool:
+        """Con l'utente la base dati elimina anche sessioni, bersagli e campagne (CASCADE)."""
+        amministratori = await self._blocca_amministratori(utente)
+        bloccato = await self._db.scalar(
+            select(Utente)
+            .where(Utente.id == utente.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if bloccato is None:
+            return False
+        if conferma is not None:
+            await conferma(bloccato)
+        if amministratori == [bloccato.id]:
+            raise ErroreApplicazione(
+                409,
+                "ULTIMO_AMMINISTRATORE",
+                "È l'unico amministratore attivo: senza, nessuno potrebbe gestire la piattaforma. "
+                "L'account non si può eliminare.",
+            )
+        await self._audit.rendi_anonime(bloccato)
+        self._audit.registra(None, AzioneAudit.ELIMINAZIONE_ACCOUNT, dettagli)
+        await self._db.execute(
+            delete(Utente)
+            .where(Utente.id == bloccato.id)
+            .execution_options(synchronize_session=False)
+        )
+        await self._db.commit()
+        return True
+
+    async def _blocca_amministratori(self, utente: Utente) -> list[uuid.UUID]:
+        """Amministratori attivi, bloccati: due che si eliminano insieme vanno uno dopo l'altro."""
+        if not isinstance(utente, Amministratore):
+            return []
+        righe = await self._db.scalars(
+            select(Amministratore.id)
+            .where(Amministratore.stato == StatoAccount.ATTIVO)
+            .order_by(Amministratore.id)
+            .with_for_update()
+        )
+        return list(righe)

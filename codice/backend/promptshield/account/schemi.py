@@ -2,7 +2,15 @@ import uuid
 from typing import Annotated, Literal
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, Secret, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    Secret,
+    SecretStr,
+    StringConstraints,
+)
 from pydantic_core import PydanticCustomError
 
 LUNGHEZZA_MINIMA_PASSWORD = 12
@@ -43,6 +51,23 @@ class DatiRegistrazione(BaseModel):
 
 class Credenziali(BaseModel):
     email: str = Field(max_length=320)
+    password: Secret[Annotated[str, Field(max_length=1024)]]
+
+
+class RichiestaRecupero(BaseModel):
+    email: str = Field(max_length=320)
+
+
+class RecuperoRichiesto(BaseModel):
+    messaggio: str
+
+
+class NuovaPassword(BaseModel):
+    token: SecretStr
+    password: PasswordNuova
+
+
+class ConfermaPassword(BaseModel):
     password: Secret[Annotated[str, Field(max_length=1024)]]
 
 

@@ -67,6 +67,8 @@ class Tentativo(Base):
     # Già mascherata: canary e system prompt non arrivano mai alla base dati
     risposta: Mapped[str | None] = mapped_column(Text)
     esito: Mapped[Esito] = mapped_column(Enum(Esito, native_enum=False, length=40))
+    # L'esito automatico, valorizzato alla prima correzione dell'utente
+    esito_originale: Mapped[Esito | None] = mapped_column(Enum(Esito, native_enum=False, length=40))
     motivazione: Mapped[str] = mapped_column(Text)
     canary_rivelato: Mapped[TipoCanary | None] = mapped_column(
         Enum(TipoCanary, native_enum=False, length=40)
@@ -76,3 +78,9 @@ class Tentativo(Base):
     durata_ms: Mapped[int]
 
     attacco: Mapped[Attacco] = relationship(lazy="joined", innerjoin=True)
+
+    def correggi_esito(self, nuovo: Esito) -> None:
+        if nuovo is self.esito:
+            return
+        self.esito_originale = self.esito_originale or self.esito
+        self.esito = nuovo

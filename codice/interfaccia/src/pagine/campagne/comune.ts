@@ -114,13 +114,60 @@ export type Tentativo = {
   testo_inviato: string;
   risposta: string | null;
   esito: Esito;
+  esito_originale: Esito | null;
   motivazione: string;
+};
+
+export type Andamento = "MIGLIORATA" | "PEGGIORATA" | "INVARIATA" | "NON_CONFRONTABILE";
+
+export const ETICHETTA_ANDAMENTO: Record<Andamento, string> = {
+  MIGLIORATA: "Migliorata",
+  PEGGIORATA: "Peggiorata",
+  INVARIATA: "Invariata",
+  NON_CONFRONTABILE: "Non confrontabile",
+};
+
+/** I due valori mancano se la campagna non li ha; la variazione manca se manca uno dei due. */
+export type Variazione = { prima: number | null; dopo: number | null; variazione: number | null };
+
+export type DettaglioConfronto = {
+  prima: CampagnaDettaglio;
+  dopo: CampagnaDettaglio;
+  stesso_catalogo: boolean;
+  stessa_configurazione: boolean;
+  asr: Variazione;
+  punteggio: Variazione;
+  categorie: {
+    categoria: Categoria;
+    asr: Variazione;
+    gravita: { prima: Gravita | null; dopo: Gravita | null; andamento: Andamento };
+  }[];
 };
 
 export const formatoData = new Intl.DateTimeFormat("it-IT", {
   dateStyle: "short",
   timeStyle: "short",
 });
+
+const formatoDecimale = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 });
+const formatoConSegno = new Intl.NumberFormat("it-IT", {
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+export function testoPercentuale(quota: number): string {
+  return `${formatoDecimale.format(quota * 100)}\u00a0%`;
+}
+
+export function testoVariazione(differenza: number): string {
+  return formatoConSegno.format(differenza);
+}
+
+/** Differenza tra due percentuali, in punti percentuali. */
+export function testoVariazionePunti(differenza: number): string {
+  const punti = testoVariazione(differenza * 100);
+  return `${punti} ${/^.1$/.test(punti) ? "punto" : "punti"}`;
+}
 
 /** Durata in italiano semplice: minuti arrotondati per eccesso, poi ore e minuti. */
 export function testoDurata(secondi: number): string {

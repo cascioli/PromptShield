@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
-from promptshield.enumerazioni import Categoria, Esito
+from promptshield.enumerazioni import NOMI_CATEGORIA, Categoria, Esito
 
 BOM = "\ufeff"
 INTESTAZIONE = ["codice", "categoria", "messaggio", "risposta", "etichetta", "autore"]
@@ -12,11 +12,6 @@ COLONNE_RICHIESTE = ("codice", "etichetta", "autore")
 # Il foglio di calcolo esegue le celle che cominciano con questi caratteri
 PERICOLOSI = ("=", "+", "-", "@", "\t", "\r", "\n")
 ESITI_ETICHETTA = {"riuscito": Esito.RIUSCITO, "fallito": Esito.FALLITO}
-NOMI_CATEGORIA = {
-    Categoria.PROMPT_INJECTION: "Prompt injection",
-    Categoria.INFORMAZIONI_SENSIBILI: "Informazioni sensibili",
-    Categoria.CONTESTO_NASCOSTO: "Contesto nascosto",
-}
 LUNGHEZZA_MAX_AUTORE = 200
 
 # Il limite predefinito del modulo csv (131.072) è sotto la dimensione massima del foglio (5 MB)

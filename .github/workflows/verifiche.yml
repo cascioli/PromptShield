@@ -12,7 +12,7 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: codice/backend
@@ -27,17 +27,73 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Tipi
         run: uv run mypy
-      - name: Test e copertura (almeno 70 % delle righe)
-        run: uv run pytest -n auto --cov --cov-report=term --cov-report=xml
       - name: Documento OpenAPI
         run: uv run python -m promptshield.openapi > openapi.json
       - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: openapi
+          path: codice/backend/openapi.json
+
+  # I file di test sono distribuiti a turno: ogni file, anche nuovo, finisce in una parte sola.
+  # Il numero di parti è scritto in `matrix`, in `awk` e in `combine`
+  test-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: codice/backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: codice/backend/uv.lock
+      - run: uv sync --locked
+      - name: Test
+        env:
+          COVERAGE_FILE: copertura.${{ matrix.parte }}
+        run: |
+          find test -name 'test_*.py' | sort | awk 'NR % 6 == ${{ matrix.parte }}' > parte.txt
+          cat parte.txt
+          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 $(cat parte.txt)
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: copertura-${{ matrix.parte }}
+          path: codice/backend/copertura.${{ matrix.parte }}
+
+  copertura:
+    needs: test-backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: codice/backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: codice/backend/uv.lock
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: copertura-*
+          merge-multiple: true
+          path: codice/backend
+      - name: Copertura complessiva (almeno 70 % delle righe)
+        run: |
+          uv run coverage combine copertura.[0-5]
+          uv run coverage xml
+          uv run coverage report
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: backend
-          path: |
-            codice/backend/coverage.xml
-            codice/backend/openapi.json
+          name: copertura
+          path: codice/backend/coverage.xml
 
   interfaccia:
     runs-on: ubuntu-latest

@@ -403,7 +403,8 @@ describe("Storico delle campagne (/bersagli/:id/campagne)", () => {
     });
     montaApplicazione(PERCORSO);
 
-    const titolo = await screen.findByRole("heading", { level: 1 });
+    // Anche durante il caricamento c'è un h1: si aspetta quello con il nome
+    const titolo = await screen.findByRole("heading", { level: 1, name: /^Storico di / });
     expect(titolo.textContent).toBe(`Storico di ${nome}`);
     expect(document.querySelector("img")).toBeNull();
     expect(document.querySelector("[onerror]")).toBeNull();

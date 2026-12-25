@@ -18,6 +18,7 @@ from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.configurazione import Configurazione
 from test.finti.bersaglio import BersaglioFinto
 from test.finti.ollama import OllamaFinto
+from test.finti.posta import PostaFinta, avvia_posta
 from test.finti.server import avvia_server
 from test.supporto.account import EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE
 
@@ -78,8 +79,18 @@ async def ollama() -> AsyncIterator[OllamaFinto]:
 
 
 @pytest.fixture
+async def posta() -> AsyncIterator[PostaFinta]:
+    """Casella di prova SMTP su una porta reale: riceve le email di recupero della password."""
+    async with avvia_posta() as finta:
+        yield finta
+
+
+@pytest.fixture
 def configurazione(
-    url_base_dati: str, ollama: OllamaFinto, bersaglio_finto: BersaglioFinto
+    url_base_dati: str,
+    ollama: OllamaFinto,
+    bersaglio_finto: BersaglioFinto,
+    posta: PostaFinta,
 ) -> Configurazione:
     return Configurazione(
         _env_file=None,
@@ -92,6 +103,10 @@ def configurazione(
         contatto_informativa="contatto@example.org",
         chiave_cifratura="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         chatbot_dimostrativo_url=bersaglio_finto.url,
+        indirizzo_pubblico="https://promptshield.test",
+        smtp_host="127.0.0.1",
+        smtp_porta=posta.porta,
+        email_mittente="promptshield@example.org",
     )
 
 

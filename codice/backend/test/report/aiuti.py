@@ -55,6 +55,7 @@ CHIAVI_TENTATIVO = {
     "testo_inviato",
     "risposta",
     "esito",
+    "esito_originale",
     "motivazione",
     "canary_rivelato",
     "modello_giudice",

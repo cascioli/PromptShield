@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -44,6 +45,7 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
         app.state.sessioni = async_sessionmaker(motore, expire_on_commit=False)
         app.state.ollama = ClientOllama(configurazione.ollama_url)
         app.state.limitatore = LimitatoreFrequenza()
+        app.state.compiti = []
         app.state.motore = MotoreCampagne(
             app.state.sessioni,
             app.state.cifratura,
@@ -63,6 +65,9 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
             yield
         finally:
             await app.state.esperimenti.chiudi()
+            for compito in app.state.compiti:
+                compito.cancel()
+            await asyncio.gather(*app.state.compiti, return_exceptions=True)
             await app.state.motore.chiudi()
             await app.state.rivalutazioni.chiudi()
             await app.state.ollama.chiudi()

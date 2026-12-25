@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
-from promptshield.enumerazioni import Categoria, Esito
-from promptshield.esperimenti.foglio import BOM, NOMI_CATEGORIA, neutralizza
+from promptshield.enumerazioni import NOMI_CATEGORIA, Categoria, Esito
+from promptshield.esperimenti.foglio import BOM, neutralizza
 
 NOMI_DIFESE = {
     "prompt_rinforzato": "Prompt rinforzato",
