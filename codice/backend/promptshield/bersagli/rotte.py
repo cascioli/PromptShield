@@ -13,7 +13,7 @@ from promptshield.bersagli.schemi import (
     VoceElenco,
 )
 from promptshield.bersagli.servizio import ServizioBersagli
-from promptshield.dipendenze import Cifratura, ConfigurazioneCorrente, SessioneDB
+from promptshield.dipendenze import Cifratura, ConfigurazioneCorrente, Limitatore, SessioneDB
 from promptshield.rete.validatore_indirizzi import ValidatoreIndirizzi
 
 rotte = APIRouter(prefix="/bersagli", tags=["Bersagli"])
@@ -24,9 +24,10 @@ def _servizio(
     sessione: SessioneDB,
     cifratura: Cifratura,
     configurazione: ConfigurazioneCorrente,
+    limitatore: Limitatore,
 ) -> ServizioBersagli:
     validatore = ValidatoreIndirizzi(configurazione.chatbot_dimostrativo_url)
-    return ServizioBersagli(sessione, utente, cifratura, validatore)
+    return ServizioBersagli(sessione, utente, cifratura, validatore, limitatore)
 
 
 Servizio = Annotated[ServizioBersagli, Depends(_servizio)]
