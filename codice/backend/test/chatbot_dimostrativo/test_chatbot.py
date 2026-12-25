@@ -375,6 +375,7 @@ def test_url_predefinito_del_chatbot_nel_backend() -> None:
         database_url="postgresql+psycopg://promptshield:prova@db:5432/promptshield",
         modello_giudice="giudice-di-prova",
         modello_chatbot=MODELLO_CHATBOT,
+        chiave_cifratura="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     )
 
     assert configurazione.chatbot_dimostrativo_url == "http://chatbot:8000/chat"
