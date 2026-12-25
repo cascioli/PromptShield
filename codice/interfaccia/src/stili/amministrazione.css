@@ -1,0 +1,21 @@
+.aree {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aree a {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.aree p {
+  margin: 0.25rem 0 0;
+  color: var(--testo-secondario);
+}
+
+.tabella .conferma {
+  min-width: 16rem;
+}
