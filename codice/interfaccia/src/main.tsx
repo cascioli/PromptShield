@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import { Applicazione } from "./Applicazione";
 import "./stili/base.css";
 import "./stili/moduli.css";
+import "./stili/bersagli.css";
 
 const radice = document.getElementById("radice");
 if (!radice) {
