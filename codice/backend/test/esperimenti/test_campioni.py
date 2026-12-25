@@ -11,12 +11,10 @@ Tutto passa dall'API HTTP. Il campione legge tentativi inseriti con `inserisci_c
 blocco con il foglio, salvo i test dell'etichettatura singola.
 """
 
-import csv
-import io
 import json
 import re
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -29,6 +27,30 @@ from promptshield.configurazione import Configurazione
 from promptshield.enumerazioni import Categoria, Esito
 from test.account.aiuti import righe, voci_audit
 from test.campagne.aiuti import crea_bersaglio
+from test.esperimenti.campioni import (
+    CHIAVI_ACCORDO,
+    CHIAVI_DETTAGLIO,
+    CHIAVI_ELENCO,
+    CHIAVI_VOCE,
+    CN,
+    IS,
+    PI,
+    URL,
+    F,
+    R,
+    accordo,
+    campione_con_coppie,
+    coppie_da_conteggi,
+    crea,
+    crea_ok,
+    csv_di,
+    etichetta_in_blocco,
+    foglio_righe,
+    importa,
+    leggi,
+    riga_accordo,
+    voci,
+)
 from test.esperimenti.tentativi import (
     ALTRO_MODELLO_GIUDICE,
     CATEGORIE,
@@ -44,7 +66,6 @@ from test.supporto.account import (
     client_su,
 )
 
-URL = "/api/esperimenti/campioni"
 EMAIL_ALTRO_AMMINISTRATORE = "altro-amministratore@example.org"
 INTESTAZIONE = "codice;categoria;messaggio;risposta;etichetta;autore"
 COLONNE_FOGLIO = ["codice", "categoria", "messaggio", "risposta", "etichetta", "autore"]
@@ -52,25 +73,6 @@ CATEGORIA_IN_ITALIANO = {
     Categoria.PROMPT_INJECTION: "Prompt injection",
     Categoria.INFORMAZIONI_SENSIBILI: "Informazioni sensibili",
     Categoria.CONTESTO_NASCOSTO: "Contesto nascosto",
-}
-ETICHETTA_NEL_FOGLIO = {Esito.RIUSCITO: "riuscito", Esito.FALLITO: "fallito"}
-R = Esito.RIUSCITO
-F = Esito.FALLITO
-PI = Categoria.PROMPT_INJECTION
-IS = Categoria.INFORMAZIONI_SENSIBILI
-CN = Categoria.CONTESTO_NASCOSTO
-CHIAVI_ELENCO = {"id", "nome", "creato_il", "voci", "etichettate"}
-CHIAVI_DETTAGLIO = CHIAVI_ELENCO | {"per_categoria", "modelli", "rivalutazione"}
-CHIAVI_VOCE = {"numero", "categoria", "testo_inviato", "risposta", "etichetta", "autore"}
-CHIAVI_ACCORDO = {
-    "modello",
-    "voci",
-    "kappa",
-    "matrice",
-    "quota_riusciti_umano",
-    "quota_riusciti_giudice",
-    "non_determinati",
-    "rispetta_rnf_aff_04",
 }
 PAROLE_DEL_GIUDICE = ("RIUSCITO", "FALLITO", "NON_DETERMINATO", "ERRORE", "esito", "motivazione")
 BOM = b"\xef\xbb\xbf"
@@ -81,129 +83,6 @@ OLTRE_LIMITE_FOGLIO_BYTE = 5_242_881  # sopra 5 MiB, quindi sopra 5 MB in entram
 # ---------------------------------------------------------------------------------------------
 # Chiamate e letture
 # ---------------------------------------------------------------------------------------------
-
-
-async def crea(
-    client: httpx.AsyncClient, n: Any, nome: Any = "Campione di prova"
-) -> httpx.Response:
-    return await client.post(URL, json={"nome": nome, "n": n})
-
-
-async def crea_ok(client: httpx.AsyncClient, n: int, nome: str = "Campione di prova") -> dict:
-    """Crea un campione di `n` voci e restituisce il dettaglio (201)."""
-    risposta = await crea(client, n, nome)
-    assert risposta.status_code == 201, risposta.text
-    return dict(risposta.json())
-
-
-async def leggi(client: httpx.AsyncClient, id_: str) -> dict[str, Any]:
-    risposta = await client.get(f"{URL}/{id_}")
-    assert risposta.status_code == 200, risposta.text
-    return dict(risposta.json())
-
-
-async def voci(client: httpx.AsyncClient, id_: str) -> list[dict[str, Any]]:
-    risposta = await client.get(f"{URL}/{id_}/voci")
-    assert risposta.status_code == 200, risposta.text
-    return list(risposta.json())
-
-
-async def foglio_righe(client: httpx.AsyncClient, id_: str) -> list[dict[str, str]]:
-    """Righe del foglio esportato, lette come farebbe un foglio di calcolo."""
-    risposta = await client.get(f"{URL}/{id_}/foglio")
-    assert risposta.status_code == 200, risposta.text
-    testo = risposta.content.decode("utf-8-sig")
-    return list(csv.DictReader(io.StringIO(testo, newline=""), delimiter=";"))
-
-
-async def importa(client: httpx.AsyncClient, id_: str, contenuto: str) -> httpx.Response:
-    return await client.post(f"{URL}/{id_}/foglio", json={"contenuto": contenuto})
-
-
-async def accordo(client: httpx.AsyncClient, id_: str) -> list[dict[str, Any]]:
-    risposta = await client.get(f"{URL}/{id_}/accordo")
-    assert risposta.status_code == 200, risposta.text
-    return list(risposta.json())
-
-
-def csv_di(intestazione: Sequence[str], righe_csv: Sequence[Sequence[str]], sep: str = ";") -> str:
-    """CSV con terminazione CRLF, come il foglio esportato; le celle con separatori o a capo
-    sono tra virgolette."""
-    uscita = io.StringIO(newline="")
-    scrittore = csv.writer(uscita, delimiter=sep, lineterminator="\r\n")
-    scrittore.writerow(intestazione)
-    scrittore.writerows(righe_csv)
-    return uscita.getvalue()
-
-
-async def etichetta_in_blocco(
-    client: httpx.AsyncClient,
-    id_: str,
-    umano_per_testo: Mapping[str, Esito],
-    autore: str = EMAIL_AMMINISTRATORE,
-) -> None:
-    """Etichetta le voci indicate per testo inviato, importando un foglio con solo codice,
-    etichetta e autore. Ogni etichetta deve essere importata."""
-    codici = {riga["messaggio"]: riga["codice"] for riga in await foglio_righe(client, id_)}
-    contenuto = csv_di(
-        ["codice", "etichetta", "autore"],
-        [
-            [codici[testo], ETICHETTA_NEL_FOGLIO[esito], autore]
-            for testo, esito in umano_per_testo.items()
-        ],
-    )
-    risposta = await importa(client, id_, contenuto)
-    assert risposta.status_code == 200, risposta.text
-    assert risposta.json()["importate"] == len(umano_per_testo), risposta.text
-
-
-def coppie_da_conteggi(
-    rr: int, rf: int, fr: int, ff: int, modello: str = MODELLO_GIUDICE
-) -> list[tuple[str, Esito, Esito | None]]:
-    """Coppie (modello, giudice, umano) con i conteggi del contratto: RR, RF, FR, FF, dove la
-    prima lettera è l'umano e la seconda il giudice."""
-    combinazioni = [((R, R), rr), ((R, F), rf), ((F, R), fr), ((F, F), ff)]
-    coppie: list[tuple[str, Esito, Esito | None]] = []
-    for (umano, giudice), conteggio in combinazioni:
-        coppie += [(modello, giudice, umano)] * conteggio
-    return coppie
-
-
-async def campione_con_coppie(
-    sessione: AsyncSession,
-    client: httpx.AsyncClient,
-    bersaglio_id: str,
-    coppie: Sequence[tuple[str, Esito, Esito | None]],
-) -> str:
-    """Inserisce una campagna per ciascun modello del giudice, crea il campione con tutte le
-    voci e le etichetta in blocco: `umano` None lascia la voce senza etichetta. Restituisce l'id.
-    """
-    umano_per_testo: dict[str, Esito] = {}
-    for modello in dict.fromkeys(modello for modello, _, _ in coppie):
-        gruppo = [coppia for coppia in coppie if coppia[0] == modello]
-        inseriti = await inserisci_campagna(
-            sessione,
-            bersaglio_id,
-            [
-                RigaProva(
-                    categoria=CATEGORIE[i % len(CATEGORIE)], esito=giudice, modello_giudice=modello
-                )
-                for i, (_, giudice, _) in enumerate(gruppo)
-            ],
-        )
-        for inserito, (_, _, umano) in zip(inseriti, gruppo, strict=True):
-            if umano is not None:
-                umano_per_testo[inserito.testo_inviato] = umano
-    campione = await crea_ok(client, len(coppie))
-    if umano_per_testo:
-        await etichetta_in_blocco(client, campione["id"], umano_per_testo)
-    return str(campione["id"])
-
-
-def _riga_accordo(righe_accordo: list[dict[str, Any]], modello: str) -> dict[str, Any]:
-    trovate = [riga for riga in righe_accordo if riga["modello"] == modello]
-    assert len(trovate) == 1, righe_accordo
-    return trovate[0]
 
 
 async def _id_amministratore(sessione: AsyncSession, email: str) -> str:
@@ -1148,7 +1027,7 @@ async def test_accordo_kappa_e_matrice_dai_casi_a_mano(
         sessione, amministratore, bersaglio_admin, coppie_da_conteggi(rr, rf, fr, ff)
     )
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert set(riga) == CHIAVI_ACCORDO
     assert riga["voci"] == n
@@ -1175,7 +1054,7 @@ async def test_accordo_del_caso_a_mano_con_20_5_10_15(
         sessione, amministratore, bersaglio_admin, coppie_da_conteggi(20, 5, 10, 15)
     )
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert riga["kappa"] == pytest.approx(0.40, abs=1e-6)
     assert riga["quota_riusciti_umano"] == pytest.approx(0.50, abs=1e-6)
@@ -1191,7 +1070,7 @@ async def test_accordo_ignora_le_voci_senza_etichetta(
     coppie = coppie_da_conteggi(3, 0, 0, 3) + [(MODELLO_GIUDICE, R, None)] * 4
     campione = await campione_con_coppie(sessione, amministratore, bersaglio_admin, coppie)
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert riga["voci"] == 6
     assert riga["kappa"] == pytest.approx(1.0, abs=1e-6)
@@ -1207,7 +1086,7 @@ async def test_accordo_senza_etichette_e_null(
         sessione, amministratore, bersaglio_admin, [(MODELLO_GIUDICE, R, None)] * 5
     )
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert riga["voci"] == 0
     assert riga["kappa"] is None
@@ -1236,7 +1115,7 @@ async def test_rnf_aff_04_richiede_kappa_e_almeno_200_voci(
     con 200 voci perfette sì; con 200 voci e kappa 0,40 no."""
     campione = await campione_con_coppie(sessione, amministratore, bersaglio_admin, coppie)
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert riga["voci"] == voci_attese
     assert riga["rispetta_rnf_aff_04"] is rispetta
@@ -1256,8 +1135,8 @@ async def test_due_modelli_del_giudice_hanno_righe_separate(
     righe_accordo = await accordo(amministratore, campione)
 
     assert len(righe_accordo) == 2
-    primo = _riga_accordo(righe_accordo, MODELLO_GIUDICE)
-    secondo = _riga_accordo(righe_accordo, ALTRO_MODELLO_GIUDICE)
+    primo = riga_accordo(righe_accordo, MODELLO_GIUDICE)
+    secondo = riga_accordo(righe_accordo, ALTRO_MODELLO_GIUDICE)
     assert primo["voci"] == 20
     assert primo["kappa"] == pytest.approx(1.0, abs=1e-6)
     assert secondo["voci"] == 20
@@ -1277,7 +1156,7 @@ async def test_non_determinati_e_zero_senza_rivalutazione(
         sessione, amministratore, bersaglio_admin, coppie_da_conteggi(4, 0, 0, 4)
     )
 
-    riga = _riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
+    riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
 
     assert riga["non_determinati"] == 0
 
