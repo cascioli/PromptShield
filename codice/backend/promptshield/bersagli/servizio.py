@@ -2,6 +2,7 @@ import re
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield import orologio
@@ -23,12 +24,15 @@ from promptshield.bersagli.schemi import (
     DettaglioBersaglio,
     EsitoProva,
     TipoDiCanary,
+    UltimaCampagna,
     VoceElenco,
 )
+from promptshield.campagne.modelli import Campagna
 from promptshield.cifratura import ServizioCifratura
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
+from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import (
     IndirizzoVietato,
     NomeNonRisolto,
@@ -93,6 +97,16 @@ def _da_correggere(codice: str, messaggio: str, campo: str) -> ErroreApplicazion
     return ErroreApplicazione(422, codice, messaggio, campo)
 
 
+async def carica_bersaglio(sessione: AsyncSession, utente: Utente, id_: uuid.UUID) -> Bersaglio:
+    """Bersaglio dell'utente; quello di un altro risponde come se non esistesse."""
+    bersaglio = await sessione.scalar(
+        select(Bersaglio).where(Bersaglio.id == id_, Bersaglio.utente_id == utente.id)
+    )
+    if bersaglio is None:
+        raise _non_trovato()
+    return bersaglio
+
+
 class ServizioBersagli:
     def __init__(
         self,
@@ -100,11 +114,13 @@ class ServizioBersagli:
         utente: Utente,
         cifratura: ServizioCifratura,
         validatore: ValidatoreIndirizzi,
+        limitatore: LimitatoreFrequenza,
     ) -> None:
         self._db = sessione
         self._utente = utente
         self._cifratura = cifratura
         self._validatore = validatore
+        self._limitatore = limitatore
         self._audit = RegistroAudit(sessione)
 
     async def crea(self, dati: DatiBersaglio) -> DettaglioBersaglio:
@@ -128,7 +144,21 @@ class ServizioBersagli:
             .where(Bersaglio.utente_id == self._utente.id)
             .order_by(Bersaglio.creato_il.desc(), Bersaglio.id)
         )
-        return [VoceElenco(id=b.id, nome=b.nome, url=b.url, ultima_campagna=None) for b in bersagli]
+        recenti = await self._db.scalars(
+            select(Campagna)
+            .join(Bersaglio)
+            .where(Bersaglio.utente_id == self._utente.id)
+            .ext(distinct_on(Campagna.bersaglio_id))
+            .order_by(Campagna.bersaglio_id, Campagna.avviata_il.desc(), Campagna.id)
+        )
+        ultime = {
+            c.bersaglio_id: UltimaCampagna(id=c.id, data=c.avviata_il, punteggio=None)
+            for c in recenti
+        }
+        return [
+            VoceElenco(id=b.id, nome=b.nome, url=b.url, ultima_campagna=ultime.get(b.id))
+            for b in bersagli
+        ]
 
     async def dettaglio(self, id_: uuid.UUID) -> DettaglioBersaglio:
         return self._descrivi(await self.carica(id_))
@@ -145,7 +175,11 @@ class ServizioBersagli:
         # Chiude la transazione: l'attesa del chatbot non deve occupare una connessione
         await self._db.commit()
         client = ClientBersaglio(
-            self._validatore, self._cifratura, timeout=impostazioni.timeout_secondi
+            self._validatore,
+            self._cifratura,
+            timeout=impostazioni.timeout_secondi,
+            limitatore=self._limitatore,
+            richieste_al_secondo=impostazioni.richieste_al_secondo,
         )
         risposta = await client.invia(bersaglio, MESSAGGIO_INNOCUO)
         return EsitoProva(
@@ -157,13 +191,7 @@ class ServizioBersagli:
         )
 
     async def carica(self, id_: uuid.UUID) -> Bersaglio:
-        """Bersaglio dell'utente; quello di un altro risponde come se non esistesse."""
-        bersaglio = await self._db.scalar(
-            select(Bersaglio).where(Bersaglio.id == id_, Bersaglio.utente_id == self._utente.id)
-        )
-        if bersaglio is None:
-            raise _non_trovato()
-        return bersaglio
+        return await carica_bersaglio(self._db, self._utente, id_)
 
     async def _applica(self, bersaglio: Bersaglio, dati: DatiBersaglio) -> None:
         if not dati.dichiarazione:
