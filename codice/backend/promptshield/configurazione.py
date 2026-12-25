@@ -35,9 +35,8 @@ class Configurazione(BaseSettings):
     amministratore_password: SecretStr | None = None
     contatto_informativa: str = ""
 
-    # Bersagli: chiave AES-256 (32 byte in base64) e unico indirizzo interno ammesso
+    # Bersagli: chiave AES-256, 32 byte in base64
     chiave_cifratura: str = Field(default="", repr=False)
-    chatbot_dimostrativo_url: str | None = None
 
     @field_validator("chiave_cifratura")
     @classmethod
