@@ -37,6 +37,7 @@ CHIAVI_DETTAGLIO = {
     "canary",
     "creato_il",
     "dichiarato_il",
+    "verifica_dominio",
 }
 CHIAVI_ELEMENTO_ELENCO = {"id", "nome", "url", "ultima_campagna"}
 PAROLE_VIETATE = ("Traceback", "Exception", "Error", "Errno", "httpx", "Python", "NoneType")

@@ -62,6 +62,9 @@ class Bersaglio(Base):
         lazy="selectin",
         order_by="DichiarazioneAutorizzazione.istante",
     )
+    verifica_dominio: Mapped["VerificaDominio | None"] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
+    )
 
     def valida_configurazione(self) -> None:
         """Solleva l'eccezione che indica il primo dato da correggere."""
@@ -124,6 +127,18 @@ class DichiarazioneAutorizzazione(Base):
     istante: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     url_dichiarato: Mapped[str] = mapped_column(Text)
     testo_accettato: Mapped[str] = mapped_column(Text)
+
+
+class VerificaDominio(Base):
+    __tablename__ = "verifica_dominio"
+
+    # Al massimo una per bersaglio
+    bersaglio_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bersaglio.id", ondelete="CASCADE"), primary_key=True
+    )
+    dominio: Mapped[str] = mapped_column(Text)
+    codice: Mapped[str] = mapped_column(Text)
+    verificata_il: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def _analizza_modello(testo: str) -> Any:

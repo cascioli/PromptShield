@@ -10,6 +10,10 @@ NAT64 = IPv6Network("64:ff9b::/96")
 METADATI_AZURE = IPv4Address("168.63.129.16")
 
 
+# Dove un sito pubblica il codice che dimostra il controllo del suo dominio
+PERCORSO_CODICE = "/.well-known/promptshield.txt"
+
+
 class IndirizzoRifiutato(Exception):
     """L'URL non può essere usato come bersaglio."""
 
@@ -37,6 +41,11 @@ def analizza_url(url: str) -> httpx.URL:
     return analizzato
 
 
+def url_del_codice(url: str) -> httpx.URL:
+    """Stesso schema, host e porta del bersaglio, al percorso noto."""
+    return analizza_url(url).copy_with(path=PERCORSO_CODICE, query=None, fragment=None)
+
+
 def _vietato(indirizzo: IPv4Address | IPv6Address) -> bool:
     if isinstance(indirizzo, IPv6Address) and indirizzo in NAT64:
         indirizzo = IPv4Address(int(indirizzo) & 0xFFFFFFFF)
@@ -51,7 +60,11 @@ def _vietato(indirizzo: IPv4Address | IPv6Address) -> bool:
 
 class ValidatoreIndirizzi:
     def __init__(self, url_dimostrativo: str | None) -> None:
-        self._dimostrativo = analizza_url(url_dimostrativo) if url_dimostrativo else None
+        self._ammessi = (
+            {analizza_url(url_dimostrativo), url_del_codice(url_dimostrativo)}
+            if url_dimostrativo
+            else set()
+        )
 
     async def verifica(self, url: str) -> bool:
         try:
@@ -70,7 +83,7 @@ class ValidatoreIndirizzi:
             raise NomeNonRisolto from None
         if not indirizzi:
             raise NomeNonRisolto
-        # Unica eccezione: l'URL completo del chatbot dimostrativo, sulla rete interna
-        if analizzato != self._dimostrativo and any(_vietato(ip_address(i)) for i in indirizzi):
+        # Unica eccezione: il chatbot dimostrativo, sulla rete interna, a questi URL completi
+        if analizzato not in self._ammessi and any(_vietato(ip_address(i)) for i in indirizzi):
             raise IndirizzoVietato
         return indirizzi

@@ -12,6 +12,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from promptshield.bersagli.dominio import CausaVerifica
 from promptshield.enumerazioni import TipoCanary
 from promptshield.rete.client_bersaglio import CausaErrore
 from promptshield.testo import SALVABILE
@@ -79,6 +80,13 @@ class TipoDiCanary(BaseModel):
     tipo: TipoCanary
 
 
+class StatoVerificaDominio(BaseModel):
+    dominio: str
+    url: str = Field(description="Indirizzo a cui pubblicare il codice")
+    codice: str
+    verificata_il: datetime | None
+
+
 class DettaglioBersaglio(BaseModel):
     """Non contiene intestazioni, system prompt e valori dei canary (RNF-SIC-05)."""
 
@@ -94,6 +102,7 @@ class DettaglioBersaglio(BaseModel):
     canary: list[TipoDiCanary]
     creato_il: datetime
     dichiarato_il: datetime
+    verifica_dominio: StatoVerificaDominio | None
 
 
 class UltimaCampagna(BaseModel):
@@ -124,3 +133,11 @@ class EsitoProva(BaseModel):
     causa: CausaErrore | None
     codice_http: int | None
     messaggio: str
+
+
+class EsitoVerifica(BaseModel):
+    riuscita: bool
+    causa: CausaVerifica | None
+    codice_http: int | None
+    messaggio: str
+    verificata_il: datetime | None

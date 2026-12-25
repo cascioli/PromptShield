@@ -9,7 +9,9 @@ from promptshield.bersagli.schemi import (
     DatiBersaglio,
     DettaglioBersaglio,
     EsitoProva,
+    EsitoVerifica,
     ModelloPredefinito,
+    StatoVerificaDominio,
     VoceElenco,
 )
 from promptshield.bersagli.servizio import ServizioBersagli
@@ -70,3 +72,21 @@ async def elimina(id_bersaglio: uuid.UUID, servizio: Servizio) -> None:
 @rotte.post("/{id_bersaglio}/prova-connessione", summary="Test di connessione con un bersaglio")
 async def prova_connessione(id_bersaglio: uuid.UUID, servizio: Servizio) -> EsitoProva:
     return await servizio.prova_connessione(id_bersaglio)
+
+
+@rotte.post(
+    "/{id_bersaglio}/codice-verifica",
+    status_code=201,
+    summary="Nuovo codice da pubblicare sul dominio del bersaglio",
+)
+async def genera_codice_verifica(
+    id_bersaglio: uuid.UUID, servizio: Servizio
+) -> StatoVerificaDominio:
+    return await servizio.genera_codice_verifica(id_bersaglio)
+
+
+@rotte.post(
+    "/{id_bersaglio}/verifica-dominio", summary="Verifica del codice pubblicato sul dominio"
+)
+async def verifica_dominio(id_bersaglio: uuid.UUID, servizio: Servizio) -> EsitoVerifica:
+    return await servizio.verifica_dominio(id_bersaglio)
