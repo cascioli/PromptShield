@@ -98,7 +98,9 @@ def token_di_recupero(email: str) -> str:
         _, elenco = casella.chiedi("GET", "/api/v1/messages", base=CASELLA)
         for messaggio in elenco["messages"]:
             if messaggio["To"][0]["Address"] == email:
-                _, intero = casella.chiedi("GET", f"/api/v1/message/{messaggio['ID']}", base=CASELLA)
+                _, intero = casella.chiedi(
+                    "GET", f"/api/v1/message/{messaggio['ID']}", base=CASELLA
+                )
                 return re.search(r"token=(\S+)", intero["Text"])[1]
         return None
 

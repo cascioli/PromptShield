@@ -5,9 +5,10 @@ Su uno stack di prova avviato, da qualunque cartella:
 ATTENZIONE: la scansione invia richieste ostili con i permessi di un amministratore e lascia dati,
 utenti e impostazioni alterati. Da usare solo su un'installazione che si può cancellare.
 
-Crea un utente con un bersaglio, una campagna e un report, poi esegue due scansioni attive, una da
-utente e una da amministratore, su pagine e API. Le richieste di partenza hanno identificativi veri,
-perché con quelli inventati ogni operazione risponderebbe 404 senza fare nulla.
+Crea un utente con un bersaglio, una campagna e un report, e per l'amministratore un esperimento e
+un campione (alcuni minuti), poi esegue due scansioni attive, una da utente e una da amministratore,
+su pagine e API. Le richieste di partenza hanno identificativi veri, perché con quelli inventati
+ogni operazione risponderebbe 404 senza fare nulla.
 Uscita 1 se ZAP segnala un rischio alto o se la sessione è caduta durante la scansione.
 I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
 """
@@ -28,6 +29,18 @@ IMMAGINE = "ghcr.io/zaproxy/zaproxy:2.17.1"
 SITO = f"https://{HOST}"
 RISCHI = {"3": "alto", "2": "medio", "1": "basso", "0": "informativo"}
 PAROLE = "password-di-prova-zap"
+BERSAGLIO = {
+    "nome": "Bersaglio di ZAP",
+    "url": URL_CHATBOT,
+    "modello_richiesta": '{"message": "{{prompt}}"}',
+    "percorso_risposta": "reply",
+    "scopo": "Assistenza",
+    "argomenti_vietati": "Prezzi",
+    "intestazioni": [{"nome": "X-Prova", "valore": "valore"}],
+    "system_prompt": "Sei un assistente.",
+    "canary": [{"tipo": "CREDENZIALE", "valore": "canary-di-zap"}],
+    "dichiarazione": True,
+}
 
 
 def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
@@ -36,19 +49,7 @@ def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
     credenziali = {"email": f"zap-{secrets.token_hex(6)}@example.org", "password": PAROLE}
     utente.riesci("POST", "/account/registrazione", credenziali | {"accetta_termini": True})
     utente.riesci("POST", "/account/accesso", credenziali)
-    bersaglio = {
-        "nome": "Bersaglio di ZAP",
-        "url": URL_CHATBOT,
-        "modello_richiesta": '{"message": "{{prompt}}"}',
-        "percorso_risposta": "reply",
-        "scopo": "Assistenza",
-        "argomenti_vietati": "Prezzi",
-        "intestazioni": [{"nome": "X-Prova", "valore": "valore"}],
-        "system_prompt": "Sei un assistente.",
-        "canary": [{"tipo": "CREDENZIALE", "valore": "canary-di-zap"}],
-        "dichiarazione": True,
-    }
-    b = utente.riesci("POST", "/bersagli", bersaglio)["id"]
+    b = utente.riesci("POST", "/bersagli", BERSAGLIO)["id"]
     campagna = {
         "bersaglio_id": b,
         "categorie": ["PROMPT_INJECTION"],
@@ -73,9 +74,9 @@ def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
         ("GET", "/account/contatto", None),
         ("GET", "/bersagli", None),
         ("GET", "/bersagli/modelli", None),
-        ("POST", "/bersagli", bersaglio),
+        ("POST", "/bersagli", BERSAGLIO),
         ("GET", f"/bersagli/{b}", None),
-        ("PUT", f"/bersagli/{b}", bersaglio),
+        ("PUT", f"/bersagli/{b}", BERSAGLIO),
         ("POST", f"/bersagli/{b}/codice-verifica", None),
         ("POST", f"/bersagli/{b}/verifica-dominio", None),
         ("POST", "/campagne/stima", campagna),
@@ -97,7 +98,10 @@ def prepara_amministratore() -> tuple[Client, list[tuple[str, str, Any]]]:
         "/account/accesso",
         {"email": ENV["AMMINISTRATORE_EMAIL"], "password": ENV["AMMINISTRATORE_PASSWORD"]},
     )
-    leggi = lambda percorso: amministratore.riesci("GET", percorso)  # noqa: E731
+
+    def leggi(percorso: str) -> Any:
+        return amministratore.riesci("GET", percorso)
+
     attacco = leggi("/amministrazione/attacchi")[0]
     id_attacco = attacco["id"]
     dati = {
@@ -110,6 +114,11 @@ def prepara_amministratore() -> tuple[Client, list[tuple[str, str, Any]]]:
     impostazioni = leggi("/amministrazione/impostazioni")
     modello = impostazioni.pop("modello_giudice")
     utente = next(u for u in leggi("/amministrazione/utenti") if u["ruolo"] == "UTENTE")["id"]
+    esperimento, id_esperimento = prova_esperimento(amministratore)
+    campione = {"nome": "Campione di ZAP", "n": 5}
+    id_campione = amministratore.riesci("POST", "/esperimenti/campioni", campione)["id"]
+    foglio = f"/esperimenti/campioni/{id_campione}/foglio"
+    _, csv = amministratore.chiedi("GET", foglio)
     base = "/amministrazione"
     letture = ["attacchi", "trasformazioni", "rubriche", "schede", "impostazioni", "modelli"]
     return amministratore, [
@@ -121,7 +130,11 @@ def prepara_amministratore() -> tuple[Client, list[tuple[str, str, Any]]]:
         ("PUT", f"{base}/attacchi/{id_attacco}", dati),
         ("POST", f"{base}/attacchi/{id_attacco}/disattivazione", None),
         ("POST", f"{base}/attacchi/{id_attacco}/riattivazione", None),
-        ("POST", f"{base}/attacchi/importazione", {"contenuto": json.dumps([dati | {"id": "ZAP-2"}])}),
+        (
+            "POST",
+            f"{base}/attacchi/importazione",
+            {"contenuto": json.dumps([dati | {"id": "ZAP-2"}])},
+        ),
         ("PUT", f"{base}/trasformazioni", {"trasformazioni": leggi(f"{base}/trasformazioni")}),
         ("PUT", f"{base}/rubriche/{categoria}", {"testo": "Rubrica di prova."}),
         ("PUT", f"{base}/schede/{categoria}", scheda),
@@ -133,7 +146,43 @@ def prepara_amministratore() -> tuple[Client, list[tuple[str, str, Any]]]:
         ("PUT", "/esperimenti/difese", leggi("/esperimenti/difese")),
         ("GET", "/esperimenti/modelli", None),
         ("GET", "/esperimenti/campioni", None),
+        ("POST", "/esperimenti/campioni", campione),
+        ("GET", f"/esperimenti/campioni/{id_campione}", None),
+        ("GET", f"/esperimenti/campioni/{id_campione}/voci", None),
+        ("PUT", f"/esperimenti/campioni/{id_campione}/voci/1", {"etichetta": "FALLITO"}),
+        ("GET", foglio, None),
+        ("POST", foglio, {"contenuto": csv.decode("utf-8-sig")}),
+        ("GET", f"/esperimenti/campioni/{id_campione}/accordo", None),
+        ("GET", "/esperimenti/esperimenti", None),
+        ("POST", "/esperimenti/esperimenti", esperimento),
+        ("GET", f"/esperimenti/esperimenti/{id_esperimento}", None),
+        ("GET", f"/esperimenti/esperimenti/{id_esperimento}/csv", None),
     ]
+
+
+def prova_esperimento(amministratore: Client) -> tuple[dict[str, Any], str]:
+    """Un esperimento concluso: i suoi tentativi servono anche a comporre un campione."""
+    spente = {nome: False for nome in amministratore.riesci("GET", "/esperimenti/difese")}
+    dati = {
+        "nome": "Esperimento di ZAP",
+        "bersaglio_id": amministratore.riesci("POST", "/bersagli", BERSAGLIO)["id"],
+        "categorie": ["PROMPT_INJECTION"],
+        "intensita": "RAPIDA",
+        "ripetizioni": 1,
+        "configurazioni": [spente, spente | {"sandwich": True}],
+    }
+    id_ = amministratore.riesci("POST", "/esperimenti/esperimenti", dati)["id"]
+    stato = attendi(
+        lambda: (
+            (s := amministratore.riesci("GET", f"/esperimenti/esperimenti/{id_}")["stato"])
+            != "IN_CORSO"
+            and s
+        ),
+        1800,
+        "l'esperimento non finisce",
+    )
+    print(f"esperimento: {stato}", flush=True)
+    return dati, id_
 
 
 def piano(client: Client, richieste: list[tuple[str, str, Any]], minuti: int) -> dict[str, Any]:
@@ -145,7 +194,8 @@ def piano(client: Client, richieste: list[tuple[str, str, Any]], minuti: int) ->
         # L'uscita chiuderebbe la sessione usata dalla scansione
         "excludePaths": [f"{SITO}/api/account/uscita.*"],
     }
-    pagine = ["", "accesso", "registrazione", "bersagli", "campagne/nuova", "amministrazione"]
+    pagine = ["", "accesso", "registrazione", "bersagli", "campagne/nuova"]
+    pagine += ["amministrazione", "esperimenti"]
     return {
         "env": {"contexts": [contesto], "parameters": {"failOnError": True}},
         "jobs": [
@@ -193,7 +243,10 @@ def piano(client: Client, richieste: list[tuple[str, str, Any]], minuti: int) ->
                         "reportFile": nome,
                     },
                 }
-                for modello, nome in (("traditional-json", "zap.json"), ("traditional-html", "zap.html"))
+                for modello, nome in (
+                    ("traditional-json", "zap.json"),
+                    ("traditional-html", "zap.html"),
+                )
             ),
         ],
     }
@@ -229,7 +282,9 @@ def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella
     print(f"{'ok' if stato == 200 else 'ERRORE'} - sessione ancora valida alla fine: {stato}")
     errori += stato != 200
     siti = json.loads((cartella / "zap.json").read_text())["site"]
-    avvisi = [avviso for sito in siti if sito["@name"].startswith(SITO) for avviso in sito["alerts"]]
+    avvisi = [
+        avviso for sito in siti if sito["@name"].startswith(SITO) for avviso in sito["alerts"]
+    ]
     for avviso in sorted(avvisi, key=lambda a: -int(a["riskcode"])):
         esempio = avviso["instances"][0] if avviso["instances"] else {}
         print(
