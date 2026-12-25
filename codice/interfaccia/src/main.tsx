@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { Applicazione } from "./Applicazione";
 import "./stili/base.css";
+import "./stili/moduli.css";
 
 const radice = document.getElementById("radice");
 if (!radice) {

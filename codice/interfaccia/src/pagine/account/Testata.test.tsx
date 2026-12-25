@@ -106,4 +106,32 @@ describe("Testata", () => {
     expect(await within(testata()).findByRole("link", { name: "Accedi" })).toBeInTheDocument();
     expect(within(testata()).getByRole("link", { name: "Registrati" })).toBeInTheDocument();
   });
+
+  it("RNF-USA-06: se l'uscita non riesce lo dice e la sessione risulta ancora aperta", async () => {
+    simulaRete({
+      [URL_CORRENTE]: { stato: 200, corpo: utenteAccesso },
+      [URL_USCITA]: new TypeError("Failed to fetch"),
+    });
+    const utente = userEvent.setup();
+    montaApplicazione("/");
+
+    await utente.click(await within(testata()).findByRole("button", { name: "Esci" }));
+
+    expect(await within(testata()).findByRole("alert")).toHaveTextContent(/riprova/i);
+    expect(within(testata()).getByText(utenteAccesso.email)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Accedi" })).not.toBeInTheDocument();
+  });
+
+  it("RF-ACC-02: se la sessione è già scaduta Esci porta comunque alla pagina di accesso", async () => {
+    simulaRete({
+      [URL_CORRENTE]: { stato: 200, corpo: utenteAccesso },
+      [URL_USCITA]: { stato: 401 },
+    });
+    const utente = userEvent.setup();
+    montaApplicazione("/");
+
+    await utente.click(await within(testata()).findByRole("button", { name: "Esci" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
+  });
 });
