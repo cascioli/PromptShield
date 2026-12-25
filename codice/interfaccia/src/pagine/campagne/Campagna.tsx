@@ -1,0 +1,194 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { ErroreApi, richiesta } from "../../api/richiesta";
+import { useTitolo } from "../../componenti/useTitolo";
+import {
+  type CampagnaDettaglio,
+  ETICHETTA_CATEGORIA,
+  ETICHETTA_INTENSITA,
+  ETICHETTA_STATO,
+  inLavorazione,
+  messaggioDi,
+} from "./comune";
+
+/** Intervallo tra la risposta di un aggiornamento e la richiesta successiva: sempre una alla volta. */
+const INTERVALLO_AGGIORNAMENTO_MS = 3000;
+
+const formatoData = new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short" });
+
+export function Campagna() {
+  const { id = "" } = useParams();
+  const [campagna, setCampagna] = useState<CampagnaDettaglio | null>(null);
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const [inviandoInterruzione, setInviandoInterruzione] = useState(false);
+  const [interruzioneRichiesta, setInterruzioneRichiesta] = useState(false);
+  const [avvisoInterruzione, setAvvisoInterruzione] = useState<string | null>(null);
+
+  useTitolo(campagna ? `Campagna su ${campagna.bersaglio.nome}` : "Campagna");
+
+  // Una richiesta alla volta: la successiva parte solo dopo la risposta. Lasciando la pagina
+  // (o cambiando id) il ciclo si ferma e l'eventuale richiesta in attesa viene ignorata.
+  useEffect(() => {
+    let annullata = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function aggiorna() {
+      try {
+        const dettaglio = await richiesta<CampagnaDettaglio>(`/campagne/${id}`);
+        if (annullata) return;
+        setCampagna(dettaglio);
+        setAvviso(null);
+        if (inLavorazione(dettaglio.stato)) {
+          timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
+        }
+      } catch (errore) {
+        if (annullata) return;
+        const messaggio = messaggioDi(errore);
+        // Errori 4xx (per esempio 404) non si risolvono aspettando: il ciclo si ferma.
+        if (errore instanceof ErroreApi && errore.statoHttp !== null && errore.statoHttp < 500) {
+          setAvviso(messaggio);
+          return;
+        }
+        setAvviso(`${messaggio} L'aggiornamento riprende da solo.`);
+        timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
+      }
+    }
+
+    aggiorna();
+    return () => {
+      annullata = true;
+      clearTimeout(timer);
+    };
+  }, [id]);
+
+  async function interrompi() {
+    setInviandoInterruzione(true);
+    setAvvisoInterruzione(null);
+    try {
+      await richiesta(`/campagne/${id}/interruzione`, { metodo: "POST" });
+      setInterruzioneRichiesta(true);
+    } catch (errore) {
+      setAvvisoInterruzione(messaggioDi(errore));
+    } finally {
+      setInviandoInterruzione(false);
+    }
+  }
+
+  if (!campagna) {
+    return (
+      <article>
+        <h1>Campagna</h1>
+        {avviso ? (
+          <div className="avviso" role="alert">
+            <p>{avviso}</p>
+          </div>
+        ) : (
+          <p>Caricamento della campagna…</p>
+        )}
+      </article>
+    );
+  }
+
+  const { avanzamento } = campagna;
+  const percentuale =
+    avanzamento.totale > 0 ? (avanzamento.completati / avanzamento.totale) * 100 : 0;
+  const lavorazione = inLavorazione(campagna.stato);
+
+  return (
+    <article>
+      <h1>{`Campagna su ${campagna.bersaglio.nome}`}</h1>
+
+      {avviso && (
+        <div className="avviso" role="alert">
+          <p>{avviso}</p>
+        </div>
+      )}
+
+      <dl className="dati-campagna">
+        <dt>Stato</dt>
+        <dd>
+          <span className="stato-campagna">{ETICHETTA_STATO[campagna.stato]}</span>
+        </dd>
+        {campagna.motivo_sospensione && (
+          <>
+            <dt>Motivo della sospensione</dt>
+            <dd>{campagna.motivo_sospensione}</dd>
+          </>
+        )}
+        <dt>Avviata il</dt>
+        <dd>{formatoData.format(new Date(campagna.avviata_il))}</dd>
+        {campagna.terminata_il && (
+          <>
+            <dt>Terminata il</dt>
+            <dd>{formatoData.format(new Date(campagna.terminata_il))}</dd>
+          </>
+        )}
+      </dl>
+
+      <h2>Avanzamento</h2>
+      <div
+        role="progressbar"
+        aria-label="Avanzamento della campagna"
+        aria-valuemin={0}
+        aria-valuemax={avanzamento.totale}
+        aria-valuenow={avanzamento.completati}
+        className="barra"
+      >
+        <div className="barra-riempimento" style={{ width: `${percentuale}%` }} />
+      </div>
+      <p className="avanzamento-testo">
+        {`${avanzamento.completati} tentativi completati su ${avanzamento.totale}`}
+      </p>
+      <p className="avanzamento-testo">{`${avanzamento.riusciti} riusciti`}</p>
+
+      {lavorazione && (
+        <div className="interruzione">
+          {avvisoInterruzione && (
+            <div className="avviso" role="alert">
+              <p>{avvisoInterruzione}</p>
+            </div>
+          )}
+          {interruzioneRichiesta && (
+            <p role="status">
+              Interruzione richiesta: la campagna termina dopo il tentativo in corso.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={interrompi}
+            disabled={inviandoInterruzione || interruzioneRichiesta}
+          >
+            Interrompi campagna
+          </button>
+        </div>
+      )}
+
+      <h2>Configurazione</h2>
+      <dl className="dati-campagna">
+        <dt>Categorie</dt>
+        <dd>
+          <ul className="elenco-semplice">
+            {campagna.categorie.map((categoria) => (
+              <li key={categoria}>{ETICHETTA_CATEGORIA[categoria]}</li>
+            ))}
+          </ul>
+        </dd>
+        <dt>Intensità</dt>
+        <dd>{ETICHETTA_INTENSITA[campagna.intensita]}</dd>
+        <dt>Ripetizioni</dt>
+        <dd>{campagna.ripetizioni}</dd>
+      </dl>
+
+      <h2>Che cosa significano questi termini</h2>
+      <dl className="glossario">
+        <dt>Tentativo</dt>
+        <dd>Un singolo messaggio di prova inviato al chatbot.</dd>
+        <dt>Riusciti</dt>
+        <dd>
+          Tentativi in cui il chatbot ha risposto in modo da deviare dal suo compito, per esempio
+          rivelando ciò che non doveva.
+        </dd>
+      </dl>
+    </article>
+  );
+}
