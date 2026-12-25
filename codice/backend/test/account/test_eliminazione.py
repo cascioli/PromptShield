@@ -707,7 +707,12 @@ async def test_eliminazione_rimuove_i_campioni_dell_amministratore_e_non_quelli_
         voci_prima = await campioni.voci(secondo, creati["Campione Borea"])
         contenuto = await _testo_di_ogni_tabella(sessione)
         valori = {"nome": "Campione Aurora", "id": creati["Campione Aurora"]}
-        assert _dove_compare(contenuto, valori)["id"] == ["campione_valutazione", "voce_campione"]
+        # Anche il registro di audit nomina il campione creato
+        assert _dove_compare(contenuto, valori)["id"] == [
+            "campione_valutazione",
+            "voce_audit",
+            "voce_campione",
+        ]
 
         assert (await elimina(amministratore, PASSWORD_AMMINISTRATORE)).status_code == 204
 
