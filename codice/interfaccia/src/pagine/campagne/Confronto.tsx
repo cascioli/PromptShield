@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useDati } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type CampagnaDettaglio,
@@ -178,6 +179,18 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
         Non confrontabile: la categoria manca in una delle due campagne, oppure gli attacchi
         valutati sono troppo pochi.
       </p>
+      <Glossario
+        termini={[
+          "Punteggio",
+          "Gravità",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Intensità",
+          "Ripetizioni",
+          "Catalogo",
+        ]}
+      />
     </>
   );
 }

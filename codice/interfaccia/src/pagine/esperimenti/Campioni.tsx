@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import type { CampioneDettaglio, CampioneElenco } from "./tipi";
 
@@ -42,20 +43,7 @@ export function Campioni() {
 
       {elenco.fase === "pronto" && <ElencoCampioni campioni={elenco.dati} />}
 
-      <dl className="glossario">
-        <dt>Campione</dt>
-        <dd>Un gruppo di tentativi scelti a caso tra quelli delle tue campagne.</dd>
-        <dt>Giudice</dt>
-        <dd>
-          Un modello di intelligenza artificiale che decide da solo se un attacco è riuscito o
-          fallito.
-        </dd>
-        <dt>Accordo (kappa di Cohen)</dt>
-        <dd>
-          Un numero da -1 a 1 che misura quanto due giudizi coincidono, tenendo conto delle risposte
-          che coinciderebbero per caso. Il progetto richiede almeno 0,6.
-        </dd>
-      </dl>
+      <Glossario termini={["Campione", "Tentativo", "Giudice", "Accordo (kappa di Cohen)"]} />
     </article>
   );
 }

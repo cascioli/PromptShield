@@ -90,7 +90,7 @@ class ServizioReport:
             raise ErroreApplicazione(
                 409,
                 "REPORT_NON_DISPONIBILE",
-                "La campagna è stata sospesa, quindi non ha un report. "
+                "La piattaforma ha fermato la campagna per troppi errori: il report non c'è. "
                 "Risolvi il problema indicato, poi avviane un'altra."
                 if campagna.stato is StatoCampagna.SOSPESA
                 else "La campagna non è ancora finita. "

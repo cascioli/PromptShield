@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoArea, CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { CATEGORIE, type Categoria, ETICHETTA_CATEGORIA } from "../campagne/comune";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
@@ -65,6 +66,16 @@ export function Testi() {
             />
           ) : null;
         })}
+      <Glossario
+        termini={[
+          "Rubrica",
+          "Giudice",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "OWASP",
+        ]}
+      />
     </Sottopagina>
   );
 }

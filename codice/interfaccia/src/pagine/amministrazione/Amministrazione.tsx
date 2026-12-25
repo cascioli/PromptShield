@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 
 const TITOLO = "Amministrazione";
@@ -54,6 +55,7 @@ export function Amministrazione() {
           </li>
         ))}
       </ul>
+      <Glossario termini={["Attacco", "Trasformazione", "Rubrica", "Giudice", "Audit"]} />
     </article>
   );
 }

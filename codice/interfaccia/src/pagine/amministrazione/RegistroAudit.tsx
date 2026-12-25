@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useDati } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
 import { usePagine } from "./usePagine";
@@ -165,6 +166,7 @@ export function RegistroAudit() {
           Mostra altre
         </button>
       )}
+      <Glossario termini={["Audit", "Catalogo", "Giudice", "Rubrica", "Trasformazione"]} />
     </Sottopagina>
   );
 }

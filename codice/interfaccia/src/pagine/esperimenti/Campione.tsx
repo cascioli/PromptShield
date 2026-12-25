@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CATEGORIE, ETICHETTA_CATEGORIA, messaggioDi } from "../campagne/comune";
 import { AccordoGiudice } from "./AccordoGiudice";
@@ -85,6 +86,17 @@ export function Campione() {
         <h2>Accordo con il giudice</h2>
         <AccordoGiudice id={id} revisione={revisione} rivalutazione={dettaglio.rivalutazione} />
       </section>
+      <Glossario
+        termini={[
+          "Tentativo",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Giudice",
+          "Accordo (kappa di Cohen)",
+          "Ollama",
+        ]}
+      />
     </article>
   );
 }

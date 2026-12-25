@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { useSessione } from "../../sessione/SessioneUtente";
 
@@ -73,12 +74,7 @@ export function Account() {
           <li>le campagne, anche quelle in corso;</li>
           <li>i report.</li>
         </ul>
-        <dl className="glossario">
-          <dt>Report</dt>
-          <dd>
-            Il riepilogo di una campagna: punteggio, gravità per categoria e azioni correttive.
-          </dd>
-        </dl>
+        <Glossario termini={["Report", "Punteggio", "Gravità"]} />
         <p>L'operazione non si può annullare.</p>
 
         {avviso && (

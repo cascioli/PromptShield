@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 
 export function Esperimenti() {
@@ -23,6 +24,7 @@ export function Esperimenti() {
           </p>
         </li>
       </ul>
+      <Glossario termini={["Tentativo", "Giudice"]} />
     </article>
   );
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CATEGORIE, type Categoria, ETICHETTA_CATEGORIA } from "../campagne/comune";
 import { Avviso } from "./Avviso";
@@ -110,6 +111,17 @@ export function Attacchi() {
       )}
 
       <ImportaAttacchi onImportato={dopoImportazione} />
+      <Glossario
+        termini={[
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Livello di forza",
+          "Catalogo",
+          "YAML",
+          "JSON",
+        ]}
+      />
     </Sottopagina>
   );
 }
@@ -130,7 +142,8 @@ function TabellaAttacchi({ attacchi, categoria, stato, occupati, onCambia }: Tab
   );
 
   return (
-    <div className="tabella-scorrevole">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
+    <section className="tabella-scorrevole" aria-label="Elenco degli attacchi" tabIndex={0}>
       <table className="tabella tabella-larga">
         <thead>
           <tr>
@@ -177,6 +190,6 @@ function TabellaAttacchi({ attacchi, categoria, stato, occupati, onCambia }: Tab
           })}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }

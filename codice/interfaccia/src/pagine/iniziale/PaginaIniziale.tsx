@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ErroreApi, richiesta } from "../../api/richiesta";
+import { Glossario } from "../../componenti/Glossario";
 
 type StatoServizi = {
   base_dati: { risponde: boolean };
@@ -65,15 +66,7 @@ export function PaginaIniziale() {
               )}
             </li>
           </ul>
-          <dl className="glossario">
-            <dt>Base dati</dt>
-            <dd>L'archivio che conserva account, chatbot da testare e risultati.</dd>
-            <dt>Ollama</dt>
-            <dd>
-              Il programma che esegue i modelli linguistici su questo computer. Così le risposte del
-              tuo chatbot non vengono inviate a servizi esterni.
-            </dd>
-          </dl>
+          <Glossario termini={["Base dati", "Ollama"]} />
         </section>
       )}
     </>

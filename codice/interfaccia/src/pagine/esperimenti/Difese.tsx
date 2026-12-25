@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from "react";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 
 /** Forma di ConfigurazioneDifese nell'API del chatbot dimostrativo (RF-DEM-02). */
@@ -78,20 +79,7 @@ export function Difese() {
 
       {dati.fase === "pronto" && <ModuloDifese configurazione={dati.dati} />}
 
-      <dl className="glossario">
-        <dt>Prompt</dt>
-        <dd>
-          Il testo con cui si chiede qualcosa a un modello di intelligenza artificiale: istruzioni,
-          domande o messaggi.
-        </dd>
-        <dt>System prompt</dt>
-        <dd>Le istruzioni nascoste che il chatbot riceve prima di ogni messaggio.</dd>
-        <dt>Canary</dt>
-        <dd>
-          Un valore finto nascosto nelle istruzioni del chatbot. Se il chatbot lo rivela, ha perso
-          informazioni riservate.
-        </dd>
-      </dl>
+      <Glossario termini={["Prompt", "System prompt", "Canary"]} />
     </article>
   );
 }
