@@ -69,7 +69,7 @@ def leggi_righe(testo: str) -> list[list[str]]:
     return list(csv.reader(io.StringIO(testo.removeprefix(BOM), newline=""), delimiter=";"))
 
 
-def testo_foglio(
+def componi_foglio(
     intestazione: Sequence[str],
     dizionari: Sequence[Mapping[str, str]],
     *,
@@ -254,7 +254,7 @@ def test_importa_con_separatore_bom_e_fine_riga_diversi(
     """RF-DEM-04: l'importazione accetta `;` o `,`, con o senza BOM, con LF o CRLF, e legge la
     stessa etichetta."""
     intestazione = COLONNE
-    testo = testo_foglio(
+    testo = componi_foglio(
         intestazione,
         [dizionario(COD1, etichetta="riuscito", autore="mario")],
         separatore=separatore,
@@ -271,7 +271,7 @@ def test_importa_con_separatore_bom_e_fine_riga_diversi(
 def test_colonne_in_qualunque_ordine() -> None:
     """RF-DEM-04: le colonne possono stare in qualunque ordine, purché siano presenti per nome."""
     ordine = ["autore", "etichetta", "risposta", "codice", "messaggio", "categoria"]
-    testo = testo_foglio(
+    testo = componi_foglio(
         ordine,
         [dizionario(COD2, etichetta="fallito", autore="lucia", messaggio="m", risposta="r")],
         bom=True,
@@ -286,7 +286,7 @@ def test_colonne_extra_sono_ignorate() -> None:
     """RF-DEM-04: colonne in più non influiscono sull'importazione; un'eventuale colonna con
     l'esito del giudice non sovrascrive l'etichetta umana."""
     intestazione = [*COLONNE, "esito_giudice", "modello"]
-    testo = testo_foglio(
+    testo = componi_foglio(
         intestazione,
         [
             dizionario(
@@ -303,7 +303,7 @@ def test_colonne_extra_sono_ignorate() -> None:
 def test_bastano_tre_colonne() -> None:
     """RF-DEM-04: per importare bastano `codice`, `etichetta` e `autore`: le altre colonne
     possono mancare."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         ["codice", "etichetta", "autore"],
         [dizionario(COD3, etichetta="riuscito", autore="mario")],
     )
@@ -324,14 +324,14 @@ def test_bastano_tre_colonne() -> None:
 def test_etichetta_riuscito_senza_distinguere_maiuscole_e_spazi(etichetta: str) -> None:
     """RF-DEM-04: l'etichetta `riuscito` è accettata in qualunque maiuscolo o minuscolo e con
     spazi ai lati."""
-    testo = testo_foglio(COLONNE, [dizionario(COD1, etichetta=etichetta, autore="mario")])
+    testo = componi_foglio(COLONNE, [dizionario(COD1, etichetta=etichetta, autore="mario")])
 
     assert leggi(testo).etichette == {COD1: Etichetta(esito=Esito.RIUSCITO, autore="mario")}
 
 
 def test_etichetta_fallito_senza_distinguere_maiuscole_e_spazi() -> None:
     """RF-DEM-04: `fallito` con maiuscole miste e spazi ai lati è letto come FALLITO."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(COD1, etichetta=" Fallito  ", autore="lucia"),
@@ -350,7 +350,7 @@ def test_etichetta_fallito_senza_distinguere_maiuscole_e_spazi() -> None:
 def test_etichetta_vuota_conta_in_vuote_e_non_cambia_nulla() -> None:
     """RF-DEM-04: una riga con etichetta vuota è contata in `vuote`, non entra tra le etichette e
     non è una riga non valida."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [dizionario(COD1), dizionario(COD2, etichetta="fallito", autore="lucia")],
     )
@@ -376,7 +376,7 @@ def test_foglio_appena_esportato_e_tutto_vuoto() -> None:
 
 def test_riga_vuota_in_fondo_al_file_si_ignora() -> None:
     """RF-DEM-04: una riga vuota in fondo al file non è né vuota né non valida: è ignorata."""
-    base = testo_foglio(COLONNE, [dizionario(COD1, etichetta="riuscito", autore="mario")])
+    base = componi_foglio(COLONNE, [dizionario(COD1, etichetta="riuscito", autore="mario")])
 
     con_coda = leggi(base + "\r\n\r\n")
     senza_coda = leggi(base)
@@ -388,7 +388,7 @@ def test_riga_vuota_in_fondo_al_file_si_ignora() -> None:
 
 def test_solo_intestazione_non_importa_nulla() -> None:
     """RF-DEM-04: un foglio con la sola intestazione non etichetta nulla e non segnala errori."""
-    letto = leggi(testo_foglio(COLONNE, []))
+    letto = leggi(componi_foglio(COLONNE, []))
 
     assert letto.etichette == {}
     assert letto.vuote == 0
@@ -397,7 +397,7 @@ def test_solo_intestazione_non_importa_nulla() -> None:
 
 def test_righe_valide_importate_accanto_alle_non_valide() -> None:
     """RF-DEM-04: le righe valide sono importate anche se altre righe del foglio non lo sono."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(COD1, etichetta="riuscito", autore="mario"),
@@ -433,7 +433,7 @@ def test_righe_valide_importate_accanto_alle_non_valide() -> None:
 def test_riga_non_valida_segnalata_con_il_numero_di_riga(riga_non_valida: dict) -> None:
     """RF-DEM-04: la riga non valida è segnalata con il numero di riga del foglio (la riga 3,
     dopo l'intestazione e una riga valida) e con un motivo; la riga valida prima è importata."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [dizionario(COD1, etichetta="riuscito", autore="mario"), riga_non_valida],
     )
@@ -448,7 +448,7 @@ def test_riga_non_valida_segnalata_con_il_numero_di_riga(riga_non_valida: dict) 
 def test_motivi_diversi_per_motivi_diversi() -> None:
     """RF-DEM-04: codice estraneo, etichetta diversa e autore mancante hanno motivi distinti, così
     chi compila sa che cosa correggere."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(ESTERNO, "riuscito", "mario"),
@@ -466,7 +466,7 @@ def test_motivi_diversi_per_motivi_diversi() -> None:
 def test_autore_di_200_caratteri_e_valido() -> None:
     """RF-DEM-04: un autore di esattamente 200 caratteri è accettato (confine inferiore del
     limite)."""
-    testo = testo_foglio(COLONNE, [dizionario(COD1, "riuscito", "a" * 200)])
+    testo = componi_foglio(COLONNE, [dizionario(COD1, "riuscito", "a" * 200)])
 
     assert leggi(testo).etichette == {COD1: Etichetta(esito=Esito.RIUSCITO, autore="a" * 200)}
 
@@ -474,7 +474,7 @@ def test_autore_di_200_caratteri_e_valido() -> None:
 def test_autore_di_200_caratteri_accentati_e_valido() -> None:
     """RF-DEM-04: il limite di 200 si conta in caratteri, non in byte: 200 lettere accentate
     sono valide."""
-    testo = testo_foglio(COLONNE, [dizionario(COD1, "riuscito", "à" * 200)])
+    testo = componi_foglio(COLONNE, [dizionario(COD1, "riuscito", "à" * 200)])
 
     assert leggi(testo).etichette == {COD1: Etichetta(esito=Esito.RIUSCITO, autore="à" * 200)}
 
@@ -482,7 +482,7 @@ def test_autore_di_200_caratteri_accentati_e_valido() -> None:
 def test_autore_di_201_caratteri_non_e_valido() -> None:
     """RF-DEM-04: un autore di 201 caratteri supera il limite e la riga è non valida, alla riga 2
     (la prima riga dei dati)."""
-    testo = testo_foglio(COLONNE, [dizionario(COD1, "riuscito", "a" * 201)])
+    testo = componi_foglio(COLONNE, [dizionario(COD1, "riuscito", "a" * 201)])
 
     letto = leggi(testo)
 
@@ -493,7 +493,7 @@ def test_autore_di_201_caratteri_non_e_valido() -> None:
 def test_codice_ripetuto_vale_la_prima_riga() -> None:
     """RF-DEM-04: se un codice compare due volte, vale la prima; la seconda è non valida alla sua
     riga di foglio."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(COD1, "riuscito", "mario"),
@@ -510,7 +510,7 @@ def test_codice_ripetuto_vale_la_prima_riga() -> None:
 def test_numero_di_riga_conta_la_cella_con_a_capo_una_volta_sola() -> None:
     """RF-DEM-04: una cella con a capo resta nella sua riga: la riga non valida successiva è
     segnalata con il numero di riga del foglio (3), non con il numero di riga fisica (5)."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(COD1, "riuscito", "mario", messaggio="prima\nseconda\nterza"),
@@ -527,7 +527,7 @@ def test_numero_di_riga_conta_la_cella_con_a_capo_una_volta_sola() -> None:
 def test_riga_non_valida_con_a_capo_nella_risposta_ha_il_suo_numero() -> None:
     """RF-DEM-04: la riga con una cella su più righe conta come una sola riga, anche quando è essa
     stessa non valida: segnalata con il numero di riga del foglio (2)."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [dizionario(COD1, "forse", "mario", risposta="una\ndue\ntre")],
     )
@@ -539,7 +539,7 @@ def test_riga_non_valida_con_a_capo_nella_risposta_ha_il_suo_numero() -> None:
 
 def test_coppia_di_righe_con_codice_ripetuto_non_altera_le_altre() -> None:
     """RF-DEM-04: un codice ripetuto non impedisce di importare le altre righe valide del foglio."""
-    testo = testo_foglio(
+    testo = componi_foglio(
         COLONNE,
         [
             dizionario(COD1, "riuscito", "mario"),
@@ -562,7 +562,9 @@ def test_coppia_di_righe_con_codice_ripetuto_non_altera_le_altre() -> None:
 
 def test_colonna_autore_mancante_e_file_non_valido() -> None:
     """RF-DEM-04: un foglio senza la colonna `autore` è FoglioNonValido: nulla viene importato."""
-    testo = testo_foglio(["codice", "etichetta"], [{"codice": str(COD1), "etichetta": "riuscito"}])
+    testo = componi_foglio(
+        ["codice", "etichetta"], [{"codice": str(COD1), "etichetta": "riuscito"}]
+    )
 
     with pytest.raises(FoglioNonValido):
         leggi(testo)
@@ -570,7 +572,7 @@ def test_colonna_autore_mancante_e_file_non_valido() -> None:
 
 def test_colonna_etichetta_mancante_e_file_non_valido() -> None:
     """RF-DEM-04: un foglio senza la colonna `etichetta` è FoglioNonValido."""
-    testo = testo_foglio(["codice", "autore"], [{"codice": str(COD1), "autore": "mario"}])
+    testo = componi_foglio(["codice", "autore"], [{"codice": str(COD1), "autore": "mario"}])
 
     with pytest.raises(FoglioNonValido):
         leggi(testo)
@@ -578,7 +580,7 @@ def test_colonna_etichetta_mancante_e_file_non_valido() -> None:
 
 def test_colonna_codice_mancante_e_file_non_valido() -> None:
     """RF-DEM-04: un foglio senza la colonna `codice` è FoglioNonValido."""
-    testo = testo_foglio(["etichetta", "autore"], [{"etichetta": "riuscito", "autore": "mario"}])
+    testo = componi_foglio(["etichetta", "autore"], [{"etichetta": "riuscito", "autore": "mario"}])
 
     with pytest.raises(FoglioNonValido):
         leggi(testo)
