@@ -111,6 +111,14 @@ jobs:
       - run: npm ci
       - run: npm run verifica
 
+  dipendenze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Vulnerabilità note alte o critiche
+        run: codice/prove/sicurezza/dipendenze.sh
+
   avvio:
     runs-on: ubuntu-latest
     timeout-minutes: 15

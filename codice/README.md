@@ -146,3 +146,17 @@ npm run verifica
 ```
 
 I test del backend avviano da soli un PostgreSQL temporaneo in Docker.
+
+## Prove di sicurezza
+
+Servono Docker e Python 3.12. Risultati e limiti sono in [docs/sicurezza.md](../docs/sicurezza.md).
+
+| Comando | Che cosa controlla |
+| --- | --- |
+| `prove/sicurezza/dipendenze.sh` | vulnerabilità note nelle dipendenze; lo esegue anche la pipeline |
+| `python3 prove/sicurezza/dati_e_traffico.py` | dati riservati nei log e indirizzi contattati durante una campagna, sulla piattaforma avviata |
+| `python3 prove/sicurezza/zap.py` | scansione dinamica di pagine e API con OWASP ZAP |
+
+La scansione con ZAP invia richieste ostili con i permessi di un amministratore e **altera i dati**: usala solo su un'installazione di prova, da eliminare alla fine con `docker compose down --volumes`.
+
+Prima della consegna ricostruisci le immagini con `docker compose build --pull`, per avere le ultime correzioni dei sistemi di base.
