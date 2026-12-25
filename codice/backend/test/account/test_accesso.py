@@ -8,6 +8,7 @@ dieci minuti (finestra scorrevole) per quindici minuti, account sospeso.
 import asyncio
 
 import httpx
+import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -367,3 +368,27 @@ async def test_account_sospeso_con_password_errata_risponde_come_email_inesisten
     assert inesistente.status_code == 401
     assert sospeso.content == inesistente.content
     assert errore_di(sospeso, 401)["codice"] == "CREDENZIALI_ERRATE"
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        pytest.param(rb'{"email": "a\u0000b@example.org", "password": "x"}', id="email-con-nul"),
+        pytest.param(rb'{"email": "\ud800@example.org", "password": "x"}', id="email-surrogato"),
+        pytest.param(rb'{"email": "", "password": "x"}', id="email-vuota"),
+        pytest.param(rb'{"email": "utente@example.org", "password": "\ud800"}', id="password"),
+        pytest.param(rb'{"email": "utente@example.org", "password": ""}', id="password-vuota"),
+    ],
+)
+async def test_credenziali_con_caratteri_anomali_non_causano_un_errore_interno(
+    client: httpx.AsyncClient, corpo: bytes
+) -> None:
+    """RNF-USA-06: caratteri che JSON ammette ma la base dati no danno un rifiuto leggibile."""
+    await registra_utente(client)
+
+    risposta = await client.post(
+        "/api/account/accesso", content=corpo, headers={"content-type": "application/json"}
+    )
+
+    assert risposta.status_code in (401, 422), risposta.text
+    assert risposta.json()["errore"]["messaggio"]

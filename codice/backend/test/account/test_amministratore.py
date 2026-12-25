@@ -118,6 +118,23 @@ async def test_avvio_senza_password_amministratore_fallisce_nominando_la_variabi
     assert "AMMINISTRATORE_EMAIL" not in str(informazioni.value)
 
 
+async def test_con_un_amministratore_esistente_l_avvio_non_richiede_i_valori(
+    app: FastAPI, configurazione: Configurazione, sessione: AsyncSession
+) -> None:
+    """Issue #1: i valori servono solo al primo avvio. Dopo si possono togliere dal file, così la
+    password iniziale non resta scritta in chiaro.
+    """
+    cfg = configurazione.model_copy(
+        update={"amministratore_email": None, "amministratore_password": None}
+    )
+
+    async with app_con_client(cfg) as client:
+        accesso = await accedi(client, EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE)
+        assert accesso.status_code == 200
+
+    assert await numero_amministratori(sessione) == 1
+
+
 async def test_password_amministratore_sotto_12_caratteri_blocca_la_configurazione_o_l_avvio(
     configurazione: Configurazione,
 ) -> None:
