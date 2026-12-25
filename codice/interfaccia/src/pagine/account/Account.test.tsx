@@ -359,8 +359,10 @@ describe("Account (/account)", () => {
     montaApplicazione("/account");
 
     await attendiPagina();
-    const termine = within(pagina()).getByRole("term", { name: /report/i });
-    expect(termine.nextElementSibling?.tagName).toBe("DD");
-    expect(termine.nextElementSibling?.textContent?.trim()).not.toBe("");
+    const termine = within(pagina())
+      .getAllByRole("term")
+      .find((voce) => voce.textContent === "Report");
+    expect(termine?.nextElementSibling?.tagName).toBe("DD");
+    expect((termine?.nextElementSibling?.textContent ?? "").split(/\s+/).length).toBeGreaterThan(5);
   });
 });

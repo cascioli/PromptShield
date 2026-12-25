@@ -134,7 +134,11 @@ describe("Scegli una nuova password (/reimposta-password)", () => {
 
     const stato = await screen.findByRole("status");
     expect(stato).toHaveTextContent(/^Password cambiata\.$/);
-    expect(screen.getByRole("link", { name: "Accedi" })).toHaveAttribute("href", "/accesso");
+    // Anche la testata ha un link "Accedi": qui serve quello della pagina
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Accedi" })).toHaveAttribute(
+      "href",
+      "/accesso",
+    );
     expect(screen.queryByRole("button", { name: "Salva la password" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Nuova password")).not.toBeInTheDocument();
   });
