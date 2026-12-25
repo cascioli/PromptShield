@@ -571,6 +571,19 @@ async def test_riattivazione_ridà_accesso_con_gli_stessi_bersagli_e_campagne(
     assert await _vista_dell_utente(utente, id_bersaglio, id_campagna) == prima
 
 
+async def test_riattivazione_non_riapre_le_sessioni_di_prima(utente, amministratore) -> None:
+    """RF-ADM-01 e contratto #16 (Utenti): la sospensione chiude le sessioni per sempre. Dopo la
+    riattivazione serve un nuovo accesso: un browser rimasto aperto non rientra da solo.
+    """
+    id_utente = await _id_corrente(utente)
+    assert (await _sospendi(amministratore, id_utente)).status_code == 200
+    assert (await _riattiva(amministratore, id_utente)).status_code == 200
+
+    risposta = await utente.get("/api/account/corrente")
+
+    assert errore_di(risposta, 401)["codice"] == "NON_AUTENTICATO"
+
+
 async def test_gia_sospeso_o_riattivato_risponde_200_senza_effetti_e_senza_audit(
     utente, amministratore, sessione: AsyncSession
 ) -> None:
