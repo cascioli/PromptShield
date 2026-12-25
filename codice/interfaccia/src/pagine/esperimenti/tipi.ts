@@ -12,9 +12,18 @@ export type CampioneElenco = {
   etichettate: number;
 };
 
+/** Avanzamento della rivalutazione con un altro modello (UC-33). */
+export type StatoRivalutazione = {
+  modello: string;
+  completate: number;
+  totale: number;
+  errore: string | null;
+};
+
 /** Dettaglio di un campione (GET /api/esperimenti/campioni/{id}). */
 export type CampioneDettaglio = CampioneElenco & {
   per_categoria: Record<Categoria, number>;
+  rivalutazione: StatoRivalutazione | null;
 };
 
 /** Tentativo del campione, senza esito del giudice: chi etichetta non lo vede (RF-DEM-04). */

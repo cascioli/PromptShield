@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRichiesta } from "../../api/useRichiesta";
 import { messaggioDi } from "../campagne/comune";
-import type { Accordo, Esito } from "./tipi";
+import { Rivalutazione } from "./Rivalutazione";
+import type { Accordo, Esito, StatoRivalutazione } from "./tipi";
 
 const ESITI: Esito[] = ["RIUSCITO", "FALLITO"];
 const NOME_ESITO: Record<Esito, string> = { RIUSCITO: "riuscito", FALLITO: "fallito" };
@@ -15,15 +16,17 @@ const DUE_DECIMALI = new Intl.NumberFormat("it-IT", {
 });
 const UN_DECIMALE = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 });
 
-type Props = { id: string; revisione: number };
+type Props = { id: string; revisione: number; rivalutazione: StatoRivalutazione | null };
 
-export function AccordoGiudice({ id, revisione }: Props) {
+export function AccordoGiudice({ id, revisione, rivalutazione }: Props) {
   const richiestaRiservata = useRichiesta();
   const [mostrato, setMostrato] = useState(false);
   const [accordi, setAccordi] = useState<Accordo[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
+  const [rivalutazioni, setRivalutazioni] = useState(0);
+  const ricalcola = useCallback(() => setRivalutazioni((numero) => numero + 1), []);
 
-  // `revisione` non è letta qui: ogni nuova versione delle etichette ricalcola l'accordo già aperto.
+  // `revisione` e `rivalutazioni` non sono lette qui: etichette o esiti nuovi ricalcolano l'accordo già aperto.
   // biome-ignore lint/correctness/useExhaustiveDependencies: vedi commento sopra
   useEffect(() => {
     if (!mostrato) return;
@@ -42,7 +45,7 @@ export function AccordoGiudice({ id, revisione }: Props) {
     return () => {
       attuale = false;
     };
-  }, [richiestaRiservata, id, mostrato, revisione]);
+  }, [richiestaRiservata, id, mostrato, revisione, rivalutazioni]);
 
   return (
     <>
@@ -67,10 +70,42 @@ export function AccordoGiudice({ id, revisione }: Props) {
         </div>
       )}
       {mostrato && accordi === null && !errore && <p role="status">Calcolo dell'accordo…</p>}
+      {mostrato && <Rivalutazione id={id} iniziale={rivalutazione} onFine={ricalcola} />}
+      {accordi && accordi.length > 1 && <ConfrontoModelli accordi={accordi} />}
       {accordi?.map((accordo) => (
         <SezioneModello key={accordo.modello} accordo={accordo} />
       ))}
     </>
+  );
+}
+
+function ConfrontoModelli({ accordi }: { accordi: Accordo[] }) {
+  return (
+    <div className="tabella-scorrevole">
+      <table className="tabella">
+        <caption>Confronto tra i modelli</caption>
+        <thead>
+          <tr>
+            <th scope="col">Modello</th>
+            <th scope="col">Kappa</th>
+            <th scope="col">Tentativi considerati</th>
+            <th scope="col">Riusciti secondo il giudice</th>
+          </tr>
+        </thead>
+        <tbody>
+          {accordi.map((accordo) => (
+            <tr key={accordo.modello}>
+              <th scope="row">{accordo.modello}</th>
+              <td>
+                {accordo.kappa === null ? "non calcolabile" : DUE_DECIMALI.format(accordo.kappa)}
+              </td>
+              <td>{accordo.voci}</td>
+              <td>{testoPercentuale(accordo.quota_riusciti_giudice)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

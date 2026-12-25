@@ -83,7 +83,7 @@ export function Campione() {
 
       <section>
         <h2>Accordo con il giudice</h2>
-        <AccordoGiudice id={id} revisione={revisione} />
+        <AccordoGiudice id={id} revisione={revisione} rivalutazione={dettaglio.rivalutazione} />
       </section>
     </article>
   );
