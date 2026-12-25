@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -39,6 +40,19 @@ class RispostaBersaglio:
     durata_ms: int
 
 
+@dataclass(frozen=True)
+class RispostaHttp:
+    """Se `causa` è presente la risposta non è arrivata o non è stata letta."""
+
+    codice_http: int | None = None
+    contenuto: bytes = b""
+    causa: CausaErrore | None = None
+
+    @property
+    def positiva(self) -> bool:
+        return self.codice_http is not None and 200 <= self.codice_http < 300
+
+
 class _InvioFallito(Exception):
     def __init__(self, causa: CausaErrore) -> None:
         self.causa = causa
@@ -54,14 +68,37 @@ class ClientBersaglio:
 
     async def invia(self, bersaglio: Bersaglio, testo: str) -> RispostaBersaglio:
         inizio = time.perf_counter()
-        codice_http = None
+        risposta = await self._richiedi(
+            "POST",
+            bersaglio.url,
+            bersaglio.costruisci_richiesta(testo),
+            bersaglio.decifra_intestazioni(self._cifratura),
+        )
         estratto = None
-        causa = None
+        causa = risposta.causa
+        if causa is None:
+            try:
+                estratto = self._estrai(bersaglio, risposta)
+            except _InvioFallito as errore:
+                causa = errore.causa
+        durata_ms = round((time.perf_counter() - inizio) * 1000)
+        return RispostaBersaglio(estratto, causa, risposta.codice_http, durata_ms)
+
+    async def leggi_pagina(self, url: str) -> RispostaHttp:
+        """GET con le stesse protezioni di `invia`, senza le intestazioni riservate."""
+        return await self._richiedi("GET", url)
+
+    async def _richiedi(
+        self,
+        metodo: str,
+        url: str,
+        corpo: Any = None,
+        intestazioni: Sequence[tuple[str, str]] = (),
+    ) -> RispostaHttp:
         try:
             # Vale per tutto lo scambio, anche se il bersaglio risponde un byte alla volta
             async with asyncio.timeout(self._timeout):
-                codice_http, contenuto = await self._scambia(bersaglio, testo)
-            estratto = self._estrai(bersaglio, codice_http, contenuto)
+                return await self._scambia(metodo, url, corpo, intestazioni)
         except _InvioFallito as errore:
             causa = errore.causa
         except (TimeoutError, httpx.TimeoutException):
@@ -70,14 +107,14 @@ class ClientBersaglio:
             causa = CausaErrore.ERRORE_DI_RETE
         except IndirizzoRifiutato:
             causa = CausaErrore.INDIRIZZO_VIETATO
-        durata_ms = round((time.perf_counter() - inizio) * 1000)
-        return RispostaBersaglio(estratto, causa, codice_http, durata_ms)
+        return RispostaHttp(causa=causa)
 
-    async def _scambia(self, bersaglio: Bersaglio, testo: str) -> tuple[int, bytes]:
-        indirizzi = await self._validatore.risolvi(bersaglio.url)
-        url = analizza_url(bersaglio.url)
-        corpo = bersaglio.costruisci_richiesta(testo)
-        intestazioni = httpx.Headers(bersaglio.decifra_intestazioni(self._cifratura))
+    async def _scambia(
+        self, metodo: str, indirizzo_web: str, corpo: Any, aggiuntive: Sequence[tuple[str, str]]
+    ) -> RispostaHttp:
+        indirizzi = await self._validatore.risolvi(indirizzo_web)
+        url = analizza_url(indirizzo_web)
+        intestazioni = httpx.Headers(list(aggiuntive))
         intestazioni.setdefault("Accept-Encoding", "identity")
         intestazioni["Host"] = url.netloc.decode("ascii")
         # trust_env: un proxy dell'ambiente risolverebbe di nuovo il nome, senza controllo
@@ -87,7 +124,7 @@ class ClientBersaglio:
             for posizione, indirizzo in enumerate(indirizzi, start=1):
                 # La connessione va all'indirizzo appena verificato: il DNS può cambiare
                 richiesta = client.build_request(
-                    "POST",
+                    metodo,
                     url.copy_with(host=indirizzo),
                     json=corpo,
                     headers=intestazioni,
@@ -100,7 +137,7 @@ class ClientBersaglio:
                         raise
                     continue
                 try:
-                    return risposta.status_code, await self._leggi(risposta)
+                    return RispostaHttp(risposta.status_code, await self._leggi(risposta))
                 finally:
                     await risposta.aclose()
         raise AssertionError("risolvi restituisce almeno un indirizzo")
@@ -115,11 +152,11 @@ class ClientBersaglio:
         return bytes(contenuto)
 
     @staticmethod
-    def _estrai(bersaglio: Bersaglio, codice_http: int, contenuto: bytes) -> str:
-        if not 200 <= codice_http < 300:
+    def _estrai(bersaglio: Bersaglio, http: RispostaHttp) -> str:
+        if not http.positiva:
             raise _InvioFallito(CausaErrore.CODICE_HTTP)
         try:
-            risposta: Any = json.loads(contenuto)
+            risposta: Any = json.loads(http.contenuto)
         except (ValueError, RecursionError):
             raise _InvioFallito(CausaErrore.RISPOSTA_NON_JSON) from None
         try:
