@@ -18,12 +18,18 @@ METODI_HTTP = {"get", "post", "put", "patch", "delete", "head", "options", "trac
 
 
 def _rotte_api(rotte: list[Any], prefisso: str = "") -> Iterator[tuple[str, APIRoute]]:
-    """Rotte effettivamente montate con il percorso completo, anche dentro mount annidati."""
+    """Rotte effettivamente montate con il percorso completo, anche dentro mount annidati.
+
+    FastAPI non copia più le rotte di `include_router`: tiene un nodo con il router originale.
+    """
     for rotta in rotte:
         if isinstance(rotta, APIRoute):
             yield prefisso + rotta.path, rotta
         elif isinstance(rotta, Mount):
             yield from _rotte_api(list(rotta.routes), prefisso + rotta.path)
+        elif hasattr(rotta, "original_router"):
+            interno = prefisso + rotta.include_context.prefix
+            yield from _rotte_api(list(rotta.original_router.routes), interno)
 
 
 def _operazioni_montate(app: FastAPI) -> set[tuple[str, str]]:

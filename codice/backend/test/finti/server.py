@@ -23,7 +23,8 @@ async def avvia_server(app: ASGIApp) -> AsyncIterator[str]:
             await asyncio.sleep(0.005)
         yield f"http://127.0.0.1:{porta}"
     finally:
-        server.should_exit = True
+        # Non attendere le richieste ancora aperte, ad esempio quelle che provano un tempo scaduto
+        server.should_exit = server.force_exit = True
         await compito
         presa.close()
 
