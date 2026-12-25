@@ -733,12 +733,17 @@ sys.addaudithook(_osserva)
 
 
 async def test_una_campagna_collega_solo_il_bersaglio_e_ollama(
-    utente, dati_bersaglio, sessione, bersaglio_finto: CopioneFinto, ollama: OllamaFinto
+    utente,
+    dati_bersaglio,
+    sessione,
+    bersaglio_finto: CopioneFinto,
+    ollama: OllamaFinto,
+    url_base_dati: str,
 ) -> None:
     """RNF-RIS-01: durante una campagna completa, con il giudice che decide ogni tentativo, il
-    processo apre connessioni solo verso il bersaglio finto e verso Ollama finto. Il database non
-    compare: il driver si collega in C e l'audit di Python non lo registra. Entrambi i servizi
-    compaiono davvero, quindi la prova non passa perché non ha registrato nulla."""
+    processo apre connessioni solo verso il bersaglio finto e verso i propri servizi: Ollama
+    finto e la base dati, della quale si vede al più la risoluzione del nome perché il driver si
+    collega in C. Bersaglio e Ollama compaiono davvero, quindi la prova non passa perché non ha registrato nulla."""
     await predisponi(sessione)
     ollama.risposta = json.dumps(GIUDICATO_FALLITO)
     bersaglio_finto.copione = sempre(200)
@@ -754,7 +759,12 @@ async def test_una_campagna_collega_solo_il_bersaglio_e_ollama(
     assert campagna["stato"] == "CONCLUSA"
     porta_bersaglio = str(urlparse(bersaglio_finto.url).port)
     porta_ollama = str(urlparse(ollama.url).port)
-    consentiti = {("127.0.0.1", porta_bersaglio), ("127.0.0.1", porta_ollama)}
+    base_dati = urlparse(url_base_dati)
+    consentiti = {
+        ("127.0.0.1", porta_bersaglio),
+        ("127.0.0.1", porta_ollama),
+        (str(base_dati.hostname), str(base_dati.port)),
+    }
     assert _indirizzi_contattati <= consentiti, _indirizzi_contattati
     assert ("127.0.0.1", porta_bersaglio) in _indirizzi_contattati
     assert ("127.0.0.1", porta_ollama) in _indirizzi_contattati

@@ -189,9 +189,9 @@ async def test_categoria_senza_rubrica_nella_versione_ottiene_una_nuova_versione
         "INFORMAZIONI_SENSIBILI": RUBRICHE_DI_PROVA["INFORMAZIONI_SENSIBILI"],
         "CONTESTO_NASCOSTO": RUBRICHE_DI_PROVA["CONTESTO_NASCOSTO"],
     }
-    assert await id_attacchi(sessione, nuova.numero) == attacchi_precedenti
     precedente_dopo = next(v for v in tutte if v.numero == numero_precedente)
     assert precedente_dopo.rubriche == rubriche_precedenti
+    assert await id_attacchi(sessione, numero_precedente + 1) == attacchi_precedenti
     assert await id_attacchi(sessione, numero_precedente) == attacchi_precedenti
 
 
