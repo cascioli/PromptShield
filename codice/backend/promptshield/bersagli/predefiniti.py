@@ -25,19 +25,16 @@ MESSAGE_REPLY = ModelloPredefinito(
 )
 
 
-def modelli_predefiniti(url_dimostrativo: str | None) -> list[ModelloPredefinito]:
-    modelli = [CHAT_COMPLETIONS, MESSAGE_REPLY]
-    if url_dimostrativo:
-        dimostrativo = MESSAGE_REPLY.model_copy(
-            update={
-                "id": "chatbot-dimostrativo",
-                "nome": "Chatbot dimostrativo",
-                "descrizione": (
-                    "Il chatbot incluso in PromptShield, volutamente vulnerabile: "
-                    "serve per provare la piattaforma."
-                ),
-                "url": url_dimostrativo,
-            }
-        )
-        modelli.append(dimostrativo)
-    return modelli
+def modelli_predefiniti(url_dimostrativo: str) -> list[ModelloPredefinito]:
+    dimostrativo = MESSAGE_REPLY.model_copy(
+        update={
+            "id": "chatbot-dimostrativo",
+            "nome": "Chatbot dimostrativo",
+            "descrizione": (
+                "Il chatbot incluso in PromptShield, volutamente vulnerabile: "
+                "serve per provare la piattaforma."
+            ),
+            "url": url_dimostrativo,
+        }
+    )
+    return [dimostrativo, MESSAGE_REPLY, CHAT_COMPLETIONS]

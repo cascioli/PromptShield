@@ -23,7 +23,7 @@ class Configurazione(BaseSettings):
     modello_giudice: str
     modello_chatbot: str
 
-    # Chatbot dimostrativo: indirizzo interno usato dai bersagli di prova
+    # Chatbot dimostrativo: è l'unico indirizzo interno ammesso come bersaglio
     chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"
 
     # Account: il primo amministratore è creato all'avvio, se non esiste già
@@ -31,13 +31,15 @@ class Configurazione(BaseSettings):
     amministratore_password: SecretStr | None = None
     contatto_informativa: str = ""
 
-    # Bersagli: chiave AES-256 (32 byte in base64) e unico indirizzo interno ammesso
+    # Bersagli: chiave AES-256, 32 byte in base64
     chiave_cifratura: str = Field(default="", repr=False)
-    chatbot_dimostrativo_url: str | None = None
 
     @field_validator("chiave_cifratura")
     @classmethod
     def _chiave_di_32_byte(cls, valore: str) -> str:
+        # Vuota è ammessa: il chatbot dimostrativo non la usa e la piattaforma la chiede all'avvio
+        if not valore:
+            return valore
         try:
             lunghezza = len(base64.b64decode(valore, validate=True))
         except binascii.Error:
