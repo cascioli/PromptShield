@@ -558,6 +558,18 @@ describe("Confronto di due campagne (/campagne/:id/confronto?con=)", () => {
     expect(rete.di(URL_CONFRONTO)).toHaveLength(2);
   });
 
+  it("RNF-USA-02: la tabella per categoria, che su schermi stretti scorre, si raggiunge e si fa scorrere da tastiera", async () => {
+    montaConfronto();
+    const utente = userEvent.setup();
+
+    await attendiPagina();
+    const riquadro = screen.getByRole("region", { name: "Variazione per categoria" });
+    expect(within(riquadro).getByRole("table")).toBe(tabella("Variazione per categoria"));
+    act(() => screen.getByRole("link", { name: /25\/12\/26/ }).focus());
+    await utente.tab();
+    expect(riquadro).toHaveFocus();
+  });
+
   it("RF-REP-09: senza il parametro con non parte nessuna richiesta e un alert chiede di scegliere dallo storico", async () => {
     const rete = simulaReteConAccesso({});
     monta(`/campagne/${ID_RECENTE}/confronto`);
