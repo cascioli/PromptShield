@@ -89,6 +89,10 @@
   font-weight: 600;
 }
 
+.dati-campagna + .azioni {
+  margin-top: 1rem;
+}
+
 .azioni > .avviso {
   flex-basis: 100%;
 }
