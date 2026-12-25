@@ -39,6 +39,8 @@ const TERMINI = [
   /\binterrotta\b/i,
   /\bcookie\b/i,
   /\bhash\b/i,
+  /\besperimento comparativo\b/i,
+  /\bconfigurazion[ei] di difesa\b/i,
   /\bcatalogo\b/i,
 ];
 

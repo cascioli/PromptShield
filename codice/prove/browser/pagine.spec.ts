@@ -7,6 +7,7 @@ import { stati as account } from "./stati/account";
 import { stati as amministrazione } from "./stati/amministrazione";
 import { stati as bersagli } from "./stati/bersagli";
 import { stati as campagne } from "./stati/campagne";
+import { stati as confronti } from "./stati/confronti";
 import { stati as esperimenti } from "./stati/esperimenti";
 import { stati as iniziale } from "./stati/iniziale";
 import { terminiSpiegati } from "./termini";
@@ -17,6 +18,7 @@ const STATI = [
   ...bersagli,
   ...campagne,
   ...esperimenti,
+  ...confronti,
   ...amministrazione,
 ];
 
@@ -64,9 +66,9 @@ test("ogni pagina dell'interfaccia ha almeno uno stato controllato", () => {
     const rotte = readFileSync(join(pagine, cartella, "rotte.tsx"), "utf8");
     return [...rotte.matchAll(/(?:percorso: |riservata\()"([^"]+)"/g)].map(([, p]) => p);
   });
-  // Le 30 pagine presenti quando è stata scritta la prova: se cambia il modo di
+  // Le 32 pagine presenti quando è stata scritta la prova: se cambia il modo di
   // dichiarare le rotte, l'elenco vuoto non deve passare
-  expect(percorsi.length).toBeGreaterThanOrEqual(30);
+  expect(percorsi.length).toBeGreaterThanOrEqual(32);
   const controllati = new Set(STATI.map((stato) => stato.percorso));
   expect(percorsi.filter((percorso) => !controllati.has(percorso ?? ""))).toEqual([]);
 });
