@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${PORTA_HTTPS:-443}:443"
+      - "127.0.0.1:${PORTA_POSTA:-8025}:8025"
     environment:
       NOME_HOST: ${NOME_HOST:-localhost}
     volumes:
@@ -86,16 +87,14 @@ services:
       start_interval: 1s
 
   # Casella di prova: riceve le email di recupero della password e non le inoltra a nessuno.
-  # I messaggi restano in memoria: spariscono dopo un giorno o al riavvio.
+  # I messaggi restano in memoria: spariscono dopo un giorno o al riavvio. Si leggono tramite Caddy.
   posta:
     image: axllent/mailpit:v1.35.1
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${PORTA_POSTA:-8025}:8025"
     environment:
       MP_MAX_AGE: 1d
       # Un sito aperto nel browser non deve poter leggere i link di recupero (DNS rebinding)
-      MP_ALLOWED_HOSTS: localhost,127.0.0.1
+      MP_ALLOWED_HOSTS: ${NOME_HOST:-localhost}
       MP_DISABLE_VERSION_CHECK: "true"
       MP_SMTP_DISABLE_RDNS: "true"
     networks: [esterna]

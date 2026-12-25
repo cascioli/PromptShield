@@ -88,7 +88,7 @@ I file aggiungono soltanto: una voce il cui `id` è già nella piattaforma non v
 
 ## Email di recupero della password
 
-Le email di recupero non escono dal computer: arrivano a una casella di prova inclusa nell'installazione, che si apre su <http://localhost:8025> (la porta è `PORTA_POSTA` in `.env`). I messaggi sono conservati al massimo un giorno e spariscono se il container `posta` si riavvia.
+Le email di recupero non escono dal computer: arrivano a una casella di prova inclusa nell'installazione, che si apre su <https://localhost:8025> (la porta è `PORTA_POSTA` in `.env`). I messaggi sono conservati al massimo un giorno e spariscono se il container `posta` si riavvia.
 
 ## Cancellazione dei dati e backup
 
