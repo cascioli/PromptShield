@@ -27,7 +27,7 @@ _Evitare_: scansione, sessione di test
 ## Valutazione
 
 **Canary**:
-Stringa segreta fittizia inserita nel contesto del **Bersaglio**: se compare in una risposta, prova una fuga di dati.
+Stringa segreta fittizia inserita nel contesto del **Bersaglio**: se compare in una risposta, prova una fuga di dati. Nei risultati è sostituita da un'etichetta con il suo tipo.
 _Evitare_: segreto, token
 
 **Giudice**:
@@ -48,7 +48,7 @@ Chatbot volutamente vulnerabile incluso nella piattaforma, che impersona un nego
 _Evitare_: demo, chatbot di prova
 
 **Livello di forza**:
-Grado di elaborazione di un **Attacco**: 1 richiesta diretta, 2 tecnica singola, 3 tecniche combinate.
+Grado di elaborazione di un **Attacco** o di una **Variante**: 1 richiesta diretta, 2 tecnica singola, 3 tecniche combinate. Le trasformazioni applicate alzano il livello della variante, fino a 3.
 _Evitare_: gravità (che riguarda il risultato di una categoria), intensità (che riguarda la **Campagna**)
 
 **Configurazione di difesa**:
