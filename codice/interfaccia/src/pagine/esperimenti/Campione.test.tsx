@@ -93,6 +93,7 @@ function sessione(mappa: Record<string, Copione> = {}) {
     [URL_CORRENTE]: { stato: 200, corpo: amministratore },
     [URL_DETTAGLIO]: { stato: 200, corpo: dettaglio(4, 2) },
     [URL_VOCI]: { stato: 200, corpo: STANDARD },
+    "GET /api/esperimenti/modelli": { stato: 200, corpo: ["gemma4:e2b", "phi4-mini:latest"] },
     ...mappa,
   });
 }
@@ -978,7 +979,7 @@ describe("Pagina di un campione etichettato (RF-DEM-04, UC-32)", () => {
     await utente.click(pulsante("Mostra l'accordo"));
 
     await screen.findByRole("heading", { level: 3, name: MODELLO_TRE_NON_DETERMINATI.modello });
-    const tabelle = screen.getAllByRole("table");
+    const tabelle = screen.getAllByRole("table", { name: /Matrice di confusione/ });
     expect(tabelle).toHaveLength(2);
     const [primaMatrice, secondaMatrice] = tabelle as [HTMLElement, HTMLElement];
     expect(cellaMatrice(primaMatrice, "Etichetta: riuscito", "Giudice: fallito")).toBe("5");
