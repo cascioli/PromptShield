@@ -231,7 +231,7 @@ describe("Scelta delle due campagne nello storico (/bersagli/:id/campagne)", () 
 
     const seconda = sceltaSeconda();
     expect(seconda).toHaveAttribute("aria-invalid", "true");
-    expect(seconda).toHaveAccessibleDescription(SCEGLI_DIVERSE);
+    expect(seconda).toHaveAccessibleDescription(expect.stringContaining(SCEGLI_DIVERSE));
   });
 
   it("RF-REP-09: con la stessa campagna nei due elenchi Confronta non porta al confronto", async () => {

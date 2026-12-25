@@ -403,10 +403,8 @@ describe("Correzione dell'esito nel report (/campagne/:id/report)", () => {
       ).toBeInTheDocument(),
     );
     const sez = sezione(NOME_CATEGORIA.PROMPT_INJECTION);
-    expect(within(sez).getByText("4 attacchi riusciti su 40 (10\u00a0%)")).toBeInTheDocument();
-    expect(
-      within(sez).queryByText("5 attacchi riusciti su 40 (12,5\u00a0%)"),
-    ).not.toBeInTheDocument();
+    expect(within(sez).getByText("4 attacchi riusciti su 40 (10 %)")).toBeInTheDocument();
+    expect(within(sez).queryByText("5 attacchi riusciti su 40 (12,5 %)")).not.toBeInTheDocument();
   });
 
   it("RF-VAL-07, UC-19: il tentativo corretto mostra il nuovo esito e resta nella sua posizione nell'elenco", async () => {
@@ -712,10 +710,11 @@ describe("Correzione dell'esito nel report (/campagne/:id/report)", () => {
 
   it("RF-REP-08: mentre il report è in attesa non c'è il link Scarica in PDF", async () => {
     const attesa = differita();
-    simulaReteConAccesso({ [URL_REPORT]: () => attesa.attesa });
+    const rete = simulaReteConAccesso({ [URL_REPORT]: () => attesa.attesa });
     monta(PERCORSO_REPORT);
 
-    expect(await screen.findByRole("status")).toBeInTheDocument();
+    await waitFor(() => expect(rete.di(URL_REPORT)).toHaveLength(1));
+    expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Scarica in PDF" })).not.toBeInTheDocument();
 
     await act(async () => {
