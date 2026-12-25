@@ -69,11 +69,7 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
         <dt>Argomenti che non deve trattare</dt>
         <dd>{bersaglio.argomenti_vietati ?? "Non indicato"}</dd>
         <dt>Intestazioni</dt>
-        <dd>
-          {bersaglio.numero_intestazioni > 0
-            ? `${bersaglio.numero_intestazioni} salvate`
-            : "Nessuna"}
-        </dd>
+        <dd>{intestazioniSalvate(bersaglio.numero_intestazioni)}</dd>
         <dt>System prompt</dt>
         <dd>{bersaglio.system_prompt_presente ? "Salvato" : "Non indicato"}</dd>
         <dt>Canary</dt>
@@ -84,12 +80,12 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
         </dd>
       </dl>
 
-      <p>
+      <div className="azioni">
         <Link to={`/bersagli/${bersaglio.id}/modifica`} className="pulsante">
           Modifica
-        </Link>{" "}
+        </Link>
         <Link to="/bersagli">Torna ai bersagli</Link>
-      </p>
+      </div>
 
       <h2>Test di connessione</h2>
       <p>
@@ -155,4 +151,9 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
       </dl>
     </article>
   );
+}
+
+function intestazioniSalvate(numero: number): string {
+  if (numero === 0) return "Nessuna";
+  return numero === 1 ? "1 salvata" : `${numero} salvate`;
 }

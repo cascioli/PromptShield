@@ -45,7 +45,7 @@ const AIUTO_URL =
 const AIUTO_CORPO =
   "Il testo in formato JSON che PromptShield invia al chatbot. JSON è un formato di testo con " +
   'nomi tra virgolette, per esempio {"message": "{{prompt}}"}. Il {{prompt}} è il segnaposto: ' +
-  "al suo posto va la domanda di prova. Scrivilo una sola volta, tra virgolette.";
+  "al suo posto va il messaggio di prova. Scrivilo una sola volta, tra virgolette.";
 const AIUTO_PERCORSO =
   "Il punto della risposta del chatbot in cui si trova il testo da leggere. Se il chatbot " +
   'risponde {"reply": "ciao"} scrivi reply. Se la risposta è più complessa, separa i nomi ' +
