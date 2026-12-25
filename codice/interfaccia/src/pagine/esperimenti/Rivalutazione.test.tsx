@@ -371,6 +371,7 @@ describe("Rivalutazione del campione con un altro modello (RF-DEM-04, UC-33)", (
     await attendiPagina();
     await mostraAccordo(utente);
     await rivaluta(utente, PHI);
+    await avanza(2000);
 
     await waitFor(() => expect(messaggioStato(RIVALUTAZIONE_COMPLETATA)).toBeInTheDocument());
     expect(rete.di(URL_ACCORDO)).toHaveLength(2);
