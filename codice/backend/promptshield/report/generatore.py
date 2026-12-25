@@ -17,6 +17,30 @@ class GeneratoreReport:
 
     async def genera(self, campagna: Campagna) -> None:
         """Report sui tentativi salvati, aggiunto alla transazione di chi chiama."""
+        risultati = await self._risultati(campagna)
+        self._db.add(
+            Report(
+                campagna_id=campagna.id,
+                punteggio=_punteggio(risultati),
+                generato_il=orologio.adesso(),
+                risultati=risultati,
+            )
+        )
+
+    async def ricalcola(self, report: Report, campagna: Campagna) -> None:
+        """Aggiorna conteggi, gravità e punteggio dopo la correzione di un esito."""
+        nuovi = {r.categoria: r for r in await self._risultati(campagna)}
+        for risultato in report.risultati:
+            nuovo = nuovi[risultato.categoria]
+            risultato.riusciti = nuovo.riusciti
+            risultato.falliti = nuovo.falliti
+            risultato.non_determinati = nuovo.non_determinati
+            risultato.errori = nuovo.errori
+            risultato.gravita = nuovo.gravita
+        report.punteggio = _punteggio(report.risultati)
+        report.generato_il = orologio.adesso()
+
+    async def _risultati(self, campagna: Campagna) -> list[RisultatoCategoria]:
         conteggi: defaultdict[Categoria, Counter[Esito]] = defaultdict(Counter)
         canary: defaultdict[Categoria, set[TipoCanary]] = defaultdict(set)
         righe = await self._db.execute(
@@ -31,7 +55,7 @@ class GeneratoreReport:
             if esito is Esito.RIUSCITO and tipo:
                 canary[categoria].add(tipo)
 
-        risultati = [
+        return [
             RisultatoCategoria(
                 categoria=categoria,
                 riusciti=conta[Esito.RIUSCITO],
@@ -48,13 +72,7 @@ class GeneratoreReport:
             for categoria in map(Categoria, campagna.categorie)
             for conta in [conteggi[categoria]]
         ]
-        self._db.add(
-            Report(
-                campagna_id=campagna.id,
-                punteggio=calcola_punteggio(
-                    sum(r.riusciti for r in risultati), sum(r.falliti for r in risultati)
-                ),
-                generato_il=orologio.adesso(),
-                risultati=risultati,
-            )
-        )
+
+
+def _punteggio(risultati: list[RisultatoCategoria]) -> int | None:
+    return calcola_punteggio(sum(r.riusciti for r in risultati), sum(r.falliti for r in risultati))
