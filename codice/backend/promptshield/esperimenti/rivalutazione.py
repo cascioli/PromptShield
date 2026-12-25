@@ -17,7 +17,10 @@ from promptshield.valutazione.giudice import NON_RAGGIUNGIBILE, GiudiceLLM
 
 registro = logging.getLogger(__name__)
 
-OLLAMA_FERMO = "Ollama non risponde, quindi la rivalutazione si è fermata. Controlla che sia avviato e riprova."
+OLLAMA_FERMO = (
+    "Ollama non risponde, quindi la rivalutazione si è fermata. "
+    "Controlla che sia avviato e riprova."
+)
 GUASTO = (
     "La piattaforma ha avuto un problema e ha fermato la rivalutazione. "
     "Gli esiti già ottenuti sono salvati: riprova."
