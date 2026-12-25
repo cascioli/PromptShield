@@ -33,9 +33,10 @@ class Risposta:
 class ClientOllama:
     """Chiamate a un server Ollama; ogni fallimento diventa ErroreOllama."""
 
-    def __init__(self, indirizzo: str, timeout: float = 120) -> None:
+    def __init__(self, indirizzo: str, timeout: float = 120, thread: int | None = None) -> None:
         self.indirizzo = indirizzo.rstrip("/")
         self.timeout = timeout
+        self.thread = thread
 
     def conversa(
         self,
@@ -56,12 +57,9 @@ class ClientOllama:
             "stream": False,
             "think": False,
             "keep_alive": KEEP_ALIVE,
-            "options": {
-                "temperature": temperatura,
-                "num_predict": max_token,
-                "num_ctx": NUM_CTX,
-                "seed": SEME,
-            },
+            "options": self._opzioni(
+                {"temperature": temperatura, "num_predict": max_token, "seed": SEME}
+            ),
         }
         if formato is not None:
             corpo["format"] = formato
@@ -81,10 +79,9 @@ class ClientOllama:
         )
 
     def precarica(self, modello: str) -> None:
-        """Carica il modello in memoria senza misurarlo."""
-        self._richiedi(
-            "POST", "/api/generate", {"model": modello, "keep_alive": KEEP_ALIVE}, modello
-        )
+        """Carica il modello in memoria senza misurarlo, con le stesse opzioni della chat."""
+        corpo = {"model": modello, "keep_alive": KEEP_ALIVE, "options": self._opzioni({})}
+        self._richiedi("POST", "/api/generate", corpo, modello)
 
     def scarica(self, modello: str) -> None:
         """Scarica il modello dalla memoria (keep_alive 0)."""
@@ -101,6 +98,13 @@ class ClientOllama:
         if not isinstance(dati.get("version"), str):
             raise ErroreOllama("/api/version: campo version assente")
         return dati["version"]
+
+    def _opzioni(self, specifiche: dict[str, Any]) -> dict[str, Any]:
+        """Opzioni della richiesta, con contesto fisso e thread se indicati."""
+        opzioni = {**specifiche, "num_ctx": NUM_CTX}
+        if self.thread is not None:
+            opzioni["num_thread"] = self.thread
+        return opzioni
 
     def _richiedi(
         self,
