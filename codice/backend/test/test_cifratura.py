@@ -16,8 +16,9 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pydantic import ValidationError
 
+from promptshield.app import crea_app
 from promptshield.cifratura import ServizioCifratura
-from promptshield.configurazione import Configurazione
+from promptshield.configurazione import Configurazione, ErroreConfigurazione
 
 CHIAVE = b"0123456789abcdef0123456789abcdef"
 ALTRA_CHIAVE = b"fedcba9876543210fedcba9876543210"
@@ -166,3 +167,14 @@ async def test_chiave_non_valida_nella_configurazione_fallisce_senza_mostrare_il
 
     assert any(dettaglio["loc"] == ("chiave_cifratura",) for dettaglio in errore.value.errors())
     assert chiave not in str(errore.value)
+
+
+async def test_senza_chiave_la_piattaforma_non_parte(configurazione: Configurazione) -> None:
+    """RNF-SIC-05: senza chiave i dati riservati non si possono cifrare: l'avvio fallisce e il
+    messaggio nomina la variabile da compilare."""
+    senza_chiave = configurazione.model_copy(update={"chiave_cifratura": ""})
+    applicazione = crea_app(senza_chiave)
+
+    with pytest.raises(ErroreConfigurazione, match="CHIAVE_CIFRATURA"):
+        async with applicazione.router.lifespan_context(applicazione):
+            pass

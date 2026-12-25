@@ -27,7 +27,7 @@ class Configurazione(BaseSettings):
     # Catalogo degli attacchi
     cartella_catalogo: Path = Path("catalogo")
 
-    # Chatbot dimostrativo: indirizzo interno usato dai bersagli di prova
+    # Chatbot dimostrativo: è l'unico indirizzo interno ammesso come bersaglio
     chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"
 
     # Account: il primo amministratore è creato all'avvio, se non esiste già
@@ -41,6 +41,9 @@ class Configurazione(BaseSettings):
     @field_validator("chiave_cifratura")
     @classmethod
     def _chiave_di_32_byte(cls, valore: str) -> str:
+        # Vuota è ammessa: il chatbot dimostrativo non la usa e la piattaforma la chiede all'avvio
+        if not valore:
+            return valore
         try:
             lunghezza = len(base64.b64decode(valore, validate=True))
         except binascii.Error:
