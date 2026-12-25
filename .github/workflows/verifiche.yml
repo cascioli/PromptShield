@@ -131,3 +131,49 @@ jobs:
       - run: prove/avvio.sh --ollama no
       - if: failure()
         run: docker compose ps && docker compose logs
+
+  # Lo stack è quello vero; solo Ollama è finto, per non scaricare i modelli
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: codice/prove/browser
+    env:
+      COMPOSE_FILE: compose.yaml:prove/browser/compose.yaml
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: codice/prove/browser/package-lock.json
+      - run: npm ci
+      - run: npm run stile && npm run tipi
+      - name: Configurazione
+        working-directory: codice
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+              -e "s|^CHIAVE_CIFRATURA=.*|CHIAVE_CIFRATURA=$(openssl rand -base64 32)|" \
+              -e "s/^AMMINISTRATORE_EMAIL=.*/AMMINISTRATORE_EMAIL=admin@example.org/" \
+              -e "s/^AMMINISTRATORE_PASSWORD=.*/AMMINISTRATORE_PASSWORD=$(openssl rand -hex 12)/" \
+              -e "s/^CONTATTO_INFORMATIVA=.*/CONTATTO_INFORMATIVA=contatto@example.org/" \
+              -e "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=/" .env.example > .env
+      - name: Stack e browser
+        run: |
+          npx playwright install --with-deps chromium firefox webkit > installazione.log 2>&1 &
+          (cd ../.. && docker compose up -d --build --wait)
+          wait $! || { cat installazione.log; exit 1; }
+      # Chrome ed Edge sono quelli già installati sulla macchina della pipeline
+      - run: npm run prova
+      - name: Versioni dei browser provati
+        if: ${{ !cancelled() }}
+        run: jq -r '.. | .annotations? // empty | .[] | select(.type == "browser") | .description' test-results/esito.json | sort -u
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: prove-browser
+          path: codice/prove/browser/test-results
+      - if: failure()
+        working-directory: codice
+        run: docker compose ps && docker compose logs
