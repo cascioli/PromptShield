@@ -1,6 +1,8 @@
+import base64
+import binascii
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,7 +13,7 @@ class ErroreConfigurazione(Exception):
 class Configurazione(BaseSettings):
     """Valori letti dalle variabili d'ambiente, che Compose prende dal file `.env`."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     # Base dati
     database_url: str
@@ -25,6 +27,21 @@ class Configurazione(BaseSettings):
     amministratore_email: str | None = None
     amministratore_password: SecretStr | None = None
     contatto_informativa: str = ""
+
+    # Bersagli: chiave AES-256 (32 byte in base64) e unico indirizzo interno ammesso
+    chiave_cifratura: str = Field(default="", repr=False)
+    chatbot_dimostrativo_url: str | None = None
+
+    @field_validator("chiave_cifratura")
+    @classmethod
+    def _chiave_di_32_byte(cls, valore: str) -> str:
+        try:
+            lunghezza = len(base64.b64decode(valore, validate=True))
+        except binascii.Error:
+            lunghezza = None
+        if lunghezza != 32:
+            raise ValueError("deve essere di 32 byte in base64: openssl rand -base64 32")
+        return valore
 
 
 @lru_cache

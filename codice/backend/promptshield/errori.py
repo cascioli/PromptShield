@@ -56,6 +56,10 @@ VIOLAZIONI = {
     "float_parsing": "Il valore deve essere un numero.",
     "bool_type": "Il valore deve essere vero o falso.",
     "email": "L'indirizzo email non è valido. Scrivilo nella forma nome@dominio.it.",
+    "caratteri_non_ammessi": "Il testo contiene caratteri non ammessi. Riscrivilo e riprova.",
+    "intestazioni": "Ogni intestazione deve avere un nome e un valore. Puoi indicarne fino a 50.",
+    "canary": "Ogni canary deve avere un testo e un tipo tra quelli previsti. "
+    "Puoi indicarne fino a 50.",
     "enum": "Il valore non è tra quelli ammessi.",
 }
 
