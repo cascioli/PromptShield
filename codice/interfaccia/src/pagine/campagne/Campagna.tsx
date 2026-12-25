@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { ErroreApi } from "../../api/richiesta";
+import { useAggiornamento } from "../../api/useAggiornamento";
 import { useRichiesta } from "../../api/useRichiesta";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
@@ -13,54 +13,22 @@ import {
   messaggioDi,
 } from "./comune";
 
-/** Intervallo tra la risposta di un aggiornamento e la richiesta successiva: sempre una alla volta. */
-const INTERVALLO_AGGIORNAMENTO_MS = 3000;
+function inCorso(campagna: CampagnaDettaglio): boolean {
+  return inLavorazione(campagna.stato);
+}
 
 export function Campagna() {
   const { id = "" } = useParams();
   const richiestaRiservata = useRichiesta();
-  const [campagna, setCampagna] = useState<CampagnaDettaglio | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const { dati: campagna, avviso } = useAggiornamento<CampagnaDettaglio>(
+    `/campagne/${id}`,
+    inCorso,
+  );
   const [inviandoInterruzione, setInviandoInterruzione] = useState(false);
   const [interruzioneRichiesta, setInterruzioneRichiesta] = useState(false);
   const [avvisoInterruzione, setAvvisoInterruzione] = useState<string | null>(null);
 
   useTitolo(campagna ? `Campagna su ${campagna.bersaglio.nome}` : "Campagna");
-
-  // Una richiesta alla volta: la successiva parte solo dopo la risposta. Lasciando la pagina
-  // (o cambiando id) il ciclo si ferma e l'eventuale richiesta in attesa viene ignorata.
-  useEffect(() => {
-    let annullata = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    async function aggiorna() {
-      try {
-        const dettaglio = await richiestaRiservata<CampagnaDettaglio>(`/campagne/${id}`);
-        if (annullata) return;
-        setCampagna(dettaglio);
-        setAvviso(null);
-        if (inLavorazione(dettaglio.stato)) {
-          timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
-        }
-      } catch (errore) {
-        if (annullata) return;
-        const messaggio = messaggioDi(errore);
-        // Errori 4xx (per esempio 404) non si risolvono aspettando: il ciclo si ferma.
-        if (errore instanceof ErroreApi && errore.statoHttp !== null && errore.statoHttp < 500) {
-          setAvviso(messaggio);
-          return;
-        }
-        setAvviso(`${messaggio} L'aggiornamento riprende da solo.`);
-        timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
-      }
-    }
-
-    aggiorna();
-    return () => {
-      annullata = true;
-      clearTimeout(timer);
-    };
-  }, [richiestaRiservata, id]);
 
   async function interrompi() {
     setInviandoInterruzione(true);

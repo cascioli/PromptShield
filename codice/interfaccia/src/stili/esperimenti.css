@@ -65,3 +65,22 @@
     0 0 0 2px var(--carta),
     0 0 0 4px var(--accento-forte);
 }
+
+.tabella-asr td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Le colonne di una categoria restano insieme anche quando la tabella scorre. */
+.tabella-asr .inizio-categoria {
+  border-left: 1px solid var(--linea);
+}
+
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

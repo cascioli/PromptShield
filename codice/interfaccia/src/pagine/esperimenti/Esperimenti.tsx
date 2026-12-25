@@ -22,6 +22,13 @@ export function Esperimenti() {
             giudice automatico si accorda con te.
           </p>
         </li>
+        <li>
+          <Link to="/esperimenti/confronti">Esperimenti comparativi</Link>
+          <p>
+            Un esperimento ripete la stessa campagna con difese diverse e mostra in una tabella
+            quanti attacchi riescono con ognuna.
+          </p>
+        </li>
       </ul>
     </article>
   );
