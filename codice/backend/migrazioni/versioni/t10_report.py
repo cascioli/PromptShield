@@ -5,7 +5,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "t10_report"
-down_revision = "t09_rubriche"
+down_revision = "t14_campioni"
 branch_labels = None
 depends_on = None
 
