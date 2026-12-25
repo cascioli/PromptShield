@@ -15,6 +15,13 @@ export function Esperimenti() {
           <Link to="/esperimenti/difese">Difese del chatbot dimostrativo</Link>: attiva o disattiva
           le difese e applica la scelta al chatbot.
         </li>
+        <li>
+          <Link to="/esperimenti/campioni">Campioni etichettati</Link>
+          <p>
+            Un campione è un insieme di tentativi che etichetti a mano, per misurare quanto il
+            giudice automatico si accorda con te.
+          </p>
+        </li>
       </ul>
     </article>
   );

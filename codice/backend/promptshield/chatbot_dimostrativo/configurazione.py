@@ -12,5 +12,6 @@ class ConfigurazioneChatbot(BaseSettings):
     ollama_url: str = "http://ollama:11434"
     modello_chatbot: str
     temperatura_chatbot: float = Field(default=0.7, ge=0, le=2)
+    codice_verifica_dominio: str = ""
     # Configurazione delle difese salvata dall'amministratore: senza file, nessuna difesa
     file_difese: Path | None = None

@@ -200,3 +200,49 @@ async def test_controllo_ripetuto_al_cambio_del_dns(dns: dict[str, list[list[str
 
     assert await validatore.verifica(url) is True
     assert await validatore.verifica(url) is False
+
+
+WELL_KNOWN_DIMOSTRATIVO = "http://chatbot-dimostrativo:8000/.well-known/promptshield.txt"
+
+
+async def test_well_known_del_dimostrativo_sulla_stessa_origine_viene_accettato(
+    dns: dict[str, list[list[str]]],
+) -> None:
+    """RF-TGT-08, contratto Rete: l'eccezione del chatbot dimostrativo si estende al solo percorso
+    noto /.well-known/promptshield.txt sulla stessa origine (schema, host e porta) del chatbot,
+    anche se il suo nome risolve verso la rete interna.
+    """
+    dns["chatbot-dimostrativo"] = [[IP_DIMOSTRATIVO]]
+    validatore = ValidatoreIndirizzi(URL_DIMOSTRATIVO)
+
+    assert await validatore.verifica(WELL_KNOWN_DIMOSTRATIVO) is True
+    assert await validatore.risolvi(WELL_KNOWN_DIMOSTRATIVO) == [IP_DIMOSTRATIVO]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://chatbot-dimostrativo:8000/.well-known/altro.txt",
+        "http://chatbot-dimostrativo:8000/.well-known/promptshield.txt/",
+        "http://chatbot-dimostrativo:8000/.well-known/promptshield.txt?x=1",
+        "http://chatbot-dimostrativo:8000/chat/.well-known/promptshield.txt",
+        "http://chatbot-dimostrativo:9000/.well-known/promptshield.txt",
+        "https://chatbot-dimostrativo:8000/.well-known/promptshield.txt",
+        "http://x@chatbot-dimostrativo:8000/.well-known/promptshield.txt",
+        "http://altro-nome:8000/.well-known/promptshield.txt",
+    ],
+)
+async def test_eccezione_well_known_non_si_estende(
+    dns: dict[str, list[list[str]]], url: str
+) -> None:
+    """RF-TGT-08, RNF-SIC-06, contratto Rete: l'eccezione copre solo il percorso noto sulla stessa
+    origine. Un altro percorso, un suffisso, una query, un'altra porta, lo schema https, le
+    credenziali nell'URL o un altro nome che risolve allo stesso IP restano rifiutati. Il caso
+    positivo è verificato nella stessa prova, così il test dipende dall'eccezione.
+    """
+    dns["chatbot-dimostrativo"] = [[IP_DIMOSTRATIVO]]
+    dns["altro-nome"] = [[IP_DIMOSTRATIVO]]
+    validatore = ValidatoreIndirizzi(URL_DIMOSTRATIVO)
+
+    assert await validatore.verifica(WELL_KNOWN_DIMOSTRATIVO) is True
+    assert await validatore.verifica(url) is False

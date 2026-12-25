@@ -66,6 +66,7 @@ VIOLAZIONI = {
     "Puoi indicarne fino a 50.",
     "categorie": "Scegli almeno una categoria tra quelle previste.",
     "enum": "Il valore non è tra quelli ammessi.",
+    "literal_error": "Il valore non è tra quelli ammessi.",
 }
 
 

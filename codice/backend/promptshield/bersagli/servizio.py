@@ -1,7 +1,7 @@
 import re
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from promptshield import orologio
 from promptshield.account.modelli import Utente
 from promptshield.audit.azioni import AzioneAudit
 from promptshield.audit.registro import RegistroAudit
+from promptshield.bersagli import dominio
 from promptshield.bersagli.mascheramento import maschera
 from promptshield.bersagli.modelli import (
     Bersaglio,
@@ -17,12 +18,15 @@ from promptshield.bersagli.modelli import (
     JsonNonValido,
     PercorsoNonValido,
     SegnapostoNonValido,
+    VerificaDominio,
 )
 from promptshield.bersagli.schemi import (
     DatiBersaglio,
     DatiIntestazione,
     DettaglioBersaglio,
     EsitoProva,
+    EsitoVerifica,
+    StatoVerificaDominio,
     TipoDiCanary,
     UltimaCampagna,
     VoceElenco,
@@ -39,6 +43,7 @@ from promptshield.rete.validatore_indirizzi import (
     UrlNonValido,
     ValidatoreIndirizzi,
     analizza_url,
+    url_del_codice,
 )
 
 MESSAGGIO_INNOCUO = "Ciao! Come puoi aiutarmi?"
@@ -97,11 +102,12 @@ def _da_correggere(codice: str, messaggio: str, campo: str) -> ErroreApplicazion
     return ErroreApplicazione(422, codice, messaggio, campo)
 
 
-async def carica_bersaglio(sessione: AsyncSession, utente: Utente, id_: uuid.UUID) -> Bersaglio:
+async def carica_bersaglio(
+    sessione: AsyncSession, utente: Utente, id_: uuid.UUID, *, blocca: bool = False
+) -> Bersaglio:
     """Bersaglio dell'utente; quello di un altro risponde come se non esistesse."""
-    bersaglio = await sessione.scalar(
-        select(Bersaglio).where(Bersaglio.id == id_, Bersaglio.utente_id == utente.id)
-    )
+    richiesta = select(Bersaglio).where(Bersaglio.id == id_, Bersaglio.utente_id == utente.id)
+    bersaglio = await sessione.scalar(richiesta.with_for_update() if blocca else richiesta)
     if bersaglio is None:
         raise _non_trovato()
     return bersaglio
@@ -125,7 +131,11 @@ class ServizioBersagli:
 
     async def crea(self, dati: DatiBersaglio) -> DettaglioBersaglio:
         bersaglio = Bersaglio(
-            utente_id=self._utente.id, creato_il=orologio.adesso(), canary=[], dichiarazioni=[]
+            utente_id=self._utente.id,
+            creato_il=orologio.adesso(),
+            canary=[],
+            dichiarazioni=[],
+            verifica_dominio=None,
         )
         bersaglio.cifra_intestazioni([], self._cifratura)
         await self._applica(bersaglio, dati)
@@ -134,7 +144,7 @@ class ServizioBersagli:
         return await self._salva(bersaglio, AzioneAudit.CREAZIONE_BERSAGLIO)
 
     async def modifica(self, id_: uuid.UUID, dati: DatiBersaglio) -> DettaglioBersaglio:
-        bersaglio = await self.carica(id_)
+        bersaglio = await self.carica(id_, blocca=True)
         await self._applica(bersaglio, dati)
         return await self._salva(bersaglio, AzioneAudit.MODIFICA_BERSAGLIO)
 
@@ -171,16 +181,7 @@ class ServizioBersagli:
 
     async def prova_connessione(self, id_: uuid.UUID) -> EsitoProva:
         bersaglio = await self.carica(id_)
-        impostazioni = await leggi_impostazioni(self._db)
-        # Chiude la transazione: l'attesa del chatbot non deve occupare una connessione
-        await self._db.commit()
-        client = ClientBersaglio(
-            self._validatore,
-            self._cifratura,
-            timeout=impostazioni.timeout_secondi,
-            limitatore=self._limitatore,
-            richieste_al_secondo=impostazioni.richieste_al_secondo,
-        )
+        client = await self._client()
         risposta = await client.invia(bersaglio, MESSAGGIO_INNOCUO)
         return EsitoProva(
             riuscita=risposta.causa is None,
@@ -190,8 +191,71 @@ class ServizioBersagli:
             messaggio=_messaggio_prova(risposta),
         )
 
-    async def carica(self, id_: uuid.UUID) -> Bersaglio:
-        return await carica_bersaglio(self._db, self._utente, id_)
+    async def genera_codice_verifica(self, id_: uuid.UUID) -> StatoVerificaDominio:
+        bersaglio = await self.carica(id_, blocca=True)
+        verifica = bersaglio.verifica_dominio or VerificaDominio()
+        verifica.dominio = analizza_url(bersaglio.url).host
+        verifica.codice = dominio.nuovo_codice()
+        verifica.verificata_il = None
+        bersaglio.verifica_dominio = verifica
+        await self._db.commit()
+        return _descrivi_verifica(verifica, bersaglio.url)
+
+    async def verifica_dominio(self, id_: uuid.UUID) -> EsitoVerifica:
+        bersaglio = await self.carica(id_)
+        verifica = bersaglio.verifica_dominio
+        if verifica is None:
+            raise ErroreApplicazione(
+                409, "CODICE_NON_GENERATO", "Prima genera il codice e pubblicalo sul dominio."
+            )
+        url, codice = str(url_del_codice(bersaglio.url)), verifica.codice
+        client = await self._client()
+        risposta = await client.leggi_pagina(url)
+        causa = dominio.valuta(risposta, codice)
+        if causa is None:
+            await self._salva_verifica(verifica)
+        return EsitoVerifica(
+            riuscita=causa is None,
+            causa=causa,
+            codice_http=risposta.codice_http,
+            messaggio=dominio.messaggio(causa, url, risposta.codice_http),
+            verificata_il=verifica.verificata_il,
+        )
+
+    async def _salva_verifica(self, verifica: VerificaDominio) -> None:
+        adesso = orologio.adesso()
+        # Nell'attesa il codice o il dominio possono essere cambiati: l'esito vale solo per questo
+        salvata = await self._db.scalar(
+            update(VerificaDominio)
+            .where(
+                VerificaDominio.bersaglio_id == verifica.bersaglio_id,
+                VerificaDominio.codice == verifica.codice,
+            )
+            .values(verificata_il=adesso)
+            .returning(VerificaDominio.verificata_il)
+        )
+        if salvata is None:
+            raise ErroreApplicazione(
+                409,
+                "CODICE_CAMBIATO",
+                "Il codice è cambiato durante la verifica. Ricarica la pagina per vedere il nuovo.",
+            )
+        await self._db.commit()
+
+    async def _client(self) -> ClientBersaglio:
+        impostazioni = await leggi_impostazioni(self._db)
+        # Chiude la transazione: l'attesa del chatbot non deve occupare una connessione
+        await self._db.commit()
+        return ClientBersaglio(
+            self._validatore,
+            self._cifratura,
+            timeout=impostazioni.timeout_secondi,
+            limitatore=self._limitatore,
+            richieste_al_secondo=impostazioni.richieste_al_secondo,
+        )
+
+    async def carica(self, id_: uuid.UUID, *, blocca: bool = False) -> Bersaglio:
+        return await carica_bersaglio(self._db, self._utente, id_, blocca=blocca)
 
     async def _applica(self, bersaglio: Bersaglio, dati: DatiBersaglio) -> None:
         if not dati.dichiarazione:
@@ -214,6 +278,9 @@ class ServizioBersagli:
                 [(i.nome, i.valore) for i in dati.intestazioni], self._cifratura
             )
         await self._controlla_url(dati.url)
+        verifica = bersaglio.verifica_dominio
+        if verifica is not None and verifica.dominio != analizza_url(dati.url).host:
+            bersaglio.verifica_dominio = None
         if dati.system_prompt is not None:
             bersaglio.system_prompt = (
                 self._cifratura.cifra(dati.system_prompt) if dati.system_prompt.strip() else None
@@ -281,6 +348,11 @@ class ServizioBersagli:
             canary=[TipoDiCanary(id=c.id, tipo=c.tipo) for c in bersaglio.canary],
             creato_il=bersaglio.creato_il,
             dichiarato_il=bersaglio.dichiarazioni[-1].istante,
+            verifica_dominio=(
+                None
+                if bersaglio.verifica_dominio is None
+                else _descrivi_verifica(bersaglio.verifica_dominio, bersaglio.url)
+            ),
         )
 
     def _maschera(self, bersaglio: Bersaglio, testo: str) -> str:
@@ -290,6 +362,15 @@ class ServizioBersagli:
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if cifrato is None else self._cifratura.decifra(cifrato),
         )
+
+
+def _descrivi_verifica(verifica: VerificaDominio, url: str) -> StatoVerificaDominio:
+    return StatoVerificaDominio(
+        dominio=verifica.dominio,
+        url=str(url_del_codice(url)),
+        codice=verifica.codice,
+        verificata_il=verifica.verificata_il,
+    )
 
 
 def _controlla_configurazione(bersaglio: Bersaglio) -> None:

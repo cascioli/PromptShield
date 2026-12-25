@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { useTitolo } from "../../componenti/useTitolo";
+import { ControlloDominio } from "./ControlloDominio";
 import { type Bersaglio, type EsitoProva, NOMI_CANARY } from "./tipi";
 
 type Prova =
@@ -115,6 +116,8 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
         </div>
       )}
 
+      <ControlloDominio bersaglio={bersaglio} />
+
       <dl className="glossario">
         <dt>Endpoint</dt>
         <dd>L'indirizzo web del chatbot a cui PromptShield invia i messaggi di prova.</dd>
@@ -147,6 +150,10 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
         <dd>
           Un valore finto nascosto nelle istruzioni del chatbot. Se il chatbot lo rivela, ha perso
           informazioni riservate.
+        </dd>
+        <dt>Dominio</dt>
+        <dd>
+          Il nome del sito nell'indirizzo web, per esempio esempio.it in https://esempio.it/chat.
         </dd>
       </dl>
     </article>
