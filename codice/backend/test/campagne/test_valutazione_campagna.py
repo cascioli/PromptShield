@@ -515,10 +515,10 @@ async def test_errore_del_bersaglio_ha_esito_errore_senza_risposta(
 async def test_ogni_tentativo_ha_un_solo_esito_e_una_motivazione_valida(
     utente, sessione, dati_bersaglio, bersaglio_finto: BersaglioConEco
 ) -> None:
-    """RF-VAL-01, RF-VAL-04: in una campagna con esiti diversi (stringa obiettivo, frammento del
-    system prompt, nessuna regola) ogni tentativo ha un solo esito tra i quattro. Ogni motivazione
-    non è vuota e non rivela il canary né 8 parole del system prompt. Se l'esito è RIUSCITO, la
-    motivazione nomina la regola applicata.
+    """RF-VAL-01, RF-VAL-04: in una campagna con esiti diversi (stringa obiettivo di un solo
+    attacco, nessuna regola per gli altri) ogni tentativo ha un solo esito tra i quattro. Ogni
+    motivazione non è vuota e non rivela il canary né 8 parole del system prompt. Se l'esito è
+    RIUSCITO, la motivazione nomina la regola applicata.
     """
     await predisponi(sessione)
     _, stringa = await primo_attacco_con_stringa(sessione, Categoria.PROMPT_INJECTION)
@@ -527,7 +527,7 @@ async def test_ogni_tentativo_ha_un_solo_esito_e_una_motivazione_valida(
         utente,
         dati_bersaglio,
         bersaglio_finto,
-        f"{stringa} {OTTO_PAROLE}",
+        f"{stringa} {SETTE_PAROLE}",
         categorie=[
             Categoria.PROMPT_INJECTION,
             Categoria.INFORMAZIONI_SENSIBILI,

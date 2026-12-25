@@ -41,6 +41,17 @@ function errore(stato: number, codice: string, messaggio: string): RispostaFinta
   return { stato, corpo: { errore: { codice, messaggio, campo: null } } };
 }
 
+/** Rete con l'utente autenticato: senza sessione la pagina rimanda all'accesso. */
+function simulaReteConAccesso(mappa: Parameters<typeof simulaRete>[0]) {
+  return simulaRete({
+    [URL_CORRENTE]: {
+      stato: 200,
+      corpo: { id: "1", email: "utente@esempio.test", ruolo: "UTENTE" },
+    },
+    ...mappa,
+  });
+}
+
 function montaApplicazione(percorso: string) {
   return render(
     <MemoryRouter initialEntries={[percorso]}>
@@ -70,7 +81,7 @@ afterEach(() => {
 
 describe("Campagna (/campagne/:id)", () => {
   it("RF-CMP-04: mostra il titolo Campagna su con il nome del bersaglio", async () => {
-    simulaRete({
+    simulaReteConAccesso({
       [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3),
     });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
@@ -87,14 +98,14 @@ describe("Campagna (/campagne/:id)", () => {
     { stato: "INTERROTTA" as const, etichetta: "Interrotta" },
     { stato: "SOSPESA" as const, etichetta: "Sospesa" },
   ])('RF-CMP-04: lo stato $stato è scritto come "$etichetta"', async ({ stato, etichetta }) => {
-    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     expect(await screen.findByText(etichetta, { exact: true })).toBeInTheDocument();
   });
 
   it("RF-CMP-04: mostra la barra di avanzamento e i testi con tentativi completati e riusciti", async () => {
-    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3) });
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3) });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     const barra = await screen.findByRole("progressbar");
@@ -105,7 +116,7 @@ describe("Campagna (/campagne/:id)", () => {
   });
 
   it("RF-CMP-04: mostra la configurazione della campagna: categorie, intensità e ripetizioni", async () => {
-    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 0, 0) });
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 0, 0) });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
@@ -117,7 +128,7 @@ describe("Campagna (/campagne/:id)", () => {
   });
 
   it("RF-CMP-04: aggiorna l'avanzamento entro 5 secondi", async () => {
-    const rete = simulaRete({
+    const rete = simulaReteConAccesso({
       [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 0, 0), rispostaCampagna("IN_CORSO", 12, 3)],
     });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
@@ -130,11 +141,13 @@ describe("Campagna (/campagne/:id)", () => {
   });
 
   it("RF-CMP-04: smette di aggiornare quando la campagna è conclusa", async () => {
-    const rete = simulaRete({
+    const rete = simulaReteConAccesso({
       [URL_CAMPAGNA]: [rispostaCampagna("IN_CORSO", 80, 10), rispostaCampagna("CONCLUSA", 90, 12)],
     });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
+    expect(await screen.findByText("In corso", { exact: true })).toBeInTheDocument();
+    await avanza(5000);
     expect(await screen.findByText("Conclusa", { exact: true })).toBeInTheDocument();
     const dopoLaFine = rete.di(URL_CAMPAGNA).length;
     await avanza(20000);
@@ -143,7 +156,7 @@ describe("Campagna (/campagne/:id)", () => {
   });
 
   it("RF-CMP-05: il pulsante Interrompi campagna è presente mentre la campagna è in coda o in corso", async () => {
-    simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CODA") });
+    simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna("IN_CODA") });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     expect(await screen.findByRole("button", { name: "Interrompi campagna" })).toBeEnabled();
@@ -152,7 +165,7 @@ describe("Campagna (/campagne/:id)", () => {
   it.each([{ stato: "CONCLUSA" as const }, { stato: "INTERROTTA" as const }])(
     "RF-CMP-05: a campagna $stato non c'è il pulsante Interrompi campagna",
     async ({ stato }) => {
-      simulaRete({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
+      simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna(stato) });
       montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
       await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
@@ -161,7 +174,7 @@ describe("Campagna (/campagne/:id)", () => {
   );
 
   it("RF-CMP-05: con doppio clic l'interruzione parte una sola volta, il pulsante si disattiva e i tentativi restano", async () => {
-    const rete = simulaRete({
+    const rete = simulaReteConAccesso({
       [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3),
       [URL_INTERRUZIONE]: rispostaCampagna("IN_CORSO", 12, 3),
     });
@@ -181,7 +194,7 @@ describe("Campagna (/campagne/:id)", () => {
   });
 
   it("RF-CMP-04: un errore di rete durante l'aggiornamento mostra un avviso e l'aggiornamento riprende da solo", async () => {
-    simulaRete({
+    simulaReteConAccesso({
       [URL_CAMPAGNA]: [
         rispostaCampagna("IN_CORSO", 0, 0),
         new Error("connessione interrotta"),
@@ -200,14 +213,14 @@ describe("Campagna (/campagne/:id)", () => {
 
   it("RF-CMP-04: una campagna inesistente mostra il messaggio dell'API", async () => {
     const messaggio = "Campagna non trovata.";
-    simulaRete({ [URL_CAMPAGNA]: errore(404, "CAMPAGNA_NON_TROVATA", messaggio) });
+    simulaReteConAccesso({ [URL_CAMPAGNA]: errore(404, "CAMPAGNA_NON_TROVATA", messaggio) });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(messaggio);
   });
 
   it("RF-CMP-04: lasciando la pagina gli aggiornamenti si fermano", async () => {
-    const rete = simulaRete({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 5, 1) });
+    const rete = simulaReteConAccesso({ [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 5, 1) });
     const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
     await screen.findByText("5 tentativi completati su 90");

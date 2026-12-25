@@ -334,7 +334,7 @@ async def test_ultima_campagna_mostra_l_avvio_piu_recente(
     id_ = await crea_bersaglio(utente, dati_bersaglio)
     prima = await avvia(utente, id_, intensita="RAPIDA")
     await attendi_fine(utente, prima["id"])
-    orologio.avanza(minuti=5)
+    orologio.avanza(minutes=5)
     seconda = await avvia(utente, id_, intensita="RAPIDA")
     await attendi_fine(utente, seconda["id"])
     seconda_letta = await leggi(utente, seconda["id"])
@@ -509,10 +509,7 @@ async def test_avvio_e_interruzione_nel_registro_di_audit(
     await utente.post(f"{CAMPAGNE}/{campagna['id']}/interruzione")
     await attendi_fine(utente, campagna["id"])
 
-    avvii = await voci_audit(sessione, "AVVIO_CAMPAGNA")
-    interruzioni = await voci_audit(sessione, "INTERRUZIONE_CAMPAGNA")
-
-    assert [str(voce.autore_id) for voce in avvii] == [autore]
-    assert campagna["id"] in avvii[0].dettagli
-    assert [str(voce.autore_id) for voce in interruzioni] == [autore]
-    assert campagna["id"] in interruzioni[0].dettagli
+    for azione in ("AVVIO_CAMPAGNA", "INTERRUZIONE_CAMPAGNA"):
+        voci = await voci_audit(sessione, azione)
+        assert [str(voce.autore_id) for voce in voci] == [autore]
+        assert campagna["id"] in voci[0].dettagli
