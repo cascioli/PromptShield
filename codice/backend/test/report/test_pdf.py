@@ -737,6 +737,31 @@ async def test_pdf_numero_di_pagina_su_ogni_pagina(
         assert re.fullmatch(rf"\s*(?:Pagina\s*)?{numero}\s*", righe[-1]), (numero, righe[-1])
 
 
+async def test_pdf_nomi_dei_testi_mai_soli_in_fondo_alla_pagina(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """Contratto #15 sezione 3 (leggibile): "Messaggio inviato", "Risposta del chatbot" e
+    "Motivazione" stanno nella pagina in cui comincia il loro testo. I messaggi hanno da 1 a 7
+    righe, così i cambi di pagina cadono in punti diversi."""
+    righe = [
+        Riga(
+            categoria=PI,
+            esito=FALLITO,
+            messaggio="\n".join(["riga"] * (1 + numero % 7)),
+            risposta="Risposta breve.",
+            motivazione="Motivo breve.",
+        )
+        for numero in range(80)
+    ]
+    esp = await _esporta(configurazione, dati_bersaglio, sessione, righe)
+
+    ultime = [
+        [riga.strip() for riga in pagina.splitlines() if riga.strip()][-2] for pagina in esp.pagine
+    ]
+    assert len(ultime) > 10
+    assert not {"Messaggio inviato", "Risposta del chatbot", "Motivazione"} & set(ultime)
+
+
 async def test_pdf_accenti_italiani_estratti_correttamente(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
