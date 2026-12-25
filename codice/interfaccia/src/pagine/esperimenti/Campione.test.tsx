@@ -657,6 +657,52 @@ describe("Pagina di un campione etichettato (RF-DEM-04, UC-32)", () => {
     expect(rete.di(URL_VOCI)).toHaveLength(1);
   });
 
+  it("RF-DEM-04: dopo un'importazione il campo si svuota, così lo stesso file corretto si può scegliere di nuovo", async () => {
+    sessione({
+      [URL_FOGLIO]: {
+        stato: 200,
+        corpo: {
+          importate: 0,
+          vuote: 0,
+          non_valide: [{ riga: 2, motivo: "Etichetta non valida." }],
+        },
+      },
+    });
+    const utente = userEvent.setup();
+    montaPagina();
+    await attendiPagina();
+    const campo = screen.getByLabelText<HTMLInputElement>("Foglio compilato");
+
+    await utente.upload(
+      campo,
+      new File(["codice;etichetta;autore\r\n"], "etichette.csv", { type: "text/csv" }),
+    );
+    await utente.click(pulsante("Importa le etichette"));
+
+    expect(await screen.findByText(/Righe non valide: 1/)).toBeInTheDocument();
+    expect(campo.files).toHaveLength(0);
+  });
+
+  it("RNF-USA-06, RF-DEM-04: un file che il browser non riesce più a leggere mostra un errore accanto al campo e non invia nulla", async () => {
+    const rete = sessione();
+    const utente = userEvent.setup();
+    montaPagina();
+    await attendiPagina();
+    // I browser rifiutano così la lettura di un file modificato dopo la scelta (File API, NotReadableError)
+    const file = new File(["codice"], "etichette.csv", { type: "text/csv" });
+    file.text = () => Promise.reject(new DOMException("File cambiato", "NotReadableError"));
+
+    await utente.upload(screen.getByLabelText("Foglio compilato"), file);
+    await utente.click(pulsante("Importa le etichette"));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Foglio compilato")).toHaveAccessibleDescription(
+        /sceglilo di nuovo/i,
+      ),
+    );
+    expect(rete.di(URL_FOGLIO)).toHaveLength(0);
+  });
+
   it("RF-DEM-04: dopo un'importazione riuscita si ricaricano voci, conteggio e accordo già mostrato", async () => {
     const rete = sessione({
       [URL_VOCI]: [

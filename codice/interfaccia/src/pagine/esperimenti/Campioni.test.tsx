@@ -133,8 +133,8 @@ describe("Pagina dell'elenco dei campioni (RF-DEM-04, UC-32)", () => {
       montaPagina();
       await attendiElenco();
 
-      const voce = screen.getByRole("term", { name: termine });
-      expect(voce.nextElementSibling).toHaveTextContent(/\S/);
+      const voce = screen.getAllByRole("term").find((dt) => dt.textContent === termine);
+      expect(voce?.nextElementSibling).toHaveTextContent(/\S/);
     },
   );
 
@@ -183,15 +183,18 @@ describe("Pagina dell'elenco dei campioni (RF-DEM-04, UC-32)", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it.each([["Il nome vuoto", ""]])(
-    "RNF-USA-06, RF-DEM-04: %s mostra un errore accanto al campo e non chiama l'API",
+  it.each([
+    ["vuoto", undefined],
+    ["di soli spazi", "   "],
+  ])(
+    "RNF-USA-06, RF-DEM-04: il nome %s mostra un errore accanto al campo e non chiama l'API",
     async (_, nome) => {
       const rete = sessioneAmministratore();
       const utente = userEvent.setup();
       montaPagina();
       await attendiElenco();
 
-      await utente.type(campoNome(), nome);
+      if (nome) await utente.type(campoNome(), nome);
       await utente.click(pulsanteCrea());
 
       await waitFor(() => campoConErrore(campoNome()));
