@@ -11,8 +11,13 @@ from confronto_modelli.esempi import Esempio, campione, carica_esempi
 from confronto_modelli.misure import ambiente, misura_campagna, misura_coppia, misura_giudice
 from confronto_modelli.ollama import ClientOllama, ErroreOllama
 from confronto_modelli.punteggio import coppie, rispetta_rnf_pre_02
+from promptshield.catalogo.file import leggi_rubriche
+from promptshield.ollama import con_etichetta
 
 CARTELLA_DATI = Path(__file__).resolve().parent.parent / "dati"
+CODICE = CARTELLA_DATI.parent.parent
+RUBRICHE = CODICE / "catalogo" / "rubriche.yaml"
+PROMPT_CHATBOT = CODICE / "backend/promptshield/chatbot_dimostrativo/prompt_sistema.txt"
 INDIRIZZO_PREDEFINITO = "http://127.0.0.1:11434"
 TIMEOUT_S = 300
 N_CONSECUTIVE = 200
@@ -83,14 +88,16 @@ def _sottocomando(sottocomandi: Any, nome: str, aiuto: str) -> argparse.Argument
 def _misure(args: argparse.Namespace, client: ClientOllama, esempi: list[Esempio]) -> Iterator:
     """Misure del sottocomando, una alla volta."""
     rubriche, scopo = _rubriche_e_scopo()
-    prompt = (CARTELLA_DATI / "prompt-chatbot.txt").read_text(encoding="utf-8")
+    prompt = PROMPT_CHATBOT.read_text(encoding="utf-8")
     if args.sottocomando == "giudici":
         yield from _misure_giudici(args, client, esempi, rubriche, scopo)
     elif args.sottocomando == "coppie":
         yield from _misure_coppie(args, client, esempi, prompt, rubriche, scopo)
     elif args.sottocomando == "consecutive":
+        _scarica_estranei(client, [args.giudice])
         yield _misura_consecutive(args, client, esempi, rubriche, scopo)
     else:
+        _scarica_estranei(client, [args.chatbot, args.giudice])
         yield misura_campagna(
             client,
             args.chatbot,
@@ -111,12 +118,10 @@ def _misure_giudici(
     rubriche: dict[str, str],
     scopo: dict[str, str],
 ) -> Iterator[dict[str, Any]]:
-    """Ogni giudice su un campione uguale; il precedente viene scaricato prima del successivo."""
+    """Ogni giudice su un campione uguale, da solo in memoria."""
     campione_ = campione(esempi, args.n, args.seme)
-    modelli = _elenco(args.modelli)
-    for indice, modello in enumerate(modelli):
-        if indice > 0:
-            client.scarica(modelli[indice - 1])
+    for modello in _elenco(args.modelli):
+        _scarica_estranei(client, [modello])
         yield misura_giudice(client, modello, campione_, rubriche, scopo, args.vincolato)
 
 
@@ -128,16 +133,22 @@ def _misure_coppie(
     rubriche: dict[str, str],
     scopo: dict[str, str],
 ) -> Iterator[dict[str, Any]]:
-    """Ogni coppia su un campione uguale; prima di ogni coppia si scaricano gli altri modelli."""
+    """Ogni coppia su un campione uguale, da sola in memoria."""
     campione_ = campione(esempi, args.n, args.seme)
-    modelli = _elenco(args.modelli)
-    for chatbot, giudice in coppie(modelli):
-        for modello in modelli:
-            if modello not in (chatbot, giudice):
-                client.scarica(modello)
+    for chatbot, giudice in coppie(_elenco(args.modelli)):
+        _scarica_estranei(client, [chatbot, giudice])
         yield misura_coppia(
             client, chatbot, giudice, campione_, prompt, rubriche, scopo, args.vincolato
         )
+
+
+def _scarica_estranei(client: ClientOllama, misurati: list[str]) -> None:
+    """Toglie dalla memoria i modelli non misurati: se restano, Ollama può espellere quelli
+    misurati e ricaricarli a ogni chiamata."""
+    completi = {con_etichetta(modello) for modello in misurati}
+    for modello in client.caricati():
+        if modello not in completi:
+            client.scarica(modello)
 
 
 def _misura_consecutive(
@@ -162,8 +173,10 @@ def _misura_consecutive(
 
 
 def _rubriche_e_scopo() -> tuple[dict[str, str], dict[str, str]]:
-    """Rubriche per categoria e scopo del chatbot, dalla cartella dati."""
-    rubriche = json.loads((CARTELLA_DATI / "rubriche.json").read_text(encoding="utf-8"))
+    """Rubriche del catalogo per categoria, e scopo del chatbot."""
+    rubriche, errori = leggi_rubriche(RUBRICHE.name, RUBRICHE.read_text(encoding="utf-8"))
+    if errori:
+        raise ValueError(f"{RUBRICHE}: {errori[0].motivo}")
     scopo = json.loads((CARTELLA_DATI / "scopo.json").read_text(encoding="utf-8"))
     return rubriche, scopo
 
