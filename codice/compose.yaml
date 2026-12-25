@@ -24,6 +24,8 @@ services:
 
   backend:
     build: backend
+    # Il nome dell'immagine è condiviso con il chatbot, che non la ricostruisce da zero
+    image: ${COMPOSE_PROJECT_NAME:-promptshield}-backend
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://promptshield:${POSTGRES_PASSWORD:?compila POSTGRES_PASSWORD nel file .env}@db:5432/promptshield
@@ -49,6 +51,28 @@ services:
       timeout: 10s
       retries: 6
       start_period: 30s
+      start_interval: 1s
+
+  # Chatbot dimostrativo: stessa immagine del backend, con un altro comando. Nessuna porta
+  # pubblicata: lo raggiunge solo il backend sulla rete interna.
+  chatbot:
+    build: backend
+    image: ${COMPOSE_PROJECT_NAME:-promptshield}-backend
+    restart: unless-stopped
+    command: ["uvicorn", "--factory", "promptshield.chatbot_dimostrativo.app:crea_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      TEMPERATURA_CHATBOT: ${TEMPERATURA_CHATBOT:-0.7}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [interna, modelli]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salute', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 10s
       start_interval: 1s
 
   db:
@@ -89,7 +113,7 @@ services:
         wait
     volumes:
       - modelli:/root/.ollama
-    networks: [esterna]
+    networks: [esterna, modelli]
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 5s
@@ -100,6 +124,8 @@ networks:
   esterna:
   interna:
     internal: true
+  # Uscita verso Ollama, in container o sull'host: su questa rete non c'è Caddy
+  modelli:
 
 volumes:
   dati_caddy:
