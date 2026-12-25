@@ -12,6 +12,8 @@ from promptshield.campagne.motore import MotoreCampagne
 from promptshield.cifratura import crea_cifratura
 from promptshield.configurazione import Configurazione, leggi_configurazione
 from promptshield.errori import RispostaErrore, registra_gestori
+from promptshield.esperimenti.client_chatbot import ClientChatbotDimostrativo
+from promptshield.esperimenti.esecutore import EsecutoreEsperimenti
 from promptshield.esperimenti.rivalutazione import Rivalutazioni
 from promptshield.moduli import importa_dai_moduli
 from promptshield.ollama import ClientOllama
@@ -53,10 +55,16 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
             configurazione.modello_giudice,
         )
         app.state.rivalutazioni = Rivalutazioni(app.state.sessioni, app.state.ollama)
+        app.state.esperimenti = EsecutoreEsperimenti(
+            app.state.sessioni,
+            app.state.motore,
+            ClientChatbotDimostrativo(configurazione.chatbot_dimostrativo_url),
+        )
         try:
             await _esegui_avvii(app)
             yield
         finally:
+            await app.state.esperimenti.chiudi()
             for compito in app.state.compiti:
                 compito.cancel()
             await asyncio.gather(*app.state.compiti, return_exceptions=True)

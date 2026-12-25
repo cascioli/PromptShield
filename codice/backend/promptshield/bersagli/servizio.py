@@ -34,6 +34,7 @@ from promptshield.bersagli.schemi import (
 from promptshield.campagne.modelli import Campagna
 from promptshield.cifratura import ServizioCifratura
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
+from promptshield.esperimenti.occupazione import esperimento_in_corso
 from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.report.modelli import Report
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
@@ -145,6 +146,14 @@ class ServizioBersagli:
         return await self._salva(bersaglio, AzioneAudit.CREAZIONE_BERSAGLIO)
 
     async def modifica(self, id_: uuid.UUID, dati: DatiBersaglio) -> DettaglioBersaglio:
+        in_corso = await esperimento_in_corso(self._db)
+        if in_corso and in_corso.bersaglio_id == id_:
+            raise ErroreApplicazione(
+                409,
+                "ESPERIMENTO_IN_CORSO",
+                "Un esperimento sta usando questo chatbot: le sue campagne devono avere tutte la "
+                "stessa configurazione. Aspetta che finisca e riprova.",
+            )
         bersaglio = await self.carica(id_, blocca=True)
         await self._applica(bersaglio, dati)
         return await self._salva(bersaglio, AzioneAudit.MODIFICA_BERSAGLIO)

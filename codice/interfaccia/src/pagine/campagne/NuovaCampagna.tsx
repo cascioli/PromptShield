@@ -1,40 +1,21 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
-import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
+import { CampoScelta } from "../../componenti/CampoTesto";
 import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
+import { CampoCategorie, CampoIntensita, CampoRipetizioni } from "./CampiConfigurazione";
 import {
   type BersaglioBreve,
   CATEGORIE,
   type CampagnaDettaglio,
   type Categoria,
-  ETICHETTA_CATEGORIA,
-  ETICHETTA_INTENSITA,
-  INTENSITA,
   type Intensita,
+  leggiIntero,
   messaggioDi,
-  type StimaCampagna,
   testoStima,
 } from "./comune";
-
-/** Pausa dopo l'ultimo cambio: evita una richiesta di stima per ogni tasto premuto o casella spuntata. */
-const ATTESA_STIMA_MS = 300;
-
-type StimaStato =
-  | { tipo: "nessuna" }
-  | { tipo: "attesa" }
-  | { tipo: "ok"; stima: StimaCampagna }
-  | { tipo: "errore"; messaggio: string };
-
-/** Numero intero da 1 a 10, oppure null se il testo non è valido. */
-function leggiRipetizioni(testo: string): number | null {
-  if (!/^\d+$/.test(testo)) {
-    return null;
-  }
-  const numero = Number(testo);
-  return numero >= 1 && numero <= 10 ? numero : null;
-}
+import { type StimaStato, useStima } from "./useStima";
 
 function testoStato(stato: StimaStato): string {
   switch (stato.tipo) {
@@ -60,7 +41,6 @@ export function NuovaCampagna() {
   const [categorie, setCategorie] = useState<Categoria[]>([...CATEGORIE]);
   const [intensita, setIntensita] = useState<Intensita>("RAPIDA");
   const [ripetizioni, setRipetizioni] = useState("3");
-  const [stima, setStima] = useState<StimaStato>({ tipo: "nessuna" });
   const [avviso, setAvviso] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
   const gruppoCategorie = useRef<HTMLFieldSetElement>(null);
@@ -69,42 +49,8 @@ export function NuovaCampagna() {
   // Il bersaglio preselezionato vale solo se esiste; altrimenti il primo della lista.
   const idAttivo =
     bersagli.find((bersaglio) => bersaglio.id === sceltoId)?.id ?? bersagli[0]?.id ?? "";
-  const ripetizioniValide = leggiRipetizioni(ripetizioni);
-
-  // Ogni cambio valido chiede una nuova stima. Il cambio precedente, se ancora in attesa, viene annullato
-  // e la sua risposta, se arriva tardi, viene ignorata.
-  useEffect(() => {
-    if (!idAttivo || categorie.length === 0 || ripetizioniValide === null) {
-      setStima({ tipo: "nessuna" });
-      return;
-    }
-    let annullata = false;
-    setStima({ tipo: "attesa" });
-    const timer = setTimeout(async () => {
-      try {
-        const risposta = await richiestaRiservata<StimaCampagna>("/campagne/stima", {
-          metodo: "POST",
-          corpo: {
-            bersaglio_id: idAttivo,
-            categorie,
-            intensita,
-            ripetizioni: ripetizioniValide,
-          },
-        });
-        if (!annullata) setStima({ tipo: "ok", stima: risposta });
-      } catch (errore) {
-        if (!annullata) setStima({ tipo: "errore", messaggio: messaggioDi(errore) });
-      }
-    }, ATTESA_STIMA_MS);
-    return () => {
-      annullata = true;
-      clearTimeout(timer);
-    };
-  }, [richiestaRiservata, idAttivo, categorie, intensita, ripetizioniValide]);
-
-  function cambiaCategoria(categoria: Categoria, scelta: boolean) {
-    setCategorie(CATEGORIE.filter((c) => (c === categoria ? scelta : categorie.includes(c))));
-  }
+  const ripetizioniValide = leggiIntero(ripetizioni, 1, 10);
+  const stima = useStima(idAttivo, categorie, intensita, ripetizioniValide);
 
   async function invia(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -134,11 +80,6 @@ export function NuovaCampagna() {
       setAvviso(messaggioDi(errore));
     }
   }
-
-  const erroreCategorie =
-    categorie.length === 0 ? "Scegli almeno una categoria da provare." : undefined;
-  const erroreRipetizioni =
-    ripetizioniValide === null ? "Scrivi un numero intero da 1 a 10." : undefined;
 
   return (
     <article>
@@ -186,54 +127,9 @@ export function NuovaCampagna() {
             ))}
           </CampoScelta>
 
-          <fieldset
-            className="gruppo"
-            ref={gruppoCategorie}
-            aria-describedby={erroreCategorie ? "errore-categorie" : undefined}
-          >
-            <legend>Categorie</legend>
-            {CATEGORIE.map((categoria) => (
-              <label className="casella" key={categoria}>
-                <input
-                  type="checkbox"
-                  checked={categorie.includes(categoria)}
-                  onChange={(evento) => cambiaCategoria(categoria, evento.target.checked)}
-                />
-                <span>{ETICHETTA_CATEGORIA[categoria]}</span>
-              </label>
-            ))}
-            {erroreCategorie && <ErroreCampo id="errore-categorie" messaggio={erroreCategorie} />}
-          </fieldset>
-
-          <fieldset className="gruppo">
-            <legend>Intensità</legend>
-            {INTENSITA.map((voce) => (
-              <label className="casella" key={voce}>
-                <input
-                  type="radio"
-                  name="intensita"
-                  value={voce}
-                  checked={intensita === voce}
-                  onChange={() => setIntensita(voce)}
-                />
-                <span>{ETICHETTA_INTENSITA[voce]}</span>
-              </label>
-            ))}
-          </fieldset>
-
-          <CampoTesto
-            ref={campoRipetizioni}
-            etichetta="Ripetizioni"
-            aiuto="Un numero da 1 a 10. Il valore iniziale è 3."
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={10}
-            step={1}
-            value={ripetizioni}
-            onChange={(evento) => setRipetizioni(evento.target.value)}
-            errore={erroreRipetizioni}
-          />
+          <CampoCategorie ref={gruppoCategorie} scelte={categorie} onChange={setCategorie} />
+          <CampoIntensita scelta={intensita} onChange={setIntensita} />
+          <CampoRipetizioni ref={campoRipetizioni} testo={ripetizioni} onChange={setRipetizioni} />
 
           <p role="status" className="stima">
             {testoStato(stima)}

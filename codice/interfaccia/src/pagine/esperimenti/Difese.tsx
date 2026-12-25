@@ -18,7 +18,7 @@ type Campo = keyof ConfigurazioneDifese;
 const TITOLO = "Difese del chatbot dimostrativo";
 
 /** Le cinque difese, nell'ordine in cui compaiono nella pagina. */
-const DIFESE: { campo: Campo; etichetta: string; spiegazione: string }[] = [
+export const DIFESE: { campo: Campo; etichetta: string; spiegazione: string }[] = [
   {
     campo: "prompt_rinforzato",
     etichetta: "Prompt rinforzato",

@@ -69,10 +69,10 @@ def scrivi_foglio(righe: Iterable[RigaFoglio]) -> str:
             [
                 str(riga.codice),
                 NOMI_CATEGORIA[riga.categoria],
-                _neutralizza(riga.messaggio),
-                _neutralizza(riga.risposta),
+                neutralizza(riga.messaggio),
+                neutralizza(riga.risposta),
                 riga.etichetta.lower() if riga.etichetta is not None else "",
-                _neutralizza(riga.autore or ""),
+                neutralizza(riga.autore or ""),
             ]
         )
     return BOM + buffer.getvalue()
@@ -110,13 +110,13 @@ def leggi_foglio(contenuto: str, codici: Collection[uuid.UUID]) -> FoglioLetto:
     return FoglioLetto(etichette, vuote, non_valide)
 
 
-def _neutralizza(testo: str) -> str:
+def neutralizza(testo: str) -> str:
     """Antepone un apostrofo alle celle che il foglio di calcolo eseguirebbe come formule."""
     return "'" + testo if testo.startswith(PERICOLOSI) else testo
 
 
 def _togli_apostrofo(cella: str) -> str:
-    """Annulla `_neutralizza`: l'apostrofo davanti a un carattere pericoloso non è dato."""
+    """Annulla `neutralizza`: l'apostrofo davanti a un carattere pericoloso non è dato."""
     if cella.startswith("'") and cella[1:].startswith(PERICOLOSI):
         return cella[1:]
     return cella
