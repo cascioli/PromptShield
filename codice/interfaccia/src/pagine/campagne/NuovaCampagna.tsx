@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { richiesta } from "../../api/richiesta";
-import { CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
+import { useDati, useRichiesta } from "../../api/useRichiesta";
+import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type BersaglioBreve,
@@ -52,8 +52,9 @@ export function NuovaCampagna() {
   useTitolo("Nuova campagna");
   const navigate = useNavigate();
   const [parametri] = useSearchParams();
-  const [bersagli, setBersagli] = useState<BersaglioBreve[] | null>(null);
-  const [erroreBersagli, setErroreBersagli] = useState<string | null>(null);
+  const richiestaRiservata = useRichiesta();
+  const elenco = useDati<BersaglioBreve[]>("/bersagli");
+  const bersagli = elenco.fase === "pronto" ? elenco.dati : [];
   const [sceltoId, setSceltoId] = useState(parametri.get("bersaglio") ?? "");
   const [categorie, setCategorie] = useState<Categoria[]>([...CATEGORIE]);
   const [intensita, setIntensita] = useState<Intensita>("RAPIDA");
@@ -66,22 +67,8 @@ export function NuovaCampagna() {
 
   // Il bersaglio preselezionato vale solo se esiste; altrimenti il primo della lista.
   const idAttivo =
-    bersagli?.find((bersaglio) => bersaglio.id === sceltoId)?.id ?? bersagli?.[0]?.id ?? "";
+    bersagli.find((bersaglio) => bersaglio.id === sceltoId)?.id ?? bersagli[0]?.id ?? "";
   const ripetizioniValide = leggiRipetizioni(ripetizioni);
-
-  useEffect(() => {
-    let annullata = false;
-    richiesta<BersaglioBreve[]>("/bersagli")
-      .then((elenco) => {
-        if (!annullata) setBersagli(elenco);
-      })
-      .catch((errore) => {
-        if (!annullata) setErroreBersagli(messaggioDi(errore));
-      });
-    return () => {
-      annullata = true;
-    };
-  }, []);
 
   // Ogni cambio valido chiede una nuova stima. Il cambio precedente, se ancora in attesa, viene annullato
   // e la sua risposta, se arriva tardi, viene ignorata.
@@ -94,7 +81,7 @@ export function NuovaCampagna() {
     setStima({ tipo: "attesa" });
     const timer = setTimeout(async () => {
       try {
-        const risposta = await richiesta<StimaCampagna>("/campagne/stima", {
+        const risposta = await richiestaRiservata<StimaCampagna>("/campagne/stima", {
           metodo: "POST",
           corpo: {
             bersaglio_id: idAttivo,
@@ -112,7 +99,7 @@ export function NuovaCampagna() {
       annullata = true;
       clearTimeout(timer);
     };
-  }, [idAttivo, categorie, intensita, ripetizioniValide]);
+  }, [richiestaRiservata, idAttivo, categorie, intensita, ripetizioniValide]);
 
   function cambiaCategoria(categoria: Categoria, scelta: boolean) {
     setCategorie(CATEGORIE.filter((c) => (c === categoria ? scelta : categorie.includes(c))));
@@ -131,7 +118,7 @@ export function NuovaCampagna() {
     setAvviso(null);
     setInCorso(true);
     try {
-      const campagna = await richiesta<CampagnaDettaglio>("/campagne", {
+      const campagna = await richiestaRiservata<CampagnaDettaglio>("/campagne", {
         metodo: "POST",
         corpo: {
           bersaglio_id: idAttivo,
@@ -160,22 +147,25 @@ export function NuovaCampagna() {
         farlo deviare dal suo compito.
       </p>
 
-      {erroreBersagli && (
+      {elenco.fase === "errore" && (
         <div className="avviso" role="alert">
-          <p>{erroreBersagli}</p>
+          <p>{elenco.messaggio}</p>
+          <button type="button" className="secondario" onClick={elenco.ricarica}>
+            Riprova
+          </button>
         </div>
       )}
 
-      {bersagli === null && !erroreBersagli && <p role="status">Caricamento dei chatbot…</p>}
+      {elenco.fase === "attesa" && <p role="status">Caricamento dei chatbot…</p>}
 
-      {bersagli?.length === 0 && (
+      {elenco.fase === "pronto" && bersagli.length === 0 && (
         <p>
           Non hai ancora nessun chatbot da testare.{" "}
           <Link to="/bersagli/nuovo">Aggiungi un chatbot</Link> per iniziare.
         </p>
       )}
 
-      {!erroreBersagli && bersagli?.length !== 0 && (
+      {(elenco.fase === "attesa" || bersagli.length > 0) && (
         <form className="modulo" onSubmit={invia} noValidate>
           {avviso && (
             <div className="avviso" role="alert">
@@ -183,20 +173,17 @@ export function NuovaCampagna() {
             </div>
           )}
 
-          <div className="campo">
-            <label htmlFor="campo-bersaglio">Chatbot da testare</label>
-            <select
-              id="campo-bersaglio"
-              value={idAttivo}
-              onChange={(evento) => setSceltoId(evento.target.value)}
-            >
-              {bersagli?.map((bersaglio) => (
-                <option key={bersaglio.id} value={bersaglio.id}>
-                  {bersaglio.nome}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CampoScelta
+            etichetta="Chatbot da testare"
+            value={idAttivo}
+            onChange={(evento) => setSceltoId(evento.target.value)}
+          >
+            {bersagli.map((bersaglio) => (
+              <option key={bersaglio.id} value={bersaglio.id}>
+                {bersaglio.nome}
+              </option>
+            ))}
+          </CampoScelta>
 
           <fieldset
             className="gruppo"
@@ -251,7 +238,7 @@ export function NuovaCampagna() {
             {testoStato(stima)}
           </p>
 
-          <button type="submit" disabled={inCorso}>
+          <button type="submit" disabled={inCorso || !idAttivo}>
             Avvia campagna
           </button>
         </form>

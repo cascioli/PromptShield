@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { ErroreApi, richiesta } from "../../api/richiesta";
+import { ErroreApi } from "../../api/richiesta";
+import { useRichiesta } from "../../api/useRichiesta";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type CampagnaDettaglio,
@@ -18,6 +19,7 @@ const formatoData = new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeS
 
 export function Campagna() {
   const { id = "" } = useParams();
+  const richiestaRiservata = useRichiesta();
   const [campagna, setCampagna] = useState<CampagnaDettaglio | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [inviandoInterruzione, setInviandoInterruzione] = useState(false);
@@ -34,7 +36,7 @@ export function Campagna() {
 
     async function aggiorna() {
       try {
-        const dettaglio = await richiesta<CampagnaDettaglio>(`/campagne/${id}`);
+        const dettaglio = await richiestaRiservata<CampagnaDettaglio>(`/campagne/${id}`);
         if (annullata) return;
         setCampagna(dettaglio);
         setAvviso(null);
@@ -59,13 +61,13 @@ export function Campagna() {
       annullata = true;
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [richiestaRiservata, id]);
 
   async function interrompi() {
     setInviandoInterruzione(true);
     setAvvisoInterruzione(null);
     try {
-      await richiesta(`/campagne/${id}/interruzione`, { metodo: "POST" });
+      await richiestaRiservata(`/campagne/${id}/interruzione`, { metodo: "POST" });
       setInterruzioneRichiesta(true);
     } catch (errore) {
       setAvvisoInterruzione(messaggioDi(errore));

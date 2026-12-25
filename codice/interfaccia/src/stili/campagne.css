@@ -1,40 +1,9 @@
-.gruppo {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.gruppo legend {
-  padding: 0;
-  margin-bottom: 0.35rem;
-  font-weight: 600;
-}
-
-.gruppo .casella {
-  min-height: 44px;
-  padding: 0.25rem 0;
-}
-
 .casella input[type="radio"] {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
   margin: 0.15rem 0 0;
   accent-color: var(--accento);
-}
-
-.campo select {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--linea-controllo);
-  border-radius: var(--raggio);
-  background: var(--carta);
-  color: var(--testo);
-  font: inherit;
-  font-size: 1rem;
 }
 
 .stima {
