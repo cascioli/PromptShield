@@ -83,7 +83,7 @@ async def test_ogni_salvataggio_registra_una_dichiarazione(
     dns[DOMINIO_PUBBLICO] = [[IP_PUBBLICO]]
     id_dell_utente = await id_utente(utente)
     creato = await crea_ok(utente, dati_bersaglio())
-    orologio.avanza(minutes=31)
+    orologio.avanza(minutes=20)
     await aggiorna_ok(utente, creato["id"], dati_bersaglio(url="https://bot.example.org/chat"))
 
     dichiarazioni = sorted(
@@ -98,7 +98,7 @@ async def test_ogni_salvataggio_registra_una_dichiarazione(
         assert dichiarazione.testo_accettato.strip() != ""
     assert prima.istante == datetime(2026, 12, 26, 9, 0, tzinfo=UTC)
     assert prima.url_dichiarato == bersaglio_finto.url
-    assert seconda.istante == datetime(2026, 12, 26, 9, 31, tzinfo=UTC)
+    assert seconda.istante == datetime(2026, 12, 26, 9, 20, tzinfo=UTC)
     assert seconda.url_dichiarato == "https://bot.example.org/chat"
 
 
