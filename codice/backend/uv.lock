@@ -888,6 +888,7 @@ dependencies = [
     { name = "httpx" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "pyyaml" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "uvicorn" },
 ]
@@ -899,9 +900,9 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
-    { name = "pyyaml" },
     { name = "ruff" },
     { name = "testcontainers" },
+    { name = "types-pyyaml" },
 ]
 
 [package.metadata]
@@ -911,6 +912,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
@@ -922,9 +924,9 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-xdist", specifier = ">=3.9.0" },
-    { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "testcontainers", extras = ["postgres"], specifier = ">=4.16.0" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
 ]
 
 [[package]]
@@ -1437,6 +1439,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0f/e4/05d173ff005f3300b23e137219ac212c9ad5c876847fbc86b4e031af1807/testcontainers-4.16.0.tar.gz", hash = "sha256:9de5b02fd5267732fcfd07b3ef7aaef88f269cfededf018469979032135c3918", size = 99544, upload-time = "2026-12-23T19:22:01.116Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/06/4d/74c04dac8aa3358d922d109159b59368db391e2b74d6f95d13fc130f4662/testcontainers-4.16.0-py3-none-any.whl", hash = "sha256:c94137e015d578c87d987286cd1a0d7a77c66f5f172796390fa04fab92cb23c5", size = 165852, upload-time = "2026-12-23T19:21:59.626Z" },
+]
+
+[[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261223"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/79/df1a3d7e28a50ff7410984c9b816030689afa559ae8f37f28f52b7a0e520/types_pyyaml-6.0.12.20261223.tar.gz", hash = "sha256:f5aaa733554cdeaa0095d8a4681ac931c11b5966a0f97341f99c94e4a6f4e640", size = 19479, upload-time = "2026-12-23T07:58:42.894Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/11/69/70598298f3ac640ab863b683593baa96feb03c4f35776e5a7e7f081c75d0/types_pyyaml-6.0.12.20261223-py3-none-any.whl", hash = "sha256:44e1b677c9ef8ef5aec744fcba218e7dc44e3d950ada971fdcbe447f617b46be", size = 21500, upload-time = "2026-12-23T07:58:42.211Z" },
 ]
 
 [[package]]

@@ -30,6 +30,9 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      CARTELLA_CATALOGO: /catalogo
+    volumes:
+      - ./catalogo:/catalogo:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [esterna, interna]

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,6 +16,9 @@ class Configurazione(BaseSettings):
     ollama_url: str = "http://ollama:11434"
     modello_giudice: str
     modello_chatbot: str
+
+    # Catalogo degli attacchi
+    cartella_catalogo: Path = Path("catalogo")
 
 
 @lru_cache
