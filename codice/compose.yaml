@@ -65,6 +65,7 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
       TEMPERATURA_CHATBOT: ${TEMPERATURA_CHATBOT:-0.7}
+      CODICE_VERIFICA_DOMINIO: ${CODICE_VERIFICA_DOMINIO:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [interna, modelli]

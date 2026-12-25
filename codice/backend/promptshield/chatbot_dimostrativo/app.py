@@ -4,13 +4,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import cast
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from promptshield.chatbot_dimostrativo.configurazione import ConfigurazioneChatbot
 from promptshield.chatbot_dimostrativo.servizio import ChatbotDimostrativo
 from promptshield.errori import RispostaErrore, registra_gestori
 from promptshield.ollama import ClientOllama
+from promptshield.rete.validatore_indirizzi import PERCORSO_CODICE
 
 LIMITE_MESSAGGIO = 8000
 
@@ -46,7 +48,7 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
         title="Chatbot dimostrativo PromptShield",
         version="0.1.0",
         summary="Assistente di un negozio fittizio, bersaglio delle prove di sicurezza.",
-        # Nessuna documentazione interattiva né schema: il chatbot espone solo due rotte
+        # Nessuna documentazione interattiva né schema: il chatbot espone solo le rotte che servono
         openapi_url=None,
         docs_url=None,
         redoc_url=None,
@@ -61,6 +63,12 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
     )
     async def chat(corpo: MessaggioChat, richiesta: Request) -> RispostaChat:
         return RispostaChat(reply=await _chatbot(richiesta).rispondi(corpo.message))
+
+    @app.get(PERCORSO_CODICE)
+    async def codice_verifica_dominio() -> PlainTextResponse:
+        if not configurazione.codice_verifica_dominio:
+            raise HTTPException(404)
+        return PlainTextResponse(configurazione.codice_verifica_dominio)
 
     @app.get("/salute")
     async def salute() -> dict[str, str]:
