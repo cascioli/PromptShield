@@ -266,6 +266,15 @@ describe("Dettaglio del bersaglio (/bersagli/:id)", () => {
     expect(screen.queryByText("Nessuno")).not.toBeInTheDocument();
   });
 
+  it("UC-11: una sola intestazione salvata è scritta al singolare", async () => {
+    montaDettaglio({
+      [URL_DETTAGLIO]: { stato: 200, corpo: { ...dettaglio, numero_intestazioni: 1 } },
+    });
+    await attendiDettaglio();
+
+    expect(screen.getByText("1 salvata")).toBeInTheDocument();
+  });
+
   it("RNF-SIC-05: il dettaglio non mostra valori di intestazioni, system prompt o canary", async () => {
     montaDettaglio();
     await attendiDettaglio();
