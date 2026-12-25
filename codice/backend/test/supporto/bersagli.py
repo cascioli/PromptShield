@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Callable
+from ipaddress import ip_address
 from typing import Any
 
 import pytest
@@ -33,13 +34,23 @@ def dati_bersaglio(bersaglio_finto: BersaglioFinto) -> Callable[..., dict[str, A
     return costruisci
 
 
+def _e_un_indirizzo(host: str) -> bool:
+    try:
+        ip_address(host)
+    except ValueError:
+        return False
+    return True
+
+
 @pytest.fixture
 def dns(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[list[str]]]:
     """DNS simulato: a ogni nome corrisponde la sequenza delle risposte, una per risoluzione;
-    l'ultima si ripete. Un nome assente non si risolve."""
+    l'ultima si ripete. Un nome assente non si risolve, un indirizzo IP vale se stesso."""
     risposte: dict[str, list[list[str]]] = {}
 
     async def risolvi_nome(host: str, porta: int) -> list[str]:
+        if host not in risposte and _e_un_indirizzo(host):
+            return [host]
         if not risposte.get(host):
             raise OSError("nome non risolto")
         sequenza = risposte[host]

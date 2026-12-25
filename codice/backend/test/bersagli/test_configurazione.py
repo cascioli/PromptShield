@@ -372,7 +372,6 @@ async def test_indirizzi_interni_rifiutati_in_creazione_e_in_modifica(
     """
     dns["interno.example.org"] = [["10.1.2.3"]]
     dns["metadati.example.org"] = [["169.254.169.254"]]
-    dns["192.168.1.1"] = [["192.168.1.1"]]
     vietati = [
         "http://interno.example.org/chat",
         "https://metadati.example.org/latest/meta-data/",
@@ -380,7 +379,6 @@ async def test_indirizzi_interni_rifiutati_in_creazione_e_in_modifica(
         # Stesso server del chatbot dimostrativo, ma un altro percorso
         bersaglio_finto.url.removesuffix("/chat") + "/configurazione",
     ]
-    dns["127.0.0.1"] = [["127.0.0.1"]]
 
     for url in vietati:
         await _rifiuta(utente, dati_bersaglio(url=url), "url", "INDIRIZZO_VIETATO")
