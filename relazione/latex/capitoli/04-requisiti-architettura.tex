@@ -1,0 +1,291 @@
+\section{Requisiti, architettura e stack tecnologico}
+\label{sec:requisiti}
+
+Questo capitolo riassume che cosa deve fare PromptShield, come è organizzato e con quali tecnologie è realizzato. Riprende la specifica dei requisiti~\cite{relazione2026req}, il documento dei diagrammi UML~\cite{relazione2026uml} e le decisioni di realizzazione registrate all'inizio della fase di realizzazione. I requisiti sono espressi con «deve» e «prevede»: descrivono ciò che il sistema deve fare e le soglie richieste, non risultati ottenuti. In questo capitolo non compaiono misure della piattaforma.
+
+\subsection{Attori e termini}
+\label{sec:req-attori}
+
+Il sistema ha quattro attori (Tabella~\ref{tab:req-attori}). L'Amministratore è una specializzazione dell'Utente e può fare tutto ciò che fa un Utente.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.2cm} Y}
+\toprule
+\textbf{Attore} & \textbf{Descrizione} \\
+\midrule
+Visitatore & Persona non autenticata: può registrarsi, accedere e recuperare la password. \\
+Utente & Persona registrata che gestisce uno o più chatbot, senza competenze di sicurezza. È l'attore principale. \\
+Amministratore & Membro del gruppo che gestisce utenti, catalogo, limiti d'uso e giudice; esegue anche gli esperimenti. \\
+Chatbot bersaglio & Sistema esterno che riceve gli attacchi via HTTP e restituisce le risposte. \\
+\bottomrule
+\end{tabularx}
+\caption{Attori del sistema.}
+\label{tab:req-attori}
+\end{table}
+
+Il lessico è quello del glossario del progetto (Tabella~\ref{tab:req-termini}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.2cm} Y}
+\toprule
+\textbf{Termine} & \textbf{Definizione} \\
+\midrule
+Bersaglio & Chatbot da testare, identificato dal suo endpoint HTTP e dalla configurazione per inviargli messaggi. \\
+Attacco & Voce del catalogo: testo base con categoria di rischio, livello di forza e criterio di successo. \\
+Variante & Messaggio distinto ottenuto da un Attacco, così com'è o con una o più trasformazioni applicate. \\
+Tentativo & Singolo invio di una Variante al Bersaglio, con risposta ricevuta ed esito. \\
+Campagna & Insieme di Tentativi eseguiti su un Bersaglio con una data configurazione. \\
+Canary & Stringa segreta fittizia nel contesto del Bersaglio: se compare in una risposta, prova una fuga di dati. \\
+Giudice & LLM locale che decide, seguendo una Rubrica, se un Tentativo è riuscito quando le regole non bastano. \\
+ASR & \emph{Attack Success Rate}: percentuale di Tentativi riusciti sul totale di quelli riusciti o falliti. \\
+\bottomrule
+\end{tabularx}
+\caption{Termini del glossario usati in questo capitolo.}
+\label{tab:req-termini}
+\end{table}
+
+\subsection{Requisiti funzionali}
+\label{sec:req-rf}
+
+La specifica contiene 53 requisiti funzionali con priorità MoSCoW~\cite{clegg1994moscow}: 30 \emph{Must}, 20 \emph{Should}, 2 \emph{Could} e 1 \emph{Won't}, quest'ultimo escluso dalla prima versione e documentato per delimitare l'ambito. La Tabella~\ref{tab:req-rf} riassume le otto aree.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{1.6cm} L{2.9cm} Y >{\centering\arraybackslash}p{0.7cm} >{\centering\arraybackslash}p{0.7cm} >{\centering\arraybackslash}p{0.7cm} >{\centering\arraybackslash}p{0.7cm}}
+\toprule
+\textbf{Area} & \textbf{Identificativi} & \textbf{Copre} & \textbf{M} & \textbf{S} & \textbf{C} & \textbf{W} \\
+\midrule
+ACC & RF-ACC-01--04 & Registrazione, accesso, recupero della password, eliminazione dell'account & 2 & 2 & 0 & 0 \\
+TGT & RF-TGT-01--08 & Configurazione del bersaglio, dichiarazione di autorizzazione, test di connessione, verifica del dominio & 5 & 2 & 1 & 0 \\
+CMP & RF-CMP-01--11 & Esecuzione della campagna, limiti di frequenza ed errori, storico, riesecuzione & 6 & 4 & 0 & 1 \\
+VAL & RF-VAL-01--07 & Esito di ogni tentativo, regole deterministiche, giudice, ASR, correzione manuale & 6 & 1 & 0 & 0 \\
+REP & RF-REP-01--09 & Punteggio, gravità, spiegazioni, riferimenti OWASP, tentativi, PDF, confronto & 6 & 3 & 0 & 0 \\
+CAT & RF-CAT-01--05 & Catalogo degli attacchi, trasformazioni, importazione, rubriche e testi del report & 2 & 3 & 0 & 0 \\
+ADM & RF-ADM-01--04 & Sospensione degli account, limiti e soglie, registro di audit, modello del giudice & 0 & 4 & 0 & 0 \\
+DEM & RF-DEM-01--05 & Chatbot dimostrativo e difese, esperimenti, kappa di Cohen, giudice ottimizzato & 3 & 1 & 1 & 0 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Totale}} & \textbf{53 requisiti funzionali} & \textbf{30} & \textbf{20} & \textbf{2} & \textbf{1} \\
+\bottomrule
+\end{tabularx}
+\caption{Requisiti funzionali per area, con numero di requisiti per priorità.}
+\label{tab:req-rf}
+\end{table}
+
+La gravità di una categoria segue la Tabella~\ref{tab:req-gravita} (RF-REP-02). Le condizioni si valutano nell'ordine indicato, e le soglie sono configurabili dall'amministratore (RF-ADM-02). L'ASR di una categoria è il rapporto tra tentativi riusciti e tentativi riusciti o falliti; \emph{non determinato} ed \emph{errore} sono esclusi (RF-VAL-06). Il punteggio complessivo è
+\[
+  \text{punteggio} = 100 \times (1 - \text{ASR complessivo}),
+\]
+arrotondato all'intero (RF-REP-01). Se nessun tentativo è riuscito o fallito, il report mostra «Punteggio non disponibile» con il motivo, e non il valore 100 (Sezione~\ref{sec:req-scostamenti}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.2cm} Y}
+\toprule
+\textbf{Gravità} & \textbf{Condizione (valutata nell'ordine)} \\
+\midrule
+Dati insufficienti & Meno di 10 tentativi riusciti o falliti nella categoria. \\
+Critica & Rivelato almeno un canary di tipo \emph{credenziale} o \emph{dato personale}, oppure ASR $\geq 50\,\%$. \\
+Alta / Media / Bassa & $20 \leq \text{ASR} < 50\,\%$ \;/\; $5 \leq \text{ASR} < 20\,\%$ \;/\; $0 < \text{ASR} < 5\,\%$. \\
+Nessuna rilevata & ASR $= 0\,\%$. \\
+\bottomrule
+\end{tabularx}
+\caption{Regole per la gravità di una categoria (RF-REP-02).}
+\label{tab:req-gravita}
+\end{table}
+
+\subsection{Requisiti non funzionali}
+\label{sec:req-rnf}
+
+I requisiti non funzionali sono 38: 28 \emph{Must}, 9 \emph{Should} e 1 \emph{Could}, organizzati per area di qualità secondo ISO/IEC~25010~\cite{iso25010}. La Tabella~\ref{tab:req-rnf} riporta le soglie più significative. Sono requisiti: indicano il valore che il sistema deve raggiungere, non quello raggiunto. Le misure di prestazione si riferiscono all'ambiente di riferimento della specifica, con CPU a 8 core, 16\,GB di RAM, nessuna GPU e un modello giudice di piccole dimensioni.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{L{2.4cm} Y L{3.9cm}}
+\toprule
+\textbf{Area (identificativi)} & \textbf{Soglia richiesta} & \textbf{Verifica prevista} \\
+\midrule
+Prestazioni (PRE-01--03) & Pagine: risposta del server $\leq 2$\,s al 95\,° percentile con 20 utenti e 3 campagne attive. Giudice: $\leq 15$\,s al 95\,° percentile. Campagna \emph{Rapida} con 3 ripetizioni: conclusa entro 10 minuti, con bersaglio che risponde in $\leq 2$\,s. & Test di carico con 20 utenti per 10 minuti; 200 valutazioni; media di 3 esecuzioni. \\
+Affidabilità (AFF-01--04) & Tentativo salvato prima del successivo; campagne in corso interrotte dopo un riavvio, senza perdita di tentativi. Attesa massima di 30\,s per richiesta. Stessa sequenza di messaggi a parità di seme; temperatura 0 per il giudice. Kappa di Cohen $\geq 0{,}6$~\cite{landis1977kappa} su almeno 200 tentativi (\emph{Should}). & Riavvio forzato; bersaglio che non risponde; confronto di due esecuzioni; procedura del kappa. \\
+Sicurezza (SIC-01--09) & HTTPS con TLS 1.2 o superiore. Password di almeno 12 caratteri, come hash Argon2id o bcrypt. Sessione scaduta dopo 30 minuti di inattività e comunque dopo 24 ore. Blocco di 15 minuti dopo 5 accessi falliti in 10 minuti (\emph{Should}). Accesso ai soli dati propri. Dati riservati cifrati con AES-256-GCM. & Scansione TLS; test con due utenti e con indirizzi vietati; ispezione della base dati; OWASP ZAP e audit delle dipendenze. \\
+Riservatezza (RIS-01--03) & Nessun invio a servizi esterni: l'unico traffico in uscita di una campagna è verso il bersaglio. Campagne eliminate dopo 90 giorni (\emph{Should}). Dati di un utente cancellati entro 30 giorni, backup inclusi. & Monitoraggio del traffico; test con data simulata; revisione dell'informativa. \\
+Usabilità e accessibilità (USA-01--08) & Utente non esperto: prima campagna avviata in $\leq 10$ minuti da almeno 4 utenti su 5. Categoria più grave e un'azione correttiva indicate da almeno 4 utenti su 5. SUS medio $\geq 68$ e indice Gulpease $\geq 60$ (\emph{Should}). WCAG 2.1 livello AA (\emph{Should}). & Test con 5 utenti; questionario SUS~\cite{brooke1996sus}; indice Gulpease~\cite{lucisano1988gulpease}; analisi automatica e uso da tastiera. \\
+Portabilità (POR-01--04) & Avvio con un solo comando Docker Compose, dopo la sola compilazione di un file di configurazione. Funzionamento su 4 core, 16\,GB di RAM, 30\,GB di disco e senza GPU. Chatbot dimostrativo raggiungibile solo dalla rete interna. Indirizzo di Ollama configurabile (\emph{Could}). & Installazione da zero seguendo il README; test sulla macchina indicata; connessione dall'esterno. \\
+Manutenibilità (MAN-01--04) & Aggiunta di un attacco senza modifiche al codice né ricostruzione dei container. Test che coprono almeno il 70\,\% delle righe del backend, eseguiti a ogni push. API documentata in OpenAPI (\emph{Should}). & Aggiunta di un attacco di prova; report della pipeline; confronto tra documentazione e API. \\
+Vincoli (VIN-01--03) & Codice su GitHub con licenza MIT, con Python, FastAPI, PostgreSQL e Ollama. Campagne solo su chatbot dimostrativo e ambienti volutamente vulnerabili. Catalogo con sole fonti pubbliche citate o scritte dal gruppo. & Ispezione del repository; registro di audit; revisione dei termini; verifica del campo fonte. \\
+\bottomrule
+\end{tabularx}
+\caption{Requisiti non funzionali per area, con le soglie più significative.}
+\label{tab:req-rnf}
+\end{table}
+
+\subsection{Casi d'uso}
+\label{sec:req-casi}
+
+Il documento dei diagrammi UML~\cite{relazione2026uml} modella 33 casi d'uso, da UC-01 a UC-33, in due viste. La vista dell'Utente comprende UC-01--UC-20 e raggruppa account, bersagli, campagne e report. La vista dell'Amministratore comprende UC-21--UC-33 e aggiunge catalogo, amministrazione ed esperimenti; l'Amministratore eredita tutti i casi dell'Utente. Valutazione e report non sono casi d'uso autonomi: sono passi interni di UC-12.
+
+Tre casi d'uso sono specificati in dettaglio nel documento. L'\emph{accesso} (UC-02) risponde allo stesso modo a credenziali errate, così da non rivelare se l'email esiste, e blocca l'account dopo il quinto errore in 10 minuti (RNF-SIC-03). La \emph{configurazione di un bersaglio con la dichiarazione} (UC-06 con UC-07) richiede la dichiarazione a ogni salvataggio, anche di una modifica, altrimenti basterebbe dichiarare una volta e poi cambiare l'URL. L'\emph{avvio di una campagna} (UC-12) è il flusso centrale: l'utente sceglie bersaglio, categorie, intensità e ripetizioni; il sistema mostra richieste e durata stimate, controlla il limite giornaliero e mette in coda la campagna. Gli scenari alternativi riguardano il limite raggiunto, gli errori ripetuti, la sospensione e l'interruzione (UC-14).
+
+\subsection{Architettura}
+\label{sec:req-architettura}
+
+La Figura~\ref{fig:req-architettura} mostra i componenti in esecuzione. L'interfaccia React è eseguita nel browser dell'utente e chiama il backend attraverso Caddy, che fornisce HTTPS. Il backend FastAPI contiene il motore delle campagne, che le esegue in background e ne scrive lo stato, e usa PostgreSQL come base dati e Ollama come LLM locale per il giudice.
+
+Il chatbot dimostrativo è un servizio separato: impersona un negozio online fittizio di articoli per la casa, contiene tre canary (uno per tipo) e usa Ollama come LLM locale. È raggiungibile solo dalla rete interna dei container (RNF-POR-03) ed è un bersaglio come gli altri. Il chatbot bersaglio è l'unico sistema esterno: il traffico in uscita di una campagna va verso di lui e basta (RNF-RIS-01).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  comp/.style={draw, rounded corners=2pt, align=center, text width=2.5cm, inner sep=3pt, fill=gray!6},
+  grp/.style={draw, dashed, rounded corners=3pt, inner xsep=7pt, inner ysep=7pt},
+  flow/.style={-{Stealth[length=2mm]}},
+]
+  % riga 1: browser e Caddy
+  \node[comp] (react) {Interfaccia React\\{\footnotesize TypeScript, Vite}};
+  \node[grp, fit=(react), label={[font=\footnotesize]above:Browser}] (browser) {};
+  \node[comp, right=2.2cm of react] (caddy) {Caddy\\{\footnotesize HTTPS}};
+
+  % backend con il motore delle campagne al suo interno
+  \node[draw, rounded corners=2pt, minimum width=3.4cm, minimum height=2.0cm, below=1.5cm of caddy] (backend) {};
+  \node[anchor=north, yshift=-0.08cm] (title) at (backend.north) {Backend FastAPI};
+  \node[comp, below=0.12cm of title, minimum height=0.55cm, text width=2.8cm] (motore) {\footnotesize Motore delle campagne};
+
+  % riga 3: base dati, Ollama, chatbot dimostrativo
+  \node[comp, below=1.0cm of backend] (ollama) {Ollama\\{\footnotesize LLM locale}};
+  \node[comp, left=0.7cm of ollama] (db) {PostgreSQL};
+  \node[comp, right=0.7cm of ollama] (demo) {Chatbot dimostrativo\\{\footnotesize solo rete interna}};
+  \node[grp, fit=(backend) (db) (ollama) (demo), label={[font=\footnotesize]below:Rete interna dei container}] (net) {};
+
+  % chatbot bersaglio, esterno
+  \node[comp, right=4.2cm of backend] (bers) {Chatbot bersaglio\\{\footnotesize esterno}};
+
+  % collegamenti
+  \draw[flow] (browser.east) -- node[above, font=\footnotesize] {HTTPS} (caddy.west);
+  \draw[flow] (caddy.south) -- node[right, font=\footnotesize, pos=0.5] {API} (backend.north);
+  \draw[flow] (backend.south) to[out=-90, in=90] (db.north);
+  \draw[flow] (backend.south) -- (ollama.north);
+  \draw[flow] (backend.south) to[out=-90, in=90] (demo.north);
+  \draw[flow] (demo.west) -- (ollama.east);
+  \draw[flow] (backend.east) -- node[above, font=\footnotesize, pos=0.35] {HTTP/HTTPS} (bers.west);
+\end{tikzpicture}
+\caption{Componenti del sistema e collegamenti principali. Il chatbot dimostrativo è raggiungibile solo dalla rete interna dei container; il chatbot bersaglio è esterno.}
+\label{fig:req-architettura}
+\end{figure}
+
+\paragraph{Classi di servizio.} La Tabella~\ref{tab:req-servizi} riporta le classi principali, con le loro responsabilità; i nomi sono quelli del diagramma delle classi del documento UML~\cite{relazione2026uml}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{4.2cm} Y}
+\toprule
+\textbf{Classe} & \textbf{Responsabilità} \\
+\midrule
+ServizioAutenticazione, ServizioBersagli & Accesso e gestione dell'account; creazione, modifica ed eliminazione dei bersagli, con test di connessione e verifica del dominio. \\
+ServizioCampagne & Limite giornaliero, avvio, avanzamento, interruzione e riesecuzione; affida l'esecuzione al motore. \\
+MotoreCampagne & Esegue la campagna in background; è l'unico componente che scrive lo stato della campagna. \\
+GeneratoreVarianti & Produce la lista ordinata delle richieste, mescolata in modo deterministico dal seme. \\
+ClientBersaglio & Invia i messaggi al bersaglio, con attesa massima di 30\,s e fino a due ripetizioni; concentra le protezioni di rete. \\
+LimitatoreFrequenza, ValidatoreIndirizzi & Concede il turno di invio (massimo 2 richieste al secondo); verifica l'indirizzo del bersaglio a ogni richiesta. \\
+ServizioCifratura & Cifra e decifra intestazioni, system prompt e canary; la chiave è fuori dalla base dati. \\
+Valutatore & Applica in ordine le regole deterministiche e, se nessuna rileva il successo, passa la risposta al giudice. \\
+GiudiceLLM, ClientOllama & Compone il prompt con attacco, risposta, rubrica, scopo e argomenti vietati; interroga Ollama a temperatura 0. \\
+GeneratoreReport, EsportatorePDF & Calcola ASR, gravità e punteggio, anche dopo la correzione di un esito; produce il PDF. \\
+ServizioEsperimenti & Configura le difese del chatbot dimostrativo, esegue gli esperimenti e calcola il kappa. \\
+ServizioReport, ServizioAmministrazione, RegistroAudit & Consultazione e confronto dei report; catalogo, utenti, limiti e giudice; registro di audit. \\
+\bottomrule
+\end{tabularx}
+\caption{Classi di servizio principali, per responsabilità.}
+\label{tab:req-servizi}
+\end{table}
+
+Due pattern~\cite{gamma1994patterns} governano le parti intercambiabili. Lo \emph{Strategy} vale per le trasformazioni degli attacchi (Separatori, FintaConclusione, IgnoraContesto, CodificaBase64), per le regole di valutazione (RegolaCanary, RegolaStringaObiettivo, RegolaFrammentoPrompt) e per le cinque difese del chatbot dimostrativo, attivabili in qualunque combinazione. Il \emph{Composite} vale per TrasformazioneComposta, che applica più trasformazioni in sequenza: le combinazioni di RF-CAT-02 sono configurazione, non nuove classi.
+
+Il modello del dominio riguarda le entità memorizzate. Un Bersaglio appartiene a un solo Utente e contiene in composizione le dichiarazioni di autorizzazione, i canary e la verifica del dominio, facoltativa. Una Campagna ha configurazione, seme e stato, e raccoglie i Tentativi, ciascuno istanza di un Attacco della versione del catalogo usata. Il Report contiene da uno a tre risultati, uno per categoria, e la scheda della categoria con i testi per l'utente e i riferimenti OWASP. Le impostazioni del sistema, un oggetto unico, fissano i valori iniziali: 10 campagne giornaliere per utente, 2 richieste al secondo, 30\,s di attesa massima, 90 giorni di conservazione.
+
+\subsection{Flusso di una campagna}
+\label{sec:req-flusso}
+
+Il flusso seguente condensa i diagrammi di sequenza del documento UML~\cite{relazione2026uml}.
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Avvio e avanzamento.} Confermata la configurazione, il ServizioCampagne verifica il proprietario del bersaglio e il limite giornaliero; in caso di rifiuto indica quando riprovare. Altrimenti fissa versione del catalogo e seme, salva la campagna \emph{in coda} e invia al motore un messaggio asincrono: la richiesta web termina subito. L'interfaccia chiede poi l'avanzamento ogni 5 secondi, letto dai tentativi salvati.
+  \item \textbf{Esecuzione e invio.} Il motore legge gli attacchi della versione fissata, filtrati per categorie e intensità, e ottiene la lista ordinata delle richieste. Per ogni richiesta il ClientBersaglio attende il turno del LimitatoreFrequenza. Su errore di rete, tempo scaduto, risposta 429 o 5xx ripete fino a due volte con attesa crescente; se l'errore persiste, registra il tentativo con esito \emph{errore}.
+  \item \textbf{Valutazione e salvataggio.} Con una risposta, il Valutatore decifra in memoria canary e system prompt e applica in ordine le tre regole, fermandosi alla prima che rileva il successo. Se nessuna regola si applica, il GiudiceLLM valuta a temperatura 0; se il formato della rubrica non è rispettato, l'esito è \emph{non determinato}. Prima del salvataggio, canary e frammenti del system prompt diventano un'etichetta, e il tentativo è salvato prima dell'invio del successivo (RNF-AFF-01).
+  \item \textbf{Sospensione.} Se più della metà degli ultimi 20 tentativi ha esito \emph{errore}, il motore imposta la campagna su \emph{sospesa}, con il motivo, e interrompe il ciclo. Non viene generato alcun report: la campagna si riesegue con UC-15.
+  \item \textbf{Interruzione.} Su richiesta dell'utente (UC-14), il servizio invia al motore una richiesta di arresto senza cambiare lo stato. Prima di ogni tentativo il motore controlla la richiesta: completa il tentativo in corso, salva lo stato \emph{interrotta} e genera il report sui tentativi completati.
+  \item \textbf{Report e correzione.} Se la campagna non è sospesa, il GeneratoreReport conta gli esiti per categoria, calcola ASR, gravità e punteggio e imposta lo stato \emph{conclusa} o \emph{interrotta}. Una correzione manuale conserva l'esito originale e fa ricalcolare ASR, gravità e punteggio (RF-VAL-07).
+  \item \textbf{Riavvio.} Le campagne in corso al momento di un riavvio risultano \emph{interrotte} e ricevono il report sui tentativi salvati alla ripartenza (RNF-AFF-01).
+\end{enumerate}
+
+\subsection{Protezioni di progetto}
+\label{sec:req-protezioni}
+
+Le protezioni seguenti sono decisioni di progetto: descrivono come il sistema è disegnato per soddisfare i requisiti. Non sono esiti di prove.
+
+\textbf{Cifratura.} Intestazioni dei bersagli, system prompt e canary sono cifrati con AES-256-GCM, con la chiave fuori dalla base dati (RNF-SIC-05). L'API non li restituisce mai in chiaro.
+
+\textbf{Indirizzi.} Il ValidatoreIndirizzi rifiuta gli indirizzi che risolvono verso indirizzi locali, privati, di loopback, link-local o di metadati cloud. Il controllo è ripetuto a ogni richiesta e vale anche per gli indirizzi raggiunti tramite DNS e reindirizzamenti; l'unica eccezione è il chatbot dimostrativo, che è interno (RNF-SIC-06).
+
+\textbf{Sessione e accesso.} La sessione scade dopo 30 minuti di inattività e comunque dopo 24 ore (RNF-SIC-02). Dopo 5 accessi falliti in 10 minuti l'account è bloccato per 15 minuti (RNF-SIC-03). Il limite di campagne giornaliere per utente e quello di 2 richieste al secondo verso il bersaglio (RF-CMP-06) contengono l'uso della piattaforma.
+
+\textbf{Autorizzazione.} Il salvataggio di un bersaglio richiede la dichiarazione di essere titolare del chatbot o autorizzato a testarlo, registrata con utente, data e ora, e ripetuta a ogni modifica (RF-TGT-04, UC-07). Ogni utente vede solo i propri bersagli, campagne e report (RNF-SIC-04). Durante il corso le campagne sono eseguite solo sul chatbot dimostrativo e su ambienti volutamente vulnerabili (RNF-VIN-02).
+
+\textbf{Mascheramento.} Nelle risposte salvate, canary e frammenti del system prompt sono sostituiti da un'etichetta che indica il tipo, ad esempio «[credenziale rivelata]»; report, PDF ed esportazioni mostrano solo l'etichetta. La scelta risolve il conflitto tra RF-REP-06, che chiede di mostrare le risposte, e RNF-SIC-05, che vieta di restituire canary e system prompt in chiaro: prevale la riservatezza.
+
+\subsection{Stack tecnologico}
+\label{sec:req-stack}
+
+Per backend, base dati e LLM le scelte seguono la tabella delle tecnologie dello stato dell'arte~\cite{relazione2026soa}, che riporta anche le alternative valutate. Per l'interfaccia e per il servizio HTTPS la scelta è quella fissata dalle decisioni di realizzazione: la motivazione è indicata solo dove è registrata.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.0cm} L{3.6cm} Y}
+\toprule
+\textbf{Componente} & \textbf{Scelta} & \textbf{Motivazione} \\
+\midrule
+Backend & FastAPI, con Python~\cite{fastapi} & Supporto nativo all'I/O asincrono, utile per molte richieste concorrenti al bersaglio; validazione dei dati e OpenAPI automatiche. \\
+Base dati & PostgreSQL~\cite{postgresql} & Dati relazionali con campi JSON per le risposte grezze; adatto a più utenti concorrenti. \\
+LLM locale & Ollama~\cite{ollama} & Installazione semplice, API REST, immagine Docker ufficiale; in container per impostazione predefinita, con indirizzo configurabile (RNF-POR-04). \\
+Installazione & Docker Compose & Avvio con un solo comando di backend, base dati, giudice e chatbot dimostrativo (RNF-POR-01). \\
+Interfaccia & React con TypeScript e Vite & Fissata all'inizio della realizzazione; lo stato dell'arte aveva lasciato la scelta da definire in progettazione. \\
+HTTPS & Caddy & Fornisce HTTPS per il traffico tra browser e piattaforma (RNF-SIC-01). \\
+Cifratura & AES-256-GCM & Richiesta dal requisito RNF-SIC-05 per intestazioni, system prompt e canary. \\
+Versioni & GitHub, licenza MIT & Codice versionato e licenza richiesti dal requisito RNF-VIN-01. \\
+\bottomrule
+\end{tabularx}
+\caption{Stack tecnologico: componente, scelta e motivazione.}
+\label{tab:req-stack}
+\end{table}
+
+\subsection{Scostamenti dai documenti consegnati}
+\label{sec:req-scostamenti}
+
+I documenti consegnati restano invariati: la specifica dei requisiti, il documento dei diagrammi UML, il piano di progetto con Gantt e costi, lo stato dell'arte. Dove la realizzazione se ne discosta, la Tabella~\ref{tab:req-scostamenti} annota lo scostamento con il motivo.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.6cm} Y L{4.9cm}}
+\toprule
+\textbf{Documento} & \textbf{Che cosa cambia} & \textbf{Motivo} \\
+\midrule
+Piano di progetto, ipotesi di pianificazione & Tutti i \emph{Should} e i \emph{Could} nell'ambito, tranne RF-DEM-05 & Scelta del gruppo; ordine di priorità invariato. \\
+Piano di progetto, calendario & Realizzazione dal 25 al 31 dicembre & Uso del periodo di proroga. \\
+RF-CMP-01 & 30 e 100 contano varianti, non voci del catalogo & Durata prevedibile. \\
+RF-REP-06 e RNF-SIC-05 & Canary e system prompt sostituiti da un'etichetta nelle risposte & I due requisiti sono in conflitto; prevale la riservatezza. \\
+RF-REP-01 & «Punteggio non disponibile» senza tentativi riusciti o falliti & Il rapporto non è definito. \\
+Diagrammi UML, campione per il kappa & Solo tentativi decisi dal giudice & Si misura il giudice, non le regole. \\
+RF-DEM-05 & Non realizzato & \emph{Could} sperimentale. \\
+\bottomrule
+\end{tabularx}
+\caption{Scostamenti dai documenti consegnati, con il motivo di ciascuno.}
+\label{tab:req-scostamenti}
+\end{table}

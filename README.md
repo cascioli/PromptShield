@@ -6,6 +6,10 @@ Dato l'endpoint HTTP di un chatbot, PromptShield lo sottopone ad attacchi di pro
 
 Il software è in fase di sviluppo.
 
+## Avvio
+
+Serve Docker con Compose. Dopo aver compilato un file di configurazione, un solo comando avvia tutta la piattaforma: la procedura completa, compreso il certificato HTTPS locale, è in [codice/README.md](codice/README.md).
+
 ## Struttura del repository
 
 | Cartella | Contenuto |
@@ -14,8 +18,9 @@ Il software è in fase di sviluppo.
 | `requisiti/` | Specifica dei requisiti funzionali e non funzionali |
 | `gantt-costi/` | Pianificazione e stima dei costi |
 | `diagrammi-uml/` | Casi d'uso, classi e diagrammi di sequenza |
-| `docs/` | Indicazioni di consegna e indice delle fonti |
-| `codice/` | Codice sorgente (aggiunto con lo sviluppo) |
+| `relazione/` | Relazione finale (in redazione) |
+| `docs/` | Indicazioni di consegna, indice delle fonti e materiali per il test con gli utenti |
+| `codice/` | Codice sorgente, con le [istruzioni di avvio](codice/README.md) |
 
 I documenti dell'analisi e della progettazione sono stati prodotti tra novembre e dicembre 2026 e importati in questo repository il 25 dicembre 2026.
 

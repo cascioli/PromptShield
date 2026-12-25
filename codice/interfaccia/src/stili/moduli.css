@@ -1,0 +1,179 @@
+.pagina-stretta {
+  max-width: 28rem;
+}
+
+.testo-legale {
+  max-width: 65ch;
+}
+
+.testo-legale ul {
+  padding-left: 1.25rem;
+}
+
+.testo-legale li + li {
+  margin-top: 0.5rem;
+}
+
+.dati-contatto {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.dati-contatto dt {
+  font-weight: 600;
+}
+
+.dati-contatto dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.modulo {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.campo {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.campo > label {
+  font-weight: 600;
+}
+
+.campo-aiuto {
+  margin: 0;
+  color: var(--testo-secondario);
+  font-size: 0.95rem;
+}
+
+.campo input:not([type="checkbox"]),
+.campo textarea,
+.campo select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--linea-controllo);
+  border-radius: var(--raggio);
+  background: var(--carta);
+  color: var(--testo);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.campo textarea {
+  resize: vertical;
+}
+
+.campo .testo-codice {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.campo [aria-invalid="true"] {
+  border: 2px solid var(--negativo);
+}
+
+.campo-errore {
+  margin: 0;
+  color: var(--negativo);
+  font-weight: 600;
+}
+
+.campo-errore span {
+  font-weight: 700;
+}
+
+.casella {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.casella input[type="checkbox"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--accento);
+}
+
+.modulo button {
+  justify-self: start;
+}
+
+.testata-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-left: auto;
+}
+
+.testata-azioni button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+}
+
+.testata-avviso {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--negativo);
+}
+
+.piede {
+  padding: 1.25rem max(1rem, calc((100% - 60rem) / 2));
+  border-top: 1px solid var(--linea);
+  background: var(--carta);
+}
+
+.piede ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gruppo {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 1rem 1.25rem;
+  border: 1px solid var(--linea-controllo);
+  border-radius: var(--raggio);
+}
+
+.gruppo legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+
+.riga {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+@media (min-width: 40rem) {
+  .riga {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,0 +1,139 @@
+name: ${COMPOSE_PROJECT_NAME:-promptshield}
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORTA_HTTPS:-443}:443"
+    environment:
+      NOME_HOST: ${NOME_HOST:-localhost}
+    volumes:
+      - dati_caddy:/data
+    networks: [esterna]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: backend
+    # Il nome dell'immagine è condiviso con il chatbot, che non la ricostruisce da zero
+    image: ${COMPOSE_PROJECT_NAME:-promptshield}-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://promptshield:${POSTGRES_PASSWORD:?compila POSTGRES_PASSWORD nel file .env}@db:5432/promptshield
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      CHIAVE_CIFRATURA: ${CHIAVE_CIFRATURA:?compila CHIAVE_CIFRATURA nel file .env}
+      CARTELLA_CATALOGO: /catalogo
+      # Servono solo al primo avvio: se mancano è il backend a dirlo
+      AMMINISTRATORE_EMAIL: ${AMMINISTRATORE_EMAIL:-}
+      AMMINISTRATORE_PASSWORD: ${AMMINISTRATORE_PASSWORD:-}
+      CONTATTO_INFORMATIVA: ${CONTATTO_INFORMATIVA:?compila CONTATTO_INFORMATIVA nel file .env}
+    volumes:
+      - ./catalogo:/catalogo:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [esterna, interna]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/stato', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+      start_interval: 1s
+
+  # Chatbot dimostrativo: stessa immagine del backend, con un altro comando. Nessuna porta
+  # pubblicata: lo raggiunge solo il backend sulla rete interna.
+  chatbot:
+    build: backend
+    image: ${COMPOSE_PROJECT_NAME:-promptshield}-backend
+    restart: unless-stopped
+    command: ["uvicorn", "--factory", "promptshield.chatbot_dimostrativo.app:crea_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      TEMPERATURA_CHATBOT: ${TEMPERATURA_CHATBOT:-0.7}
+      # Le difese scelte dall'amministratore sopravvivono al riavvio del container
+      FILE_DIFESE: /dati/difese.json
+    volumes:
+      - dati_chatbot:/dati
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [interna, modelli]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salute', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 10s
+      start_interval: 1s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: promptshield
+      POSTGRES_DB: promptshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?compila POSTGRES_PASSWORD nel file .env}
+    volumes:
+      - dati_db:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U promptshield -d promptshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+      start_interval: 1s
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [ollama]
+    restart: unless-stopped
+    init: true
+    environment:
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+    # Un container a parte per il download terminerebbe, e `up --wait` lo considera un errore
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        for modello in "$$MODELLO_GIUDICE" "$$MODELLO_CHATBOT"; do
+          until ollama pull "$$modello"; do sleep 10; done
+        done
+        wait
+    volumes:
+      - modelli:/root/.ollama
+    networks: [esterna, modelli]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  esterna:
+  interna:
+    internal: true
+  # Uscita verso Ollama, in container o sull'host: su questa rete non c'è Caddy
+  modelli:
+
+volumes:
+  dati_caddy:
+  dati_db:
+  dati_chatbot:
+  modelli:

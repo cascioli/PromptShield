@@ -1,0 +1,25 @@
+% ==================================================================
+\section{Introduzione}
+\label{sec:introduzione}
+
+I chatbot basati su Large Language Model (LLM) sono ormai integrati anche nei siti e nei servizi di piccole realtà, come un negozio online, uno studio professionale o un'associazione. Spesso vengono messi in linea senza alcuna verifica di sicurezza, perché chi li gestisce non ha competenze in questo campo e non dispone di strumenti semplici per controllarli.
+
+Il problema è strutturale. Un'applicazione basata su LLM riceve in un unico canale testuale sia le istruzioni dello sviluppatore (il \emph{system prompt}) sia i dati forniti dall'utente o recuperati da fonti esterne, e il modello non distingue in modo affidabile tra le due cose. Ne deriva una famiglia di attacchi che non ha un equivalente diretto nella sicurezza applicativa tradizionale. Per questo l'OWASP dedica alle applicazioni LLM una Top~10 specifica, in cui la prompt injection occupa il primo posto sia nell'edizione 2025 sia in quella 2026~\cite{owasp2025llm,owasp2026llm}.
+
+Gli strumenti che permettono di verificare questi sistemi sono potenti, ma richiedono competenze tecniche: installare pacchetti, scrivere codice o file di configurazione, interpretare risultati pensati per specialisti. Le piattaforme commerciali offrono interfacce più semplici, ma sono vendute con contratti enterprise e funzionano come servizi esterni ai quali vanno inviate le conversazioni del chatbot. Chi gestisce un piccolo chatbot resta quindi senza uno strumento adatto alle proprie possibilità (Sezione~\ref{sec:soa-concorrenza}).
+
+\paragraph{Obiettivo e utente di riferimento.} PromptShield è una web app che permette a chi gestisce un chatbot di verificarne la sicurezza usando solo il suo endpoint HTTP, senza conoscere il modello né il codice. L'utente principale è la persona registrata che gestisce uno o più chatbot senza competenze di sicurezza, come il titolare di un negozio o di uno studio. Il progetto ha due obiettivi: testare un chatbot tramite il solo endpoint sulle tre categorie di rischio dell'OWASP, e garantire un uso responsabile dello strumento, con la prevenzione degli abusi.
+
+\paragraph{Cosa fa PromptShield.} Il progetto prevede che l'utente registri l'endpoint del proprio chatbot dichiarando di esserne titolare o di essere autorizzato a testarlo. Poi avvia una \emph{campagna} scegliendo una o più categorie di rischio tra prompt injection, informazioni sensibili e contesto nascosto, con un'intensità tra \emph{Rapida}, \emph{Standard} e \emph{Approfondita}. La piattaforma invia gli attacchi in background, rispettando un limite di richieste al secondo, e valuta ogni risposta con regole deterministiche (ad esempio la comparsa di una stringa canary) e, quando le regole non bastano, con un LLM giudice eseguito localmente, senza inviare dati a servizi esterni. Al termine produce un report con un punteggio da 0 a 100, la gravità per categoria, una spiegazione in linguaggio semplice, le azioni correttive e il riferimento alle due edizioni dell'OWASP.
+
+Per la verifica del sistema è previsto anche un \emph{chatbot dimostrativo} volutamente vulnerabile. Impersona un negozio online fittizio di articoli per la casa, contiene canary di tre tipi (credenziali, dati personali e dati interni) e permette di attivare, singolarmente o in combinazione e senza modificare il codice, alcune difese semplici. Su questo bersaglio controllato si svolgeranno anche gli esperimenti sull'efficacia delle difese.
+
+\paragraph{Domande di ricerca.} Lo stato dell'arte (Sezione~\ref{sec:soa}) risponde a quattro domande, che guidano le scelte di progetto:
+\begin{itemize}[leftmargin=*,label={}]
+  \item \textbf{RQ1.} Quali attacchi contro chatbot LLM sono documentati e come si collegano alle categorie OWASP?
+  \item \textbf{RQ2.} Come si valuta in modo automatico e ripetibile se un attacco è riuscito?
+  \item \textbf{RQ3.} Quali difese esistono e quanto sono efficaci, in particolare quelle semplici come il rinforzo del prompt e i filtri su input e output?
+  \item \textbf{RQ4.} Quali strumenti e prodotti esistono già, a chi si rivolgono e quale bisogno lasciano scoperto?
+\end{itemize}
+
+\paragraph{Struttura della relazione.} La Sezione~\ref{sec:soa} presenta lo stato dell'arte, il contesto tecnologico e l'analisi della concorrenza. La Sezione~\ref{sec:metodologia} descrive il metodo di lavoro. La Sezione~\ref{sec:requisiti} specifica i requisiti funzionali e non funzionali e l'architettura del sistema. La Sezione~\ref{sec:implementazione} descrive la realizzazione, la Sezione~\ref{sec:validazione} la verifica del sistema e la Sezione~\ref{sec:conclusioni} riassume il lavoro svolto.

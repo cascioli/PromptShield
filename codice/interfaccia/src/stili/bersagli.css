@@ -1,0 +1,84 @@
+.conferma {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--negativo);
+  border-radius: var(--raggio);
+  background: var(--fondo-negativo);
+}
+
+.conferma legend {
+  padding: 0 0.35rem;
+  background: var(--carta);
+  border-radius: var(--raggio);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.conferma p {
+  margin: 0 0 0.75rem;
+}
+
+.bersagli {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bersagli > li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.bersagli > li > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bersagli-nome {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.bersagli-url {
+  color: var(--testo-secondario);
+}
+
+.dati {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.dati dt {
+  font-weight: 600;
+}
+
+.dati dd {
+  min-width: 0;
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.dati .testo-grezzo {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .dati {
+    grid-template-columns: max-content 1fr;
+  }
+
+  .dati dd {
+    margin: 0;
+  }
+}

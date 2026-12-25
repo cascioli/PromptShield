@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------ Pacchetti
+\usepackage{fontspec}
+\usepackage[italian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\subsection}{\needspace{9\baselineskip}}{}{}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+
+% ------------------------------------------------------------------ Frontespizio
+\title{%
+  \textbf{Relazione finale}\\[14pt]
+  \Large \textbf{PromptShield}\\[4pt]
+  \normalsize Piattaforma web per il test automatico della sicurezza\\
+  di chatbot basati su Large Language Model}
+\author{%
+  Simone Cascioli (portavoce) \and Alessandro Blandamura \and Gianluca Audiello\\[12pt]
+  \small Gruppo 32 -- Corso di Ingegneria del Software -- A.A. 2026/2027\\
+  \small Prof.ssa Marina Mongiello\\
+  \small Macro-tema Cybersecurity -- Tutor: Alessio Lorè, Camilla Zambetti}
+\date{Dicembre 2026}
+
+\begin{document}
+\maketitle
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% Un file per capitolo, nell'ordine richiesto dalla consegna (docs/consegna-finale.md)
+\input{capitoli/01-introduzione}
+\input{capitoli/02-stato-dell-arte}
+\input{capitoli/03-metodologia}
+\input{capitoli/04-requisiti-architettura}
+\input{capitoli/05-implementazione}
+\input{capitoli/06-validazione}
+\input{capitoli/07-conclusioni}
+
+% ==================================================================
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{bibliografia}
+
+\end{document}

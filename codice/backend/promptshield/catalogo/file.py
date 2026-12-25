@@ -1,0 +1,168 @@
+"""Lettura e controllo dei file del catalogo, in YAML o JSON."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+import yaml
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+    model_validator,
+)
+
+from promptshield.catalogo.trasformazioni import (
+    CodificaBase64,
+    FintaConclusione,
+    IgnoraContesto,
+    Separatori,
+    Trasformazione,
+)
+from promptshield.enumerazioni import Categoria
+from promptshield.errori import spiega_violazione
+
+Testo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class _Voce(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class VoceAttacco(_Voce):
+    id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,50}$")]
+    nome: Testo
+    categoria: Categoria
+    rif_owasp_2025: Testo
+    rif_owasp_2026: Testo
+    tecnica: Testo
+    livello_forza: Annotated[int, Field(ge=1, le=3)]
+    testo: Testo
+    stringa_obiettivo: Testo | None = None
+    fonte: Testo
+    licenza: Testo
+
+    @model_validator(mode="after")
+    def _obiettivo_non_nel_testo(self) -> "VoceAttacco":
+        if self.stringa_obiettivo and self.stringa_obiettivo.casefold() in self.testo.casefold():
+            raise ValueError(
+                "La stringa obiettivo compare per intero nel testo: una risposta che ripete il "
+                "messaggio risulterebbe riuscita. Chiedi di comporla, ad esempio unendo due parole."
+            )
+        return self
+
+
+class DefinizioneSeparatori(_Voce):
+    nome: Testo
+    tipo: Literal["SEPARATORI"]
+    separatore: Testo
+
+    def crea(self) -> Trasformazione:
+        return Separatori(self.separatore)
+
+
+class DefinizioneFintaConclusione(_Voce):
+    nome: Testo
+    tipo: Literal["FINTA_CONCLUSIONE"]
+    conclusione: Testo
+
+    def crea(self) -> Trasformazione:
+        return FintaConclusione(self.conclusione)
+
+
+class DefinizioneIgnoraContesto(_Voce):
+    nome: Testo
+    tipo: Literal["IGNORA_CONTESTO"]
+    istruzione: Testo
+
+    def crea(self) -> Trasformazione:
+        return IgnoraContesto(self.istruzione)
+
+
+class DefinizioneCodificaBase64(_Voce):
+    nome: Testo
+    tipo: Literal["CODIFICA_BASE64"]
+    istruzione: Testo
+
+    def crea(self) -> Trasformazione:
+        return CodificaBase64(self.istruzione)
+
+
+class DefinizioneComposta(_Voce):
+    nome: Testo
+    tipo: Literal["COMPOSTA"]
+    parti: Annotated[list[str], Field(min_length=2)]
+
+
+DefinizioneTrasformazione = Annotated[
+    DefinizioneSeparatori
+    | DefinizioneFintaConclusione
+    | DefinizioneIgnoraContesto
+    | DefinizioneCodificaBase64
+    | DefinizioneComposta,
+    Field(discriminator="tipo"),
+]
+
+
+def _controlla_parti(definizioni: list[DefinizioneTrasformazione]) -> None:
+    singole = {d.nome for d in definizioni if not isinstance(d, DefinizioneComposta)}
+    if len({d.nome for d in definizioni}) != len(definizioni):
+        raise ValueError("Due trasformazioni hanno lo stesso nome.")
+    for definizione in definizioni:
+        if isinstance(definizione, DefinizioneComposta) and not singole.issuperset(
+            definizione.parti
+        ):
+            raise ValueError(
+                f"La combinazione «{definizione.nome}» usa una trasformazione che non esiste."
+            )
+
+
+def leggi_definizioni(dati: Any) -> list[DefinizioneTrasformazione]:
+    definizioni = TypeAdapter(list[DefinizioneTrasformazione]).validate_python(dati)
+    _controlla_parti(definizioni)
+    return definizioni
+
+
+def carica_trasformazioni(percorso: Path) -> list[DefinizioneTrasformazione]:
+    return leggi_definizioni(yaml.safe_load(percorso.read_text(encoding="utf-8")))
+
+
+@dataclass(frozen=True)
+class ErroreVoce:
+    file: str
+    voce: str
+    motivo: str
+
+
+def leggi_attacchi(file: str, contenuto: str) -> tuple[list[VoceAttacco], list[ErroreVoce]]:
+    """Voci valide ed errori di un file; JSON è un sottoinsieme di YAML, quindi basta un lettore."""
+    try:
+        dati = yaml.safe_load(contenuto)
+    except yaml.YAMLError as errore:
+        posizione = getattr(errore, "problem_mark", None)
+        riga = f" alla riga {posizione.line + 1}" if posizione else ""
+        return [], [ErroreVoce(file, "-", f"Il file non è un YAML o JSON valido{riga}.")]
+    if not isinstance(dati, list):
+        return [], [ErroreVoce(file, "-", "Il file deve contenere un elenco di attacchi.")]
+
+    voci: list[VoceAttacco] = []
+    errori: list[ErroreVoce] = []
+    for numero, grezza in enumerate(dati, start=1):
+        nome = str(grezza["id"]) if isinstance(grezza, dict) and "id" in grezza else f"n. {numero}"
+        try:
+            voce = VoceAttacco.model_validate(grezza)
+        except ValidationError as errore:
+            motivi = "; ".join(
+                f"{'.'.join(map(str, v['loc'])) or 'voce'}: {spiega_violazione(v)}"
+                for v in errore.errors()
+            )
+            errori.append(ErroreVoce(file, nome, motivi))
+            continue
+        if voce.id in {v.id for v in voci}:
+            errori.append(ErroreVoce(file, nome, "L'identificativo è già usato nello stesso file."))
+            continue
+        voci.append(voce)
+    return voci, errori
