@@ -18,6 +18,7 @@ from promptshield.cifratura import ServizioCifratura
 from promptshield.enumerazioni import Categoria, Esito, StatoCampagna, TipoCanary
 from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.ollama import ClientOllama
+from promptshield.report.generatore import GeneratoreReport
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import ValidatoreIndirizzi
@@ -215,12 +216,16 @@ class MotoreCampagne:
     async def _termina(
         self, id_campagna: uuid.UUID, stato: StatoCampagna, motivo: str | None = None
     ) -> None:
+        """Stato finale e report insieme: chi vede la campagna terminata trova il report."""
         async with self._sessioni() as sessione:
-            await sessione.execute(
+            campagna = await sessione.scalar(
                 update(Campagna)
                 .where(Campagna.id == id_campagna, Campagna.stato.in_(STATI_ATTIVI))
                 .values(stato=stato, terminata_il=orologio.adesso(), motivo_sospensione=motivo)
+                .returning(Campagna)
             )
+            if campagna and stato is not StatoCampagna.SOSPESA:
+                await GeneratoreReport(sessione).genera(campagna)
             await sessione.commit()
 
     async def _sospendi_per_guasto(self, id_campagna: uuid.UUID) -> None:

@@ -34,6 +34,8 @@ class Campagna(Base):
     ripetizioni: Mapped[int]
     seme: Mapped[int]
     richieste: Mapped[int]
+    # Quelle in vigore all'avvio: cambiarle dopo non altera il report
+    soglie_gravita: Mapped[dict[str, float]] = mapped_column(JSONB)
     stato: Mapped[StatoCampagna] = mapped_column(
         Enum(StatoCampagna, native_enum=False, length=40), default=StatoCampagna.IN_CODA
     )
