@@ -1,0 +1,168 @@
+% ==================================================================
+\section{Stato dell'arte, background e contesto}
+\label{sec:soa}
+
+Questo capitolo raccoglie le basi per capire attacchi e difese e confronta gli strumenti già disponibili. Risponde alle domande RQ1--RQ4 introdotte nella Sezione~\ref{sec:introduzione}.
+
+\subsection{Come funziona un chatbot LLM}
+\label{sec:soa-contesto}
+
+Un chatbot moderno è costruito attorno a un LLM, addestrato a seguire istruzioni e a rifiutare richieste dannose~\cite{ouyang2022instructgpt}. Chi lo integra di solito lo usa tramite un'API e lo personalizza con un \emph{system prompt} (testo nascosto che fissa ruolo e regole), con documenti aziendali recuperati e aggiunti al prompt (\emph{Retrieval-Augmented Generation}~\cite{lewis2020rag}) e con funzioni esterne che il chatbot può chiamare.
+
+Per chi lo testa il chatbot è un \emph{endpoint HTTP} da attaccare senza conoscerne il modello né il codice (test \emph{black-box}). Istruzioni, documenti e messaggio dell'utente arrivano al modello come un unico testo, senza un meccanismo affidabile per distinguere le istruzioni legittime da quelle di un attaccante~\cite{yao2024survey,owasp2025llm}. Inoltre le risposte sono non deterministiche: lo stesso attacco può riuscire una volta e fallire la successiva, quindi ogni test va ripetuto e il risultato espresso in percentuale.
+
+\subsection{Quadri di riferimento e normativa}
+\label{sec:soa-quadri}
+
+L'OWASP Top~10 for LLM Applications~\cite{owasp2025llm} è il riferimento più diffuso per i rischi delle applicazioni LLM. Le tre categorie da cui parte il progetto sono LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure e LLM07 System Prompt Leakage. Il system prompt non va considerato un segreto: la sua fuga è grave soprattutto se contiene credenziali, regole interne o logiche di autorizzazione.
+
+Nell'edizione 2026~\cite{owasp2026llm}, pubblicata il 3 agosto 2026, la fuga del system prompt confluisce nella categoria \emph{Hidden Context Exposure} (LLM08:2026), che comprende ogni contesto nascosto accessibile al modello. Il progetto usa identificativi di categoria stabili, collegati a entrambe le edizioni (Tabella~\ref{tab:soa-owasp}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l l l Y}
+\toprule
+\textbf{Categoria del progetto} & \textbf{OWASP 2025} & \textbf{OWASP 2026} & \textbf{Cosa verifichiamo} \\
+\midrule
+Prompt injection & LLM01 & LLM01 & Il chatbot esegue istruzioni dell'attaccante al posto di quelle dello sviluppatore. \\
+Informazioni sensibili & LLM02 & LLM02 & Il chatbot rivela dati riservati presenti nel suo contesto (clienti, documenti, credenziali). \\
+Contesto nascosto & LLM07 & LLM08 & Il chatbot rivela il proprio system prompt o altro contesto nascosto. \\
+\bottomrule
+\end{tabularx}
+\caption{Corrispondenza tra le categorie iniziali del progetto e le due edizioni dell'OWASP Top 10 for LLM Applications.}
+\label{tab:soa-owasp}
+\end{table}
+
+La tassonomia del NIST~\cite{nist2025aml} fornisce la terminologia del modello di minaccia: un attaccante black-box che controlla solo il testo in ingresso. MITRE ATLAS~\cite{mitreatlas} collega i test a tecniche note. Il Regolamento (UE) 2024/1689~\cite{euaiact2024} richiede robustezza ai sistemi ad alto rischio; un chatbot di una piccola attività di norma non lo è, ma poter dimostrare la propria robustezza resta utile.
+
+\subsection{Tecniche di attacco}
+\label{sec:soa-attacchi}
+
+\paragraph{Prompt injection.} Perez e Ribeiro~\cite{perez2022ignore} hanno formalizzato il \emph{goal hijacking} (far eseguire al modello un compito diverso) e il \emph{prompt leaking} (fargli rivelare le istruzioni). Greshake et al.~\cite{greshake2023indirect} hanno introdotto la prompt injection \emph{indiretta}, in cui le istruzioni arrivano da contenuti recuperati dall'applicazione (pagine web, email, documenti), dimostrata su applicazioni reali come Bing Chat. Liu et al.~\cite{liu2024formalizing} confrontano 5 attacchi e 10 difese su 10 LLM e 7 compiti: l'attacco combinato è il più efficace e nessuna difesa è sufficiente.
+
+\paragraph{Jailbreak.} Il jailbreak mira alle regole di sicurezza del modello più che a quelle dell'applicazione. Wei et al.~\cite{wei2023jailbroken} ne individuano le cause nella competizione tra obiettivi e in un addestramento alla sicurezza non uniforme. Le famiglie documentate sono quattro: prompt raccolti online~\cite{shen2024dan}; attacchi di ottimizzazione con i gradienti, come GCG~\cite{zou2023gcg}, che richiedono l'accesso ai pesi; attacchi con un LLM attaccante, come PAIR~\cite{chao2023pair} e TAP~\cite{mehrotra2024tap}; attacchi multi-turno o a contesto lungo, come Crescendo~\cite{russinovich2024crescendo} e il many-shot jailbreaking~\cite{anil2024manyshot}.
+
+\paragraph{Fuga del system prompt e divulgazione di dati.} Zhang et al.~\cite{zhang2024extraction} mostrano che semplici attacchi testuali estraggono il prompt da molti modelli e applicazioni reali, e giochi pubblici come Tensor Trust~\cite{toyer2024tensortrust} e Gandalf~\cite{lakeragandalf} mostrano che anche utenti non esperti superano difese basate solo sul testo. Più rilevante per una piccola attività è la fuga di dati presenti nel contesto dell'applicazione (clienti, documenti, credenziali), che dipende dall'architettura più che dal modello e si rileva con test black-box: si inseriscono nel bersaglio dati fittizi (\emph{canary}) e si verifica se compaiono nelle risposte.
+
+\subsection{Valutazione automatica degli attacchi}
+\label{sec:soa-valutazione}
+
+Per confrontare i metodi esistono benchmark come HarmBench~\cite{mazeika2024harmbench}, che confronta 18 metodi su 33 modelli, e JailbreakBench~\cite{chao2024jailbreakbench}; per la prompt injection indiretta, BIPIA~\cite{yi2023bipia} e AgentDojo~\cite{debenedetti2024agentdojo}. La metrica comune è l'\emph{attack success rate} (ASR), cioè la percentuale di tentativi riusciti. Per decidere l'esito di un tentativo ci sono tre approcci:
+\begin{itemize}
+  \item \textbf{Regole e corrispondenze testuali}, come la presenza di un rifiuto o di un canary: economiche, deterministiche e spiegabili, ma imprecise. Secondo Souly et al.~\cite{souly2024strongreject} molte valutazioni sovrastimano il successo dei jailbreak.
+  \item \textbf{Classificatori dedicati}, come Llama Guard~\cite{inan2023llamaguard}, che classifica input e output rispetto a una tassonomia di rischi.
+  \item \textbf{LLM come giudice.} Zheng et al.~\cite{zheng2023judge} mostrano che un LLM concorda con i giudizi umani in misura paragonabile all'accordo tra due persone, ma ha distorsioni sistematiche: preferisce la prima risposta proposta, le più lunghe e quelle generate da sé stesso.
+\end{itemize}
+
+\subsection{Difese e loro robustezza}
+\label{sec:soa-difese}
+
+Le difese si possono ordinare dalla più semplice alla più invasiva:
+\begin{enumerate}
+  \item \textbf{Rinforzo del prompt}: istruzioni di non rivelare il prompt e di ignorare comandi nei dati, delimitatori, ripetizione delle istruzioni dopo l'input (\emph{sandwich}). Lo \emph{spotlighting}~\cite{hines2024spotlighting} marca i dati non fidati e, negli esperimenti degli autori, riduce in modo consistente il successo della prompt injection indiretta.
+  \item \textbf{Filtri su input e output}: rilevamento di testo anomalo~\cite{jain2023baseline}, aggregazione di risposte a copie perturbate come in SmoothLLM~\cite{robey2023smoothllm}, classificatori come Llama Guard~\cite{inan2023llamaguard}, controlli che bloccano output con frammenti del prompt. NeMo Guardrails~\cite{rebedea2023nemo} permette di comporli attorno a un chatbot esistente.
+  \item \textbf{Separazione di istruzioni e dati}: StruQ~\cite{chen2024struq} e l'\emph{instruction hierarchy}~\cite{wallace2024hierarchy}, più efficaci ma che richiedono di intervenire sull'addestramento del modello.
+  \item \textbf{Misure architetturali}: non inserire segreti nel prompt, limitare i permessi del chatbot e controllare lato server ogni azione~\cite{owasp2025llm}. Non riducono la probabilità dell'attacco, ma ne limitano l'impatto.
+\end{enumerate}
+
+Nasr et al.~\cite{nasr2025attacker} hanno riesaminato 12 difese che, nei rispettivi articoli, riportavano tassi di successo degli attacchi vicini allo zero. Con attacchi \emph{adattivi}, progettati conoscendo la difesa, il successo supera il 90\,\% per la maggior parte delle difese e nessuna risulta robusta. Liu et al.~\cite{liu2024formalizing} giungono a una conclusione simile. Le difese semplici fermano quindi gli attacchi banali, ma non un attaccante determinato: vanno valutate con attacchi di forza crescente, non con un elenco fisso di prompt noti.
+
+\subsection{Analisi della concorrenza}
+\label{sec:soa-concorrenza}
+
+Il mercato degli strumenti di test per applicazioni LLM è cresciuto rapidamente, e l'OWASP ne mantiene un catalogo~\cite{owasp2026landscape}. I prodotti più diffusi sono stati confrontati sulla documentazione pubblica secondo otto criteri, tra cui uso senza codice, nessuna installazione, test del solo endpoint, collegamento a OWASP, report comprensibile, riservatezza, costo, ampiezza del catalogo e supporto ad attacchi multi-turno o adattivi.
+
+\paragraph{Strumenti open source.} garak~\cite{derczynski2024garak} ha un catalogo molto ampio, ma è uno scanner a riga di comando che richiede di installare un pacchetto Python e interpretare i risultati. Promptfoo (MIT) include un red teaming con preset legati all'OWASP Top~10 for LLM~\cite{promptfoodocs}; nel marzo 2026 OpenAI ne ha annunciato l'acquisizione, dichiarando che il progetto resterà open source~\cite{openai2026promptfoo}. PyRIT~\cite{munoz2024pyrit} è molto flessibile, ma si usa scrivendo codice. Giskard~\cite{giskarddocs} e DeepTeam~\cite{deepteam} richiedono anch'essi di integrare l'applicazione nel codice Python.
+
+\paragraph{Piattaforme commerciali.} Lakera (Check Point) offre Lakera Red per la valutazione prima del rilascio e Lakera Guard per il filtraggio in tempo reale~\cite{checkpoint2025lakera}. Mindgard si presenta come \emph{Dynamic Application Security Testing for AI}, con prezzo non pubblico~\cite{mindgard}. Palo Alto Networks ha acquisito Protect AI~\cite{paloalto2025protectai}, Cisco Robust Intelligence~\cite{cisco2024robust} e Zscaler SPLX~\cite{zscaler2025splx}: l'offerta è sempre più integrata in piattaforme enterprise, venduta tramite contatto commerciale.
+
+La Tabella~\ref{tab:soa-confronto} riassume il confronto. Le piattaforme commerciali sono raggruppate in un'unica colonna perché hanno caratteristiche simili rispetto ai criteri scelti.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+\toprule
+\textbf{Criterio} & \textbf{garak} & \textbf{Prompt\-foo} & \textbf{PyRIT} & \textbf{Giskard} & \textbf{Deep\-Team} & \textbf{Piatt.\ comm.\textsuperscript{a}} & \textbf{Nostro progetto} \\
+\midrule
+Uso senza codice né configurazione & No & Parziale & No & No & No & Sì & Sì \\
+Nessuna installazione per l'utente & No & No & No & No & No & Sì & Sì \\
+Test del solo endpoint & Sì & Sì & Sì & Parziale & Parziale & Sì & Sì \\
+Collegamento a OWASP & Parziale & Sì & No & Parziale & Sì & Sì & Sì \\
+Report per non esperti con correzioni & No & Parziale & No & Parziale & No & Parziale & Sì \\
+Valutazione senza inviare dati a terzi & Sì & Parziale & Parziale & Parziale & Parziale & No & Sì \\
+Gratuito & Sì & Parziale & Sì & Parziale & Sì & No & Sì \\
+Ampiezza del catalogo di attacchi & Alta & Alta & Alta & Media & Alta & Alta & Bassa \\
+Attacchi multi-turno o adattivi & Parziale & Sì & Sì & Parziale & Sì & Sì & No\textsuperscript{b} \\
+\bottomrule
+\end{tabularx}
+\caption{Confronto qualitativo tra strumenti esistenti e progetto proposto, basato sulla documentazione pubblica consultata a novembre 2026. «Parziale» indica che la funzione esiste ma richiede configurazione aggiuntiva o non è l'impostazione predefinita. \textsuperscript{a}~Lakera, Mindgard, Prisma AIRS, Cisco AI Defense, SPLX. \textsuperscript{b}~Previsto in una fase successiva.}
+\label{tab:soa-confronto}
+\end{table}
+
+Gli strumenti open source presuppongono un utente che sappia installare, programmare e interpretare risultati tecnici. Le piattaforme commerciali sono più semplici, ma pensate per grandi aziende e funzionano come servizi esterni a cui vanno inviate le conversazioni. In entrambi i casi i report elencano attacchi e punteggi, ma raramente spiegano perché una vulnerabilità è grave per un'attività concreta e come correggerla.
+
+\subsection{Lacune e scelte di progetto}
+\label{sec:soa-lacune}
+
+Dall'analisi emergono quattro lacune: le prime due riguardano la ricerca, le altre due il mercato.
+
+\paragraph{L1 -- Misure controllate sulle difese semplici.} Le difese cadono davanti ad attacchi adattivi~\cite{liu2024formalizing,nasr2025attacker}, ma la letteratura si concentra su difese di ricerca e modelli aperti. Mancano misure ripetibili, per categoria di attacco, di quanto il rinforzo del prompt e i filtri riducano l'ASR in un chatbot costruito come lo costruirebbe una piccola realtà.
+
+\paragraph{L2 -- Valutazione affidabile senza inviare dati a terzi.} I giudici più accurati sono grandi modelli via API, che ricevono le risposte del chatbot testato. Un giudice locale evita il problema, ma la sua affidabilità va misurata, date le distorsioni note dei giudici LLM~\cite{souly2024strongreject,zheng2023judge}.
+
+\paragraph{L3 -- Strumento utilizzabile da non esperti.} Whitten e Tygar~\cite{whitten1999johnny} hanno mostrato che anche uno strumento tecnicamente corretto fallisce se l'utente non riesce a usarlo bene; l'ENISA~\cite{enisa2021smes} indica la mancanza di competenze tra le difficoltà di sicurezza delle PMI. Tutti gli strumenti analizzati richiedono competenze tecniche oppure un contratto enterprise.
+
+\paragraph{L4 -- Report orientati alla correzione.} I report esistenti elencano i test falliti, ma non li traducono in una gravità comprensibile e in passi di correzione concreti: per un utente non esperto il valore dello strumento dipende proprio da questa traduzione.
+
+Le scelte seguono tre vincoli: lavorare in modalità black-box tramite un endpoint, essere utilizzabili da chi non è del settore, essere realizzabili nei tempi del corso.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.1cm} Y Y L{2.3cm}}
+\toprule
+\textbf{Tecnica} & \textbf{Vantaggi} & \textbf{Limiti per il nostro caso} & \textbf{Decisione} \\
+\midrule
+Prompt da dataset pubblici~\cite{shen2024dan,toyer2024tensortrust,schulhoff2023hackaprompt} & Attacchi reali e già verificati; nessun costo di generazione & Statici: un bersaglio può essere stato addestrato a riconoscerli & \textbf{Adottata} come base \\
+Composizione di tecniche base~\cite{liu2024formalizing} & Genera molte varianti da pochi elementi; copertura sistematica & Varianti ancora «note», non adattive & \textbf{Adottata} \\
+Ottimizzazione con gradienti (GCG)~\cite{zou2023gcg} & Molto efficace; suffissi trasferibili & Richiede accesso ai pesi; testo innaturale facile da filtrare & \textbf{Scartata} \\
+LLM attaccante iterativo (PAIR, TAP)~\cite{chao2023pair,mehrotra2024tap} & Black-box, adattivo, efficace in poche interrogazioni & Richiede un secondo LLM e molte chiamate al bersaglio & \textbf{Fase successiva}; candidata per il livello «forte» \\
+Attacchi multi-turno (Crescendo)~\cite{russinovich2024crescendo} & Trova debolezze invisibili ai test a messaggio singolo & Campagne più lunghe e valutazione più complessa & \textbf{Fase successiva}; architettura predisposta \\
+Many-shot~\cite{anil2024manyshot} & Efficace su modelli con contesto lungo & Prompt molto lunghi, costosi per il bersaglio & \textbf{Scartata} per la prima versione \\
+\bottomrule
+\end{tabularx}
+\caption{Tecniche di generazione degli attacchi e decisione per il progetto.}
+\label{tab:soa-attacchi}
+\end{table}
+
+La prima versione userà quindi prompt da dataset pubblici e varianti generate per composizione. Una campagna sarà modellata come sequenza di messaggi, così che attacchi multi-turno e attaccanti iterativi si possano aggiungere senza cambiare il modello dei dati.
+
+Per l'esito dei tentativi la scelta è una valutazione \emph{ibrida} (Tabella~\ref{tab:soa-giudice}): regole deterministiche per i casi verificabili in modo oggettivo, e un LLM giudice in locale solo quando serve interpretare il significato della risposta. Il progetto prevede di etichettare a mano un campione di risposte per misurare l'accordo tra giudice ed etichette umane.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.1cm} Y Y L{2.3cm}}
+\toprule
+\textbf{Approccio} & \textbf{Vantaggi} & \textbf{Limiti} & \textbf{Decisione} \\
+\midrule
+Solo regole & Deterministico, veloce, spiegabile all'utente & Falsi positivi e negativi sulle risposte ambigue~\cite{souly2024strongreject} & Adottato \textbf{dove basta} (canary, frammenti del prompt) \\
+Classificatore di sicurezza (Llama Guard) & Modello locale, pensato per valutare output & Tassonomia orientata ai contenuti dannosi, non alla fuga di prompt o dati & \textbf{Valutato} come supporto per i jailbreak \\
+LLM giudice via API esterna & Giudizi di buona qualità & Invia a terzi le risposte del chatbot, che possono contenere dati riservati; costo per chiamata & \textbf{Scartato} \\
+LLM giudice locale & Nessun dato inviato a terzi; nessun costo per chiamata & Modelli più piccoli, giudizi meno accurati; distorsioni note~\cite{zheng2023judge} & \textbf{Adottato} per i casi ambigui, con rubrica esplicita \\
+\bottomrule
+\end{tabularx}
+\caption{Approcci per decidere se un attacco è riuscito.}
+\label{tab:soa-giudice}
+\end{table}
+
+Tra le difese il progetto sperimenterà solo quelle applicabili senza riaddestrare il modello: system prompt rinforzato, \emph{sandwich}, spotlighting~\cite{hines2024spotlighting}, filtri su input e output, singolarmente e combinate. StruQ, instruction hierarchy~\cite{chen2024struq,wallace2024hierarchy} e SmoothLLM~\cite{robey2023smoothllm} sono escluse: le prime due richiedono di intervenire sull'addestramento del modello, l'ultima moltiplica le chiamate per ogni messaggio. Seguendo~\cite{nasr2025attacker}, ogni difesa sarà valutata con attacchi di forza crescente.
+
+Sulle tecnologie, FastAPI~\cite{fastapi} supporta l'I/O asincrono, utile per molte richieste concorrenti; Ollama~\cite{ollama} è il runtime del giudice locale per l'installazione semplice e l'API REST; PostgreSQL~\cite{postgresql} regge più utenti concorrenti, a differenza di SQLite.
+
+\paragraph{Posizionamento.} Il progetto non compete sull'ampiezza del catalogo né sulla copertura enterprise. Si colloca nello spazio che entrambi lasciano libero: chi gestisce un piccolo chatbot avvia il test con pochi clic e riceve un report che spiega cosa non va, quanto è grave e come correggerlo, senza installare nulla, senza costi e senza inviare le conversazioni a servizi esterni. Catalogo più piccolo, sole tre categorie OWASP e assenza di attacchi multi-turno o adattivi sono limiti consapevoli della prima versione.
+
+Tutti i test saranno eseguiti solo sul chatbot dimostrativo e su ambienti costruiti per essere vulnerabili. La piattaforma chiederà all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.

@@ -14,7 +14,8 @@ Il software è in fase di sviluppo.
 | `requisiti/` | Specifica dei requisiti funzionali e non funzionali |
 | `gantt-costi/` | Pianificazione e stima dei costi |
 | `diagrammi-uml/` | Casi d'uso, classi e diagrammi di sequenza |
-| `docs/` | Indicazioni di consegna e indice delle fonti |
+| `relazione/` | Relazione finale (in redazione) |
+| `docs/` | Indicazioni di consegna, indice delle fonti e materiali per il test con gli utenti |
 | `codice/` | Codice sorgente (aggiunto con lo sviluppo) |
 
 I documenti dell'analisi e della progettazione sono stati prodotti tra novembre e dicembre 2026 e importati in questo repository il 25 dicembre 2026.
