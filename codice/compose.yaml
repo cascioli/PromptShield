@@ -65,6 +65,10 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
       TEMPERATURA_CHATBOT: ${TEMPERATURA_CHATBOT:-0.7}
+      # Le difese scelte dall'amministratore sopravvivono al riavvio del container
+      FILE_DIFESE: /dati/difese.json
+    volumes:
+      - dati_chatbot:/dati
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [interna, modelli]
@@ -131,4 +135,5 @@ networks:
 volumes:
   dati_caddy:
   dati_db:
+  dati_chatbot:
   modelli:

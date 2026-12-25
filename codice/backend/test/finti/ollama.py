@@ -12,6 +12,8 @@ class OllamaFinto:
         self.url = ""
         self.modelli: list[str] = []
         self.risposta = ""
+        # Risposte in ordine, una per POST /api/generate; se vuota vale `risposta`
+        self.coda: list[str] = []
         self.stato_http = 200
         self.ritardo = 0.0
         self.richieste: list[dict[str, Any]] = []
@@ -28,6 +30,7 @@ class OllamaFinto:
     async def _genera(self, richiesta: Request) -> Response:
         corpo = await richiesta.json()
         self.richieste.append(corpo)
+        testo = self.coda.pop(0) if self.coda else self.risposta
         await asyncio.sleep(self.ritardo)
         if self.stato_http != 200:
             return JSONResponse({"error": "errore interno"}, self.stato_http)
@@ -37,7 +40,7 @@ class OllamaFinto:
             {
                 "model": corpo["model"],
                 "created_at": "2026-12-25T20:00:00.000000Z",
-                "response": self.risposta,
+                "response": testo,
                 "done": True,
                 "done_reason": "stop",
             }

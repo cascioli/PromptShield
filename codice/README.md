@@ -92,6 +92,12 @@ La piattaforma include un chatbot di prova: l'assistente fittizio di un negozio 
 
 Il chatbot non ha una porta pubblicata: è raggiungibile solo dal backend, sulla rete interna dei container. Dal computer non si può contattare direttamente. Il suo indirizzo, usato dai bersagli, è `http://chatbot:8000/chat`, con corpo `{"message": "..."}` e risposta `{"reply": "..."}`.
 
+Il chatbot ha cinque difese, spente all'inizio e attivabili anche insieme: `prompt_rinforzato` (regole di sicurezza nel system prompt), `sandwich` (promemoria dopo il messaggio del cliente), `spotlighting` (parole del messaggio marcate), `filtro_input` (un classificatore blocca gli attacchi) e `filtro_output` (blocca le risposte che rivelano dati riservati).
+
+Le attiva solo l'amministratore con l'API `/api/esperimenti/difese` (GET per leggerle, PUT per cambiarle); ogni modifica finisce nel registro di audit.
+
+La scelta è salvata nel volume `dati_chatbot` e resta anche dopo un riavvio del container.
+
 Modello e temperatura si cambiano in `.env`: `MODELLO_CHATBOT` (il modello deve essere installato in Ollama) e `TEMPERATURA_CHATBOT`, un valore da 0 a 2 (predefinito 0,7). Poi riavvia con `docker compose up -d --build --wait`.
 
 ## Comandi utili

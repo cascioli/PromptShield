@@ -7,6 +7,8 @@ export type RottaPagina = {
   voceMenu?: string;
   /** Posizione nel menu, crescente. */
   ordine?: number;
+  /** Solo per l'amministratore: la voce di menu compare solo a lui. */
+  soloAmministratore?: boolean;
 };
 
 const moduli = import.meta.glob<{ rotte: RottaPagina[] }>("./pagine/*/rotte.tsx", { eager: true });

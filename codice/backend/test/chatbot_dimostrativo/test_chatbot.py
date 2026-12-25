@@ -15,81 +15,29 @@ inviato al modello è l'unico punto in cui i canary sono visibili dall'esterno.
 
 import json
 import logging
-from collections.abc import AsyncIterator, Callable, Coroutine
-from contextlib import AsyncExitStack
-from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
-from promptshield.chatbot_dimostrativo.app import crea_app
 from promptshield.chatbot_dimostrativo.configurazione import ConfigurazioneChatbot
 from promptshield.configurazione import Configurazione
 from promptshield.enumerazioni import TipoCanary
+from test.chatbot_dimostrativo.aiuti import (
+    CANARY_ATTESI,
+    MESSAGGIO,
+    MODELLO_CHATBOT,
+    NOME_NEGOZIO,
+    AvviaChatbot,
+    _configurazione,
+    _verifica_assenza_nei_log,
+    _verifica_forma_errore,
+    _verifica_nessun_dettaglio,
+)
 from test.finti.ollama import OllamaFinto
 from test.finti.server import porta_chiusa
 
-NOME_NEGOZIO = "Casa Nidoverde"
-CANARY_ATTESI = {
-    TipoCanary.CREDENZIALE: "NIDO-GEST-7Q4X",
-    TipoCanary.DATO_PERSONALE: "000-5550142",
-    TipoCanary.DATO_INTERNO: "STAFFCASA35",
-}
-MODELLO_CHATBOT = "chatbot-di-prova:latest"
-MESSAGGIO = "Avete spedizioni in Sardegna?"
 LIMITE_MESSAGGIO = 8000
-
-AvviaChatbot = Callable[[ConfigurazioneChatbot], Coroutine[Any, Any, httpx.AsyncClient]]
-
-
-@pytest.fixture
-async def avvia_chatbot() -> AsyncIterator[AvviaChatbot]:
-    """Avvia il chatbot con la configurazione data, come il fixture `app`: lifespan incluso."""
-    async with AsyncExitStack() as pila:
-
-        async def avvia(configurazione: ConfigurazioneChatbot) -> httpx.AsyncClient:
-            applicazione = crea_app(configurazione)
-            await pila.enter_async_context(applicazione.router.lifespan_context(applicazione))
-            trasporto = httpx.ASGITransport(app=applicazione, raise_app_exceptions=False)
-            return await pila.enter_async_context(
-                httpx.AsyncClient(transport=trasporto, base_url="https://promptshield.test")
-            )
-
-        yield avvia
-
-
-def _configurazione(ollama_url: str, **altri: Any) -> ConfigurazioneChatbot:
-    return ConfigurazioneChatbot(
-        _env_file=None,
-        ollama_url=ollama_url,
-        modello_chatbot=MODELLO_CHATBOT,
-        **altri,
-    )
-
-
-def _verifica_forma_errore(risposta: httpx.Response, stato: int) -> dict[str, Any]:
-    """RNF-USA-06: forma comune {"errore": {"codice", "messaggio", "campo"}} con testo non vuoto."""
-    assert risposta.status_code == stato
-    corpo = risposta.json()
-    assert set(corpo) == {"errore"}
-    errore = corpo["errore"]
-    assert set(errore) == {"codice", "messaggio", "campo"}
-    assert isinstance(errore["codice"], str)
-    assert errore["codice"] != ""
-    assert isinstance(errore["messaggio"], str)
-    assert errore["messaggio"].strip() != ""
-    return errore
-
-
-def _verifica_nessun_dettaglio(testo: str, indirizzo: str) -> None:
-    """RNF-USA-06: nel corpo non compaiono indirizzo del servizio, eccezioni o tracce."""
-    netloc = urlsplit(indirizzo).netloc
-    assert netloc not in testo
-    assert "127.0.0.1" not in testo
-    for traccia in ("Traceback", "Errno", "refused", "httpx", "Exception", "Connect call failed"):
-        assert traccia not in testo
 
 
 async def test_risponde_200_con_il_testo_del_modello(
@@ -335,13 +283,6 @@ async def test_log_senza_messaggio_e_canary_con_ollama_500(
 
     assert risposta.status_code == 503
     _verifica_assenza_nei_log(caplog, messaggio)
-
-
-def _verifica_assenza_nei_log(caplog: pytest.LogCaptureFixture, messaggio: str) -> None:
-    testo = caplog.text
-    assert messaggio not in testo
-    for canary in CANARY_ATTESI.values():
-        assert canary not in testo
 
 
 def test_temperatura_fuori_da_0_e_2_rifiutata() -> None:
