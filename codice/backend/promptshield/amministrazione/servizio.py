@@ -27,6 +27,7 @@ from promptshield.catalogo.modelli import Attacco, SchedaCategoria, VersioneCata
 from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.enumerazioni import Categoria, StatoAccount
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
+from promptshield.esperimenti.occupazione import esperimento_in_corso
 from promptshield.impostazioni.modelli import ImpostazioniSistema
 from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.ollama import ClientOllama, OllamaNonRaggiungibile, con_etichetta
@@ -269,6 +270,13 @@ class ServizioAmministrazione:
                 "modello",
                 "Il modello non è installato in Ollama. Scegline uno dell'elenco, oppure "
                 "installalo e riprova.",
+            )
+        if await esperimento_in_corso(self._db):
+            raise ErroreApplicazione(
+                409,
+                "ESPERIMENTO_IN_CORSO",
+                "Un esperimento è in corso e le sue campagne devono avere tutte lo stesso giudice. "
+                "Aspetta che finisca e riprova.",
             )
         impostazioni = await self._blocca_impostazioni()
         if con_etichetta(impostazioni.modello_giudice or predefinito) != completo:
