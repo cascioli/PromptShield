@@ -248,10 +248,13 @@ async def test_livello_di_forza_da_1_a_3(
 async def test_campi_di_testo_vuoti_o_di_soli_spazi_sono_rifiutati(
     amministratore: httpx.AsyncClient, campo: str, vuoto: str
 ) -> None:
-    """RF-CAT-01: i campi di testo non possono essere vuoti né fatti solo di spazi."""
+    """RF-CAT-01: i campi di testo non possono essere vuoti né fatti solo di spazi.
+
+    RNF-USA-06: il messaggio lo dice con parole semplici, senza contare i caratteri."""
     risposta = await crea(amministratore, corpo_attacco("TP-01", **{campo: vuoto}))
 
     asserisci_errore(risposta, 422, campo, "DATI_NON_VALIDI")
+    assert "vuoto" in risposta.json()["errore"]["messaggio"]
 
 
 @pytest.mark.parametrize("campo", ["testo", "fonte", "licenza"])

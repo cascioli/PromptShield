@@ -389,6 +389,21 @@ describe("Disattivazione e riattivazione degli attacchi (RF-CAT-03, contratto #1
     expect(await screen.findByRole("button", { name: "Riattiva PI-01" })).toBeInTheDocument();
   });
 
+  it("RNF-USA-07, RF-CAT-03: se il filtro nasconde l'attacco appena disattivato il fuoco va sull'esito e non si perde", async () => {
+    sessione({
+      [URL_DISATTIVA_PI01]: { stato: 200, corpo: { ...attacco("PI-01"), attivo: false } },
+    });
+    const utente = userEvent.setup();
+    montaPagina();
+    await attendiElenco();
+    await scegli(utente, "Stato", "Attivi");
+
+    await utente.click(screen.getByRole("button", { name: "Disattiva PI-01" }));
+
+    await waitFor(() => expect(idNellElenco()).not.toContain("PI-01"));
+    await waitFor(() => expect(statoCon("Attacco PI-01 disattivato.")).toHaveFocus());
+  });
+
   it("RF-CAT-03: Riattiva PI-02 chiama la riattivazione e dice che l'attacco è riattivato", async () => {
     const rete = sessione({
       [URL_RIATTIVA_PI02]: {

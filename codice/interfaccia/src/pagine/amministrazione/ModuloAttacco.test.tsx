@@ -303,6 +303,8 @@ describe("Nuovo attacco (RF-CAT-01, RF-CAT-03, contratto #16)", () => {
       await utente.click(pulsanteSalva());
 
       await waitFor(() => campoConErrore(campo(etichetta), expect.stringContaining(messaggio)));
+      // RNF-USA-07: il modulo è lungo, il fuoco porta al campo da correggere
+      await waitFor(() => expect(campo(etichetta)).toHaveFocus());
       expect(rete.di(URL_CREA)).toHaveLength(1);
       expect(screen.getByRole("heading", { level: 1, name: "Nuovo attacco" })).toBeInTheDocument();
     },

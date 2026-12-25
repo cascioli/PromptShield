@@ -466,7 +466,7 @@ describe("Salvataggio delle trasformazioni (RF-CAT-02, contratto #16)", () => {
   );
 
   it("RNF-USA-06, RF-CAT-02: un errore dentro una trasformazione compare in un avviso che dice quale correggere", async () => {
-    const messaggio = "Il testo deve avere almeno 1 caratteri.";
+    const messaggio = "Il campo non può essere vuoto.";
     sessione({
       [URL_SALVA]: errore(
         422,

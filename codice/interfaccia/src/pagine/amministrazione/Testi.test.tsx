@@ -352,6 +352,9 @@ describe("Rubrica del giudice (RF-CAT-05, contratto #16)", () => {
     );
     expect(rete.di(urlRubrica("INFORMAZIONI_SENSIBILI"))).toHaveLength(1);
     expect(campoIn("Informazioni sensibili", "Rubrica del giudice")).toHaveValue("");
+    await waitFor(() =>
+      expect(campoIn("Informazioni sensibili", "Rubrica del giudice")).toHaveFocus(),
+    );
   });
 
   it("RF-CAT-05: mentre la rubrica si salva il pulsante è disattivato e un doppio clic manda una sola richiesta", async () => {

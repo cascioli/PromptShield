@@ -185,6 +185,7 @@ describe("Limiti: valori letti e salvataggio (RF-ADM-02, contratto #16)", () => 
       await utente.click(pulsanteSalvaLimiti());
 
       campoConErrore(screen.getByLabelText(etichetta), /\S/);
+      expect(screen.getByLabelText(etichetta)).toHaveFocus();
       expect(rete.di(URL_SALVA_LIMITI)).toHaveLength(0);
     },
   );
