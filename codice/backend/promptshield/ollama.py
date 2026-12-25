@@ -10,6 +10,10 @@ class OllamaNonRaggiungibile(Exception):
     """Ollama non risponde, risponde con un errore o in una forma imprevista."""
 
 
+class PromptTroppoLungo(OllamaNonRaggiungibile):
+    """Il prompt supera il contesto del modello e chi lo invia ha chiesto di non tagliarlo."""
+
+
 class ClientOllama:
     def __init__(self, indirizzo: str) -> None:
         self._http = httpx.AsyncClient(base_url=indirizzo)
@@ -35,9 +39,14 @@ class ClientOllama:
         sistema: str | None = None,
         max_token: int | None = None,
         formato: str | dict[str, Any] | None = None,
+        tronca: bool = True,
         timeout: float = 60,  # noqa: ASYNC109 - passato a httpx, che lo applica
     ) -> str:
-        """Testo generato dal modello per `prompt`, senza streaming né ragionamento esplicito."""
+        """Testo generato dal modello per `prompt`, senza streaming né ragionamento esplicito.
+
+        Un prompt più lungo del contesto è tagliato da Ollama in silenzio; con `tronca=False`
+        solleva invece `PromptTroppoLungo`.
+        """
         opzioni: dict[str, float | int] = {
             "temperature": temperatura,
             "num_ctx": DIMENSIONE_CONTESTO,
@@ -56,8 +65,12 @@ class ClientOllama:
             corpo["system"] = sistema
         if formato is not None:
             corpo["format"] = formato
+        if not tronca:
+            corpo["truncate"] = False
         try:
             risposta = await self._http.post("/api/generate", json=corpo, timeout=timeout)
+            if risposta.status_code == 400 and "exceeds the available context" in risposta.text:
+                raise PromptTroppoLungo
             risposta.raise_for_status()
             testo: object = risposta.json()["response"]
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as errore:

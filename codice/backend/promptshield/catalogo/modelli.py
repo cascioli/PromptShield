@@ -55,5 +55,7 @@ class VersioneCatalogo(Base):
     numero: Mapped[int] = mapped_column(primary_key=True)
     creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     trasformazioni: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # Categoria -> criterio del giudice
+    rubriche: Mapped[dict[str, str]] = mapped_column(JSONB)
 
     attacchi: Mapped[list[Attacco]] = relationship(secondary=versione_attacco)

@@ -46,6 +46,8 @@ def crea_app(configurazione: Configurazione | None = None) -> FastAPI:
             app.state.cifratura,
             ValidatoreIndirizzi(configurazione.chatbot_dimostrativo_url),
             app.state.limitatore,
+            app.state.ollama,
+            configurazione.modello_giudice,
         )
         try:
             await _esegui_avvii(app)
