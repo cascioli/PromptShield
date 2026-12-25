@@ -1,6 +1,7 @@
 import base64
 import binascii
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,9 @@ class Configurazione(BaseSettings):
     ollama_url: str = "http://ollama:11434"
     modello_giudice: str
     modello_chatbot: str
+
+    # Catalogo degli attacchi
+    cartella_catalogo: Path = Path("catalogo")
 
     # Chatbot dimostrativo: è l'unico indirizzo interno ammesso come bersaglio
     chatbot_dimostrativo_url: str = "http://chatbot:8000/chat"

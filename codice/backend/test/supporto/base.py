@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -13,6 +14,7 @@ from testcontainers.community.postgres import PostgresContainer
 
 from promptshield.app import crea_app
 from promptshield.basedati import crea_motore
+from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.configurazione import Configurazione
 from test.finti.bersaglio import BersaglioFinto
 from test.finti.ollama import OllamaFinto
@@ -20,6 +22,7 @@ from test.finti.server import avvia_server
 from test.supporto.account import EMAIL_AMMINISTRATORE, PASSWORD_AMMINISTRATORE
 
 RADICE = Path(__file__).parents[2]
+CATALOGO = RADICE.parent / "catalogo"
 MODELLO = "modello"
 
 
@@ -31,7 +34,7 @@ def configurazione_alembic(url: str) -> Config:
 
 @pytest.fixture(scope="session")
 def server_postgres() -> Iterator[str]:
-    """PostgreSQL reale; la base `modello` riceve le migrazioni una volta sola."""
+    """PostgreSQL reale; la base `modello` riceve migrazioni e catalogo una volta sola."""
     contenitore = PostgresContainer("postgres:17-alpine", driver="psycopg").with_command(
         "postgres -c fsync=off -c full_page_writes=off -c max_connections=300"
     )
@@ -40,7 +43,15 @@ def server_postgres() -> Iterator[str]:
         with psycopg.connect(_dsn(indirizzo, "postgres"), autocommit=True) as connessione:
             connessione.execute(f"CREATE DATABASE {MODELLO}")
         command.upgrade(configurazione_alembic(f"{indirizzo}/{MODELLO}"), "head")
+        asyncio.run(_carica_catalogo(f"{indirizzo}/{MODELLO}"))
         yield indirizzo
+
+
+async def _carica_catalogo(url: str) -> None:
+    motore = crea_motore(url)
+    async with AsyncSession(motore) as s:
+        assert await ServizioCatalogo(s).carica_cartella(CATALOGO) == []
+    await motore.dispose()
 
 
 def _dsn(indirizzo: str, nome: str) -> str:

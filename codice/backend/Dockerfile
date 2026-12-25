@@ -12,4 +12,4 @@ RUN useradd --system --no-create-home promptshield
 USER promptshield
 EXPOSE 8000
 # Un solo processo: il motore delle campagne vive nel backend
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory promptshield.app:crea_app --host 0.0.0.0 --port 8000 --no-access-log"]
+CMD ["sh", "-c", "alembic upgrade head && python -m promptshield.catalogo && exec uvicorn --factory promptshield.app:crea_app --host 0.0.0.0 --port 8000 --no-access-log"]

@@ -1,11 +1,13 @@
 """Forma unica degli errori dell'API: causa e azione possibile, mai dettagli interni."""
 
 import logging
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from pydantic_core import ErrorDetails
 from starlette.exceptions import HTTPException
 
 registro = logging.getLogger(__name__)
@@ -37,7 +39,8 @@ ERRORI_HTTP = {
     405: ("METODO_NON_CONSENTITO", "Questa operazione non è prevista per l'indirizzo richiesto."),
 }
 
-# Traduzioni dei controlli di Pydantic usati dagli schemi; le altre violazioni ricadono sul
+# Traduzioni dei controlli di Pydantic usati dagli schemi. I `ValueError` dei nostri validatori
+# hanno già un testo per l'utente; le altre violazioni ricadono sul
 # messaggio generico, perché quello originale è in inglese.
 VIOLAZIONI = {
     "missing": "Il campo è obbligatorio.",
@@ -64,6 +67,17 @@ VIOLAZIONI = {
 }
 
 
+def spiega_violazione(violazione: ErrorDetails | dict[str, Any]) -> str:
+    """Spiegazione in italiano di una voce di `ValidationError.errors()`."""
+    contesto = violazione.get("ctx", {})
+    if violazione["type"] == "value_error":
+        return str(contesto["error"])
+    modello = VIOLAZIONI.get(violazione["type"])
+    return (
+        modello.format(**contesto) if modello else "Il valore non è valido. Correggilo e riprova."
+    )
+
+
 def _risposta(stato_http: int, dettaglio: DettaglioErrore) -> JSONResponse:
     return JSONResponse(RispostaErrore(errore=dettaglio).model_dump(), stato_http)
 
@@ -83,12 +97,7 @@ async def _errore_http(_: Request, errore: HTTPException) -> JSONResponse:
 
 async def _errore_validazione(_: Request, errore: RequestValidationError) -> JSONResponse:
     prima = errore.errors()[0]
-    modello = VIOLAZIONI.get(prima["type"])
-    messaggio = (
-        modello.format(**prima.get("ctx", {}))
-        if modello
-        else "Il valore non è valido. Correggilo e riprova."
-    )
+    messaggio = spiega_violazione(prima)
     percorso = [str(parte) for parte in prima["loc"][1:]]
     campo = ".".join(percorso) if percorso and prima["type"] != "json_invalid" else None
     return _risposta(

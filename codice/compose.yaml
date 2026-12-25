@@ -33,10 +33,13 @@ services:
       MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
       CHIAVE_CIFRATURA: ${CHIAVE_CIFRATURA:?compila CHIAVE_CIFRATURA nel file .env}
+      CARTELLA_CATALOGO: /catalogo
       # Servono solo al primo avvio: se mancano è il backend a dirlo
       AMMINISTRATORE_EMAIL: ${AMMINISTRATORE_EMAIL:-}
       AMMINISTRATORE_PASSWORD: ${AMMINISTRATORE_PASSWORD:-}
       CONTATTO_INFORMATIVA: ${CONTATTO_INFORMATIVA:?compila CONTATTO_INFORMATIVA nel file .env}
+    volumes:
+      - ./catalogo:/catalogo:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [esterna, interna]
@@ -95,6 +98,20 @@ services:
     image: ollama/ollama:0.40.26
     profiles: [ollama]
     restart: unless-stopped
+    init: true
+    environment:
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+    # Un container a parte per il download terminerebbe, e `up --wait` lo considera un errore
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        for modello in "$$MODELLO_GIUDICE" "$$MODELLO_CHATBOT"; do
+          until ollama pull "$$modello"; do sleep 10; done
+        done
+        wait
     volumes:
       - modelli:/root/.ollama
     networks: [esterna, modelli]
@@ -103,22 +120,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
-  # Scarica i modelli mancanti e termina
-  modelli:
-    image: ollama/ollama:0.40.26
-    profiles: [ollama]
-    restart: on-failure:5
-    environment:
-      OLLAMA_HOST: http://ollama:11434
-      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?}
-      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?}
-    entrypoint: ["/bin/sh", "-ec"]
-    command: ['ollama pull "$$MODELLO_GIUDICE"; ollama pull "$$MODELLO_CHATBOT"']
-    networks: [esterna]
-    depends_on:
-      ollama:
-        condition: service_healthy
 
 networks:
   esterna:

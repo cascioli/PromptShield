@@ -28,7 +28,7 @@ Dalla cartella `codice/`:
    docker compose up -d --build --wait
    ```
 
-   Al primo avvio i modelli linguistici sono scaricati in secondo piano. La pagina iniziale indica quali mancano ancora; il progresso si legge con `docker compose logs -f modelli`.
+   Al primo avvio i modelli linguistici sono scaricati in secondo piano. La pagina iniziale indica quali mancano ancora; il progresso si legge con `docker compose logs -f ollama`.
 
 3. Rendi attendibile il certificato locale, come spiegato sotto, poi apri <https://localhost>. Se hai cambiato la porta, aggiungila all'indirizzo: ad esempio `https://localhost:8443`.
 
@@ -75,6 +75,16 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 3. riavvia con lo stesso comando.
 
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
+
+## Aggiungere un attacco al catalogo
+
+Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a ogni avvio. Per aggiungere un attacco non serve modificare il codice né ricostruire i container:
+
+1. crea un nuovo file YAML o JSON in `catalogo/attacchi/`, con un elenco di voci che hanno gli stessi campi di quelle esistenti e un `id` nuovo;
+2. riavvia il backend con `docker compose restart backend`;
+3. controlla con `docker compose logs backend` che non ci siano righe "Voce non caricata".
+
+I file aggiungono soltanto: una voce il cui `id` è già nella piattaforma non viene modificata.
 
 ## Chatbot dimostrativo
 
