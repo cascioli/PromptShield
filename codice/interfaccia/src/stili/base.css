@@ -193,6 +193,10 @@ button.pericolo:hover {
   background: var(--fondo-negativo);
 }
 
+.azioni + .avviso {
+  margin-top: 1rem;
+}
+
 .servizi {
   margin: 0;
   padding: 0;

@@ -73,6 +73,10 @@ export function Informativa() {
         Se chiedi la cancellazione dei tuoi dati, la eseguiamo entro 30 giorni dalla richiesta,
         backup compresi.
       </p>
+      <p>
+        Puoi eliminare il tuo account dalla pagina Il tuo account: l'eliminazione rimuove subito
+        chatbot, campagne e report.
+      </p>
 
       <h2>Conferimento dei dati</h2>
       <p>
