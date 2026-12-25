@@ -347,6 +347,34 @@ describe("Controllo del dominio (facoltativo) nel dettaglio del bersaglio", () =
     );
   });
 
+  it.each([
+    {
+      nome: "Genera il codice",
+      verifica: null,
+      endpoint: URL_CODICE,
+      copione: rispostaCodice(CODICE),
+    },
+    {
+      nome: "Verifica il dominio",
+      verifica: verificaSenzaEsito,
+      endpoint: URL_VERIFICA,
+      copione: esitoRiuscito(),
+    },
+  ])(
+    "RNF-USA-07: quando il pulsante $nome sparisce il fuoco resta nella sezione, sul titolo",
+    async ({ nome, verifica, endpoint, copione }) => {
+      montaDettaglio(verifica, { [endpoint]: copione });
+      const utente = userEvent.setup();
+      const pulsante = within(await attendiSezione()).getByRole("button", { name: nome });
+
+      pulsante.focus();
+      await utente.keyboard("{Enter}");
+
+      await waitFor(() => expect(pulsante).not.toBeInTheDocument());
+      expect(within(sezione()).getByRole("heading", { level: 2 })).toHaveFocus();
+    },
+  );
+
   it.each(CAUSE_FALLITE)(
     "RF-TGT-08: la causa $nome mostra il messaggio in role=alert e lascia codice e pulsanti",
     async ({ esito, url, codice }) => {
