@@ -167,6 +167,9 @@ describe("Limiti: valori letti e salvataggio (RF-ADM-02, contratto #16)", () => 
   it.each([
     ["Campagne al giorno per utente", "", "campo vuoto"],
     ["Attesa massima della risposta (secondi)", "abc", "testo non numerico"],
+    ["Campagne al giorno per utente", "2,5", "numero intero con la virgola"],
+    ["Attesa massima della risposta (secondi)", "1,5", "numero intero con la virgola"],
+    ["Giorni di conservazione delle campagne", "30.5", "numero intero con il punto"],
   ])(
     "RF-ADM-02, RNF-USA-06, contratto #16: %s con %s (%s) si ferma nella pagina con un messaggio accanto al campo, senza richiesta",
     async (etichetta, valore) => {

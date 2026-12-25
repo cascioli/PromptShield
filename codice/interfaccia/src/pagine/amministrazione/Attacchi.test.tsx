@@ -285,6 +285,8 @@ describe("Elenco degli attacchi (RF-CAT-01, RF-CAT-03, contratto #16)", () => {
     });
     montaPagina();
 
+    // Prima del titolo c'è il "Caricamento" della sessione, che non è quello della pagina
+    await screen.findByRole("heading", { level: 1, name: "Attacchi" });
     expect(await screen.findByRole("status")).toHaveTextContent(/caricamento/i);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 

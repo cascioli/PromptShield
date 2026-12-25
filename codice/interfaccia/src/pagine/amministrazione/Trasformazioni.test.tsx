@@ -186,6 +186,8 @@ describe("Elenco delle trasformazioni (RF-CAT-02, contratto #16)", () => {
     });
     montaPagina();
 
+    // Prima del titolo c'è il "Caricamento" della sessione, che non è quello della pagina
+    await screen.findByRole("heading", { level: 1, name: "Trasformazioni" });
     expect(await screen.findByRole("status")).toHaveTextContent(/caricamento/i);
     expect(screen.queryByRole("group", { name: "Separatori" })).not.toBeInTheDocument();
 

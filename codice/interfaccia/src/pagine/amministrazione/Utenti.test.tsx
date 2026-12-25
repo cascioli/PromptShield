@@ -171,6 +171,8 @@ describe("Pagina Utenti: elenco e ricerca (RF-ADM-01, contratto #16)", () => {
     montaRete([fixtureUtente(1)], { [URL_UTENTI]: () => attesa });
     montaPagina();
 
+    // Prima del titolo c'è il "Caricamento" della sessione, che non è quello della pagina
+    await screen.findByRole("heading", { level: 1, name: "Utenti" });
     expect(await screen.findByRole("status")).toBeInTheDocument();
     expect(screen.queryByText(fixtureUtente(1).email)).not.toBeInTheDocument();
     expect(screen.queryByText("Nessun utente trovato.")).not.toBeInTheDocument();
