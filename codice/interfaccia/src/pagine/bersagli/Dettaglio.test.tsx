@@ -376,7 +376,8 @@ describe("Dettaglio del bersaglio (/bersagli/:id)", () => {
     expect(pulsante).toBeDisabled();
 
     risolvi(esitoRiuscito("Ciao!"));
-    expect(await screen.findByRole("status")).toHaveTextContent(MESSAGGIO_RIUSCITA);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(MESSAGGIO_RIUSCITA));
+    expect(pulsante).toBeEnabled();
   });
 
   it("RF-TGT-05: una prova riuscita mostra il messaggio in role=status e il testo sotto Testo ricevuto", async () => {

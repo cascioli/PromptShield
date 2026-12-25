@@ -430,7 +430,7 @@ describe("Eliminazione di un bersaglio (RF-TGT-07, UC-11)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(messaggio);
     expect(screen.getByRole("link", { name: alfa.nome })).toBeInTheDocument();
-    expect(screen.queryByText(/eliminato\./)).not.toBeInTheDocument();
+    expect(screen.queryByText("Bersaglio «Alfa banca» eliminato.")).not.toBeInTheDocument();
     expect(rete.di(`DELETE /api/bersagli/${ID_ALFA}`)).toHaveLength(1);
   });
 
