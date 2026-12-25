@@ -70,6 +70,9 @@ PAGINE_MASSIME = 100
 ATTESE_SU_QUESTA_SESSIONE = """
 SELECT count(*) FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
 """
+CONNESSIONI_IN_ATTESA = """
+SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted
+"""
 
 
 def _lettere(numero: int) -> str:
@@ -660,6 +663,40 @@ async def test_amministratore_sospende_un_altro_amministratore_che_non_puo_acced
     riaccesso = await accedi(client, EMAIL_SECONDO_AMMINISTRATORE, PASSWORD)
     assert riaccesso.status_code == 200, riaccesso.text
     assert riaccesso.json()["ruolo"] == "AMMINISTRATORE"
+
+
+async def test_riattivazione_e_sospensione_contemporanee_dello_stesso_utente_riescono(
+    utente,
+    amministratore,
+    sessione: AsyncSession,
+) -> None:
+    """RF-ADM-01 e RF-ADM-03: la riattivazione e la sospensione dello stesso account arrivano
+    insieme. Si mettono in fila sulla riga dell'utente, occupata dal test, e poi vanno a buon fine
+    una dopo l'altra: nessuna delle due si perde e il registro le annota entrambe.
+    """
+    id_utente = await _id_corrente(utente)
+    await imposta_stato(sessione, EMAIL, StatoAccount.SOSPESO)
+    await sessione.execute(
+        text("SELECT 1 FROM utente WHERE id = CAST(:id AS uuid) FOR UPDATE"), {"id": id_utente}
+    )
+    richieste = []
+    async with asyncio.timeout(30):
+        for operazione in (_riattiva, _sospendi):
+            richieste.append(asyncio.create_task(operazione(amministratore, id_utente)))
+            while True:
+                if await sessione.scalar(text(CONNESSIONI_IN_ATTESA)) == len(richieste):
+                    break
+                await asyncio.sleep(0.02)
+        await sessione.commit()
+
+        risposte = await asyncio.gather(*richieste)
+
+    assert [risposta.status_code for risposta in risposte] == [200, 200], [
+        risposta.text for risposta in risposte
+    ]
+    assert (await _voce(amministratore, EMAIL))["stato"] == "SOSPESO"
+    assert len(await _voci_di(sessione, "RIATTIVAZIONE_ACCOUNT")) == 1
+    assert len(await _voci_di(sessione, "SOSPENSIONE_ACCOUNT")) == 1
 
 
 async def test_due_amministratori_che_si_sospendono_a_vicenda_ne_lasciano_uno(
