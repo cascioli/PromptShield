@@ -1,6 +1,7 @@
 """Funzioni pure di punteggio: esito, percentili, riepilogo, soglie RNF e stime."""
 
 import pytest
+
 from confronto_modelli.punteggio import (
     Giudizio,
     coppie,

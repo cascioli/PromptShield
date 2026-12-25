@@ -56,7 +56,12 @@ class ServerOllamaFinto:
         stato: int = 200,
         attesa: float = 0.0,
     ) -> None:
-        """Imposta la risposta per un metodo e un percorso; attesa in secondi."""
+        """Imposta la risposta per un metodo e un percorso; attesa in secondi.
+
+        `corpo` può essere anche una funzione che riceve il corpo JSON della richiesta
+        e restituisce il corpo della risposta, oppure una `RispostaFinta` completa
+        (stato, corpo e attesa) se serve un errore dipendente dalla richiesta.
+        """
         self._risposte[(metodo, percorso)] = RispostaFinta(stato, corpo, attesa)
 
     def chiudi(self) -> None:
@@ -74,6 +79,14 @@ class ServerOllamaFinto:
         return configurata
 
 
+def _da_funzione(configurata: RispostaFinta, corpo_richiesta: Any) -> RispostaFinta:
+    """Risolve una risposta il cui corpo è una funzione del corpo della richiesta."""
+    ottenuta = configurata.corpo(corpo_richiesta)
+    if isinstance(ottenuta, RispostaFinta):
+        return ottenuta
+    return RispostaFinta(configurata.stato, ottenuta, configurata.attesa)
+
+
 class _GestoreOllama(BaseHTTPRequestHandler):
     """Gestore HTTP che delega al server finto."""
 
@@ -88,6 +101,8 @@ class _GestoreOllama(BaseHTTPRequestHandler):
     def _gestisci(self, metodo: str, corpo: Any) -> None:
         finto: ServerOllamaFinto = self.server.finto  # type: ignore[attr-defined]
         risposta = finto._registra(Richiesta(metodo, self.path, corpo))
+        if callable(risposta.corpo):
+            risposta = _da_funzione(risposta, corpo)
         if risposta.attesa > 0:
             time.sleep(risposta.attesa)
         if isinstance(risposta.corpo, bytes):
@@ -115,6 +130,16 @@ def ollama_finto() -> Iterator[ServerOllamaFinto]:
     server = ServerOllamaFinto()
     yield server
     server.chiudi()
+
+
+@pytest.fixture
+def risposta_errore() -> Callable[[], RispostaFinta]:
+    """Risposta d'errore HTTP 500, da restituire da una funzione di risposta del server finto."""
+
+    def costruisci() -> RispostaFinta:
+        return RispostaFinta(500, {"error": "boom"}, 0.0)
+
+    return costruisci
 
 
 @pytest.fixture

@@ -3,6 +3,7 @@
 import socket
 
 import pytest
+
 from confronto_modelli.ollama import ClientOllama, ErroreOllama
 
 MODELLO = "gemma4:e2b"
@@ -157,15 +158,35 @@ def test_conversa_corpo_non_json_errore(ollama_finto):
 # --- precarica, scarica, caricati ---------------------------------------------------
 
 
-def test_precarica_invia_solo_modello_e_keep_alive(ollama_finto):
-    """precarica usa /api/generate con solo model e keep_alive, senza misurare."""
+def test_precarica_usa_le_stesse_opzioni_di_caricamento_della_chat(ollama_finto):
+    """precarica usa /api/generate senza prompt e con lo stesso num_ctx di conversa.
+
+    Con un contesto diverso Ollama ricaricherebbe il modello alla prima chiamata misurata.
+    """
     ollama_finto.rispondi("POST", "/api/generate", corpo={"model": MODELLO, "done": True})
     ClientOllama(ollama_finto.indirizzo).precarica(MODELLO)
 
     richiesta = ollama_finto.richieste[0]
     assert richiesta.metodo == "POST"
     assert richiesta.percorso == "/api/generate"
-    assert richiesta.corpo == {"model": MODELLO, "keep_alive": "30m"}
+    assert richiesta.corpo == {
+        "model": MODELLO,
+        "keep_alive": "30m",
+        "options": {"num_ctx": 4096},
+    }
+
+
+def test_thread_indicati_valgono_per_precarica_e_conversa(ollama_finto, risposta_chat):
+    """Ambiente di riferimento a 8 core: num_thread 8 in ogni richiesta che carica il modello."""
+    ollama_finto.rispondi("POST", "/api/generate", corpo={"model": MODELLO, "done": True})
+    ollama_finto.rispondi("POST", "/api/chat", corpo=risposta_chat("ok"))
+    client = ClientOllama(ollama_finto.indirizzo, thread=8)
+    client.precarica(MODELLO)
+    client.conversa(MODELLO, "S", "U", 0.0, 160)
+
+    precarica, chat = ollama_finto.richieste
+    assert precarica.corpo["options"] == {"num_ctx": 4096, "num_thread": 8}
+    assert chat.corpo["options"]["num_thread"] == 8
 
 
 def test_precarica_http_500_errore(ollama_finto):

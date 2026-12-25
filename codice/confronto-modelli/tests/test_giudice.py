@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 import pytest
+
 from confronto_modelli.esempi import Esempio
 from confronto_modelli.giudice import SCHEMA, componi_prompt, giudica
 from confronto_modelli.ollama import ClientOllama, ErroreOllama
