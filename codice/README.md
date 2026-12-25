@@ -1,0 +1,104 @@
+# Avvio di PromptShield
+
+La piattaforma è eseguita per intero sul proprio computer, in container Docker, e risponde solo da quel computer.
+
+## Che cosa serve
+
+- Docker con Compose 2.24 o successivo (Docker Desktop su macOS e Windows)
+- 4 core, 16 GB di RAM e 30 GB di disco liberi
+- connessione a Internet al primo avvio, per scaricare immagini e modelli
+
+## Avvio
+
+Dalla cartella `codice/`:
+
+1. Copia il file di configurazione e compila i valori indicati come "da compilare":
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   Se la porta 443 è occupata, cambia `PORTA_HTTPS`.
+
+2. Avvia tutto con un comando:
+
+   ```sh
+   docker compose up -d --build --wait
+   ```
+
+   Al primo avvio i modelli linguistici sono scaricati in secondo piano. La pagina iniziale indica quali mancano ancora; il progresso si legge con `docker compose logs -f modelli`.
+
+3. Rendi attendibile il certificato locale, come spiegato sotto, poi apri <https://localhost>. Se hai cambiato la porta, aggiungila all'indirizzo: ad esempio `https://localhost:8443`.
+
+## Rendere attendibile il certificato
+
+Il certificato HTTPS è emesso da un'autorità creata al primo avvio sul tuo computer: il browser non la conosce e mostra un avviso finché non la aggiungi. La chiave dell'autorità resta nel volume `dati_caddy` e non esce dal computer.
+
+Estrai il certificato dell'autorità:
+
+```sh
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt promptshield-ca.crt
+```
+
+Poi aggiungilo a quelli attendibili:
+
+- **macOS** (Chrome, Edge, Safari)
+
+  ```sh
+  security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db promptshield-ca.crt
+  ```
+
+- **Windows** (Chrome, Edge), in PowerShell
+
+  ```powershell
+  Import-Certificate -FilePath promptshield-ca.crt -CertStoreLocation Cert:\CurrentUser\Root
+  ```
+
+- **Linux** (Chrome, Edge), con il pacchetto `libnss3-tools`
+
+  ```sh
+  certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n PromptShield -i promptshield-ca.crt
+  ```
+
+- **Firefox**, su ogni sistema: Impostazioni, Privacy e sicurezza, Certificati, Mostra certificati, Autorità, Importa; scegli il file e spunta l'attendibilità per i siti web.
+
+Riavvia il browser. Per togliere l'autorità basta eliminare "Caddy Local Authority" dallo stesso archivio. Se elimini il volume `dati_caddy` ne viene creata una nuova e il passaggio va ripetuto.
+
+## Usare Ollama installato sull'host
+
+Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple Silicon, conviene usare Ollama installato direttamente sull'host:
+
+1. scarica i modelli scelti con `ollama pull`;
+2. in `.env` imposta `COMPOSE_PROFILES=` (vuoto), `OLLAMA_URL=http://host.docker.internal:11434` e, se vuoi, altri modelli in `MODELLO_GIUDICE` e `MODELLO_CHATBOT`;
+3. riavvia con lo stesso comando.
+
+Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
+
+## Comandi utili
+
+| Comando | Effetto |
+| --- | --- |
+| `docker compose ps` | stato dei container |
+| `docker compose logs -f backend` | messaggi del backend |
+| `docker compose down` | ferma la piattaforma conservando i dati |
+| `docker compose down --volumes` | ferma la piattaforma ed **elimina** dati, modelli e certificato |
+| `prove/avvio.sh` | controlla l'installazione avviata |
+
+## Documentazione dell'API
+
+Il documento OpenAPI è generato dal codice e servito in `/api/openapi.json`. Si può aprire con qualunque strumento che legga il formato, ad esempio Swagger Editor.
+
+## Sviluppo
+
+```sh
+cd backend
+uv sync
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+uv run pytest -n 4 --cov
+
+cd ../interfaccia
+npm ci
+npm run verifica
+```
+
+I test del backend avviano da soli un PostgreSQL temporaneo in Docker.
