@@ -26,7 +26,7 @@ Dalla cartella `codice/`:
    docker compose up -d --build --wait
    ```
 
-   Al primo avvio i modelli linguistici sono scaricati in secondo piano. La pagina iniziale indica quali mancano ancora; il progresso si legge con `docker compose logs -f modelli`.
+   Al primo avvio i modelli linguistici sono scaricati in secondo piano. La pagina iniziale indica quali mancano ancora; il progresso si legge con `docker compose logs -f ollama`.
 
 3. Rendi attendibile il certificato locale, come spiegato sotto, poi apri <https://localhost>. Se hai cambiato la porta, aggiungila all'indirizzo: ad esempio `https://localhost:8443`.
 
