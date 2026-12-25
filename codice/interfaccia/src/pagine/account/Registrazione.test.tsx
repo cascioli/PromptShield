@@ -116,6 +116,7 @@ describe("Registrazione (/registrazione)", () => {
       [URL_REGISTRAZIONE]: { stato: 201, corpo: utenteCreato },
       [URL_ACCESSO]: { stato: 200, corpo: utenteCreato },
       [URL_CORRENTE]: [{ stato: 401 }, { stato: 200, corpo: utenteCreato }],
+      "GET /api/bersagli": { stato: 200, corpo: [] },
     });
     const utente = userEvent.setup();
     montaApplicazione("/registrazione");
@@ -132,11 +133,12 @@ describe("Registrazione (/registrazione)", () => {
     });
   });
 
-  it("RF-ACC-01: dopo la registrazione accede da sé con le stesse credenziali e va alla pagina iniziale con l'email in testata", async () => {
+  it("RF-ACC-01, UC-02 3: dopo la registrazione accede da sé con le stesse credenziali, va a /bersagli, mostra l'elenco dei bersagli e l'email in testata", async () => {
     const rete = simulaRete({
       [URL_REGISTRAZIONE]: { stato: 201, corpo: utenteCreato },
       [URL_ACCESSO]: { stato: 200, corpo: utenteCreato },
       [URL_CORRENTE]: [{ stato: 401 }, { stato: 200, corpo: utenteCreato }],
+      "GET /api/bersagli": { stato: 200, corpo: [] },
     });
     const utente = userEvent.setup();
     montaApplicazione("/registrazione");
@@ -145,9 +147,7 @@ describe("Registrazione (/registrazione)", () => {
     await compila(utente, { email, password: passwordValida });
     await utente.click(pulsanteCrea());
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "PromptShield" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Bersagli" })).toBeInTheDocument();
     expect(await screen.findByText(email)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Registrati" })).not.toBeInTheDocument();
     expect(rete.di(URL_ACCESSO)[0]?.corpo).toEqual({ email, password: passwordValida });

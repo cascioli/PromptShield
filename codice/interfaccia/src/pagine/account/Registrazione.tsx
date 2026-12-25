@@ -41,7 +41,7 @@ export function Registrazione() {
       });
       await richiesta("/account/accesso", { metodo: "POST", corpo: { email, password } });
       await aggiorna();
-      navigate("/");
+      navigate("/bersagli");
     } catch (errore) {
       if (!(errore instanceof ErroreApi)) throw errore;
       if (errore.campo === "email") {

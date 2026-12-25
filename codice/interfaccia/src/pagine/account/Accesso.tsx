@@ -21,7 +21,7 @@ export function Accesso() {
     try {
       await richiesta("/account/accesso", { metodo: "POST", corpo: { email, password } });
       await aggiorna();
-      navigate("/");
+      navigate("/bersagli");
     } catch (errore) {
       if (!(errore instanceof ErroreApi)) throw errore;
       setAvviso(errore.message);

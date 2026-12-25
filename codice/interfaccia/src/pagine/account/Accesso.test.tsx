@@ -57,10 +57,11 @@ describe("Accesso (/accesso)", () => {
     expect(campo).toHaveAttribute("autocomplete", "current-password");
   });
 
-  it("RF-ACC-02: con credenziali corrette invia email e password, va alla pagina iniziale e mostra l'email in testata", async () => {
+  it("RF-ACC-02, UC-02 3: con credenziali corrette invia email e password, va a /bersagli, mostra l'elenco dei bersagli e l'email in testata", async () => {
     const rete = simulaRete({
       [URL_ACCESSO]: { stato: 200, corpo: utenteAccesso },
       [URL_CORRENTE]: [{ stato: 401 }, { stato: 200, corpo: utenteAccesso }],
+      "GET /api/bersagli": { stato: 200, corpo: [] },
     });
     const utente = userEvent.setup();
     montaApplicazione("/accesso");
@@ -70,9 +71,7 @@ describe("Accesso (/accesso)", () => {
     await utente.type(screen.getByLabelText("Password"), password);
     await utente.click(pulsanteAccedi());
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "PromptShield" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Bersagli" })).toBeInTheDocument();
     expect(await screen.findByText(email)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Esci" })).toBeInTheDocument();
     expect(rete.di(URL_ACCESSO)).toHaveLength(1);
@@ -133,6 +132,7 @@ describe("Accesso (/accesso)", () => {
           risolvi = resolve;
         }),
       [URL_CORRENTE]: [{ stato: 401 }, { stato: 200, corpo: utenteAccesso }],
+      "GET /api/bersagli": { stato: 200, corpo: [] },
     });
     const utente = userEvent.setup();
     montaApplicazione("/accesso");
