@@ -34,3 +34,9 @@ Scelte fatte durante la realizzazione dove i documenti consegnati lasciano un pu
 | #12 | UML, `ChatbotDimostrativo.configura` | La configurazione attiva è salvata in un file del chatbot e resta dopo un riavvio | Un riavvio durante un esperimento toglierebbe le difese senza segnalarlo e falserebbe le misure |
 | #18 | RF-TGT-08, UC-09 | Il codice va pubblicato all'indirizzo `/.well-known/promptshield.txt` del bersaglio; se cambia il dominio la verifica decade, se cambiano percorso o porta resta | Il requisito chiede un percorso noto senza dire quale; questo è il posto che il web riserva a questi file |
 | #18 | RNF-SIC-06 | L'eccezione per il chatbot dimostrativo comprende anche la pagina del codice, sempre come URL completo | Senza, la verifica non si potrebbe provare nell'installazione locale |
+| #17 | RF-ACC-03 | Una password nuova chiude tutte le sessioni aperte, ma non toglie il blocco per accessi falliti né la sospensione | I requisiti non legano il recupero al blocco (RNF-SIC-03) o alla sospensione (RF-ADM-01) |
+| #17 | RF-ACC-04, RNF-SIC-03 | Per eliminare l'account serve la password, e una password errata conta come accesso fallito | Gli UML indicano la password come conferma; senza limite una sessione lasciata aperta permetterebbe di indovinarla |
+| #17 | RF-ACC-04, RF-ADM-03 | Dopo l'eliminazione le voci di audit dell'utente restano senza autore e senza dettagli | I dettagli contengono nomi e URL dei bersagli; azione e istante bastano al registro |
+| #17 | RF-ACC-04 | L'unico amministratore attivo non può eliminare il proprio account | Nessuno potrebbe più gestire la piattaforma |
+| #17 | RNF-RIS-03 | Un comando per chi gestisce l'installazione cancella un account su richiesta | Un utente sospeso non può accedere e quindi non può eliminarsi da solo |
+| #17 | RNF-RIS-02 | I giorni di conservazione si contano dalla fine della campagna, o dall'avvio se manca la fine | Il requisito non indica da quando si contano |
