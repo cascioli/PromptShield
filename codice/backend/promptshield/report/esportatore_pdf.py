@@ -149,6 +149,9 @@ class EsportatorePDF(FPDF):
 
     def _voce(self, nome: str, testo: str, *, a_capo: bool = False) -> None:
         if a_capo:
+            # Il nome resta nella stessa pagina della prima riga del testo
+            if self.will_page_break(13):
+                self.add_page()
             self._testo(nome, grassetto=True)
             self._testo(testo)
             return

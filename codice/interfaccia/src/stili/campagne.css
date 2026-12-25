@@ -97,6 +97,19 @@
   flex-basis: 100%;
 }
 
+/* Colonne larghe almeno quanto la parola più lunga: le parole brevi non si spezzano. */
+.tabella.tabella-confronto th,
+.tabella.tabella-confronto td {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 40rem) {
+  .tabella.tabella-confronto th,
+  .tabella.tabella-confronto td {
+    padding-inline: 0.35rem;
+  }
+}
+
 .scelta-confronto {
   display: grid;
   gap: 1rem;

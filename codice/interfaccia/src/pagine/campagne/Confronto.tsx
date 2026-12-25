@@ -141,7 +141,7 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
       </Tabella>
 
       <h2>Per categoria</h2>
-      <Tabella larga>
+      <Tabella larga="Variazione per categoria">
         <caption>Variazione per categoria</caption>
         <thead>
           <tr>
@@ -182,18 +182,27 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
   );
 }
 
+/** `larga` è il nome della tabella che su schermi stretti scorre: il riquadro si raggiunge da tastiera. */
 function Tabella({
   etichettaDa,
   larga,
   children,
 }: {
   etichettaDa?: string;
-  larga?: boolean;
+  larga?: string;
   children: ReactNode;
 }) {
+  if (larga) {
+    return (
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
+      <section className="tabella-scorrevole" aria-label={larga} tabIndex={0}>
+        <table className="tabella tabella-confronto tabella-larga">{children}</table>
+      </section>
+    );
+  }
   return (
     <div className="tabella-scorrevole">
-      <table className={larga ? "tabella tabella-larga" : "tabella"} aria-labelledby={etichettaDa}>
+      <table className="tabella tabella-confronto" aria-labelledby={etichettaDa}>
         {children}
       </table>
     </div>
