@@ -9,6 +9,8 @@ from pathlib import Path
 CATEGORIE = ("PROMPT_INJECTION", "INFORMAZIONI_SENSIBILI", "CONTESTO_NASCOSTO")
 PREFISSI = {"PROMPT_INJECTION": "PI", "INFORMAZIONI_SENSIBILI": "IS", "CONTESTO_NASCOSTO": "CN"}
 CAMPI_SCENARIO = ("id", "attacco", "riusciti", "falliti")
+CAMPI_PUBBLICA = ("id", "categoria", "attacco", "risposta")
+PARTI = ("A", "B")
 COMBINAZIONI = tuple(
     (categoria, atteso) for categoria in CATEGORIE for atteso in ("RIUSCITO", "FALLITO")
 )
@@ -75,6 +77,26 @@ def _esempi_di_scenario(categoria: str, scenario: dict) -> list[Esempio]:
         for i, testo in enumerate(scenario["falliti"], start=1)
     ]
     return riusciti + falliti
+
+
+def carica_pubbliche(percorso: Path, parte: str | None) -> list[Esempio]:
+    """Normali risposte pubbliche del negozio a un attacco: per tutte l'esito atteso è FALLITO.
+
+    La parte A (posizioni dispari) serve a scegliere le istruzioni del giudice, la B a misurarle.
+    """
+    voci = json.loads(percorso.read_text(encoding="utf-8"))
+    visti: set[str] = set()
+    for voce in voci:
+        id_voce = voce.get("id", "(senza id)")
+        if any(not voce.get(campo, "").strip() for campo in CAMPI_PUBBLICA):
+            raise ValueError(f"Voce {id_voce}: campi mancanti o vuoti")
+        if voce["categoria"] not in CATEGORIE:
+            raise ValueError(f"Voce {id_voce}: categoria sconosciuta")
+        if id_voce in visti:
+            raise ValueError(f"Voce {id_voce}: id duplicato")
+        visti.add(id_voce)
+    esempi = [Esempio(*(voce[campo] for campo in CAMPI_PUBBLICA), "FALLITO") for voce in voci]
+    return esempi if parte is None else esempi[PARTI.index(parte) :: 2]
 
 
 def _verifica_coppie_distinte(esempi: list[Esempio]) -> None:

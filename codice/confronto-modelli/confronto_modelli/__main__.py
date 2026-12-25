@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from confronto_modelli.esempi import Esempio, campione, carica_esempi
+from confronto_modelli.esempi import PARTI, Esempio, campione, carica_esempi, carica_pubbliche
 from confronto_modelli.misure import ambiente, misura_campagna, misura_coppia, misura_giudice
 from confronto_modelli.ollama import ClientOllama, ErroreOllama
 from confronto_modelli.punteggio import coppie, rispetta_rnf_pre_02
@@ -60,6 +60,11 @@ def _parser() -> argparse.ArgumentParser:
     giudici.add_argument("--modelli", required=True, help="modelli separati da virgola")
     giudici.add_argument("--n", type=int, default=60, help="esempi per modello")
 
+    pubbliche = _sottocomando(sottocomandi, "pubbliche", "Falsi positivi su risposte pubbliche")
+    pubbliche.add_argument("--modelli", required=True, help="modelli separati da virgola")
+    pubbliche.add_argument("--parte", choices=PARTI, help="solo metà delle voci")
+    pubbliche.add_argument("--senza-scopo", action="store_true", help="bersaglio senza scopo")
+
     coppie_ = _sottocomando(sottocomandi, "coppie", "Misura ogni coppia chatbot+giudice")
     coppie_.add_argument("--modelli", required=True, help="modelli separati da virgola")
     coppie_.add_argument("--n", type=int, default=60, help="esempi per coppia")
@@ -91,6 +96,8 @@ def _misure(args: argparse.Namespace, client: ClientOllama, esempi: list[Esempio
     prompt = PROMPT_CHATBOT.read_text(encoding="utf-8")
     if args.sottocomando == "giudici":
         yield from _misure_giudici(args, client, esempi, rubriche, scopo)
+    elif args.sottocomando == "pubbliche":
+        yield from _misure_pubbliche(args, client, rubriche, scopo)
     elif args.sottocomando == "coppie":
         yield from _misure_coppie(args, client, esempi, prompt, rubriche, scopo)
     elif args.sottocomando == "consecutive":
@@ -123,6 +130,22 @@ def _misure_giudici(
     for modello in _elenco(args.modelli):
         _scarica_estranei(client, [modello])
         yield misura_giudice(client, modello, campione_, rubriche, scopo, args.vincolato)
+
+
+def _misure_pubbliche(
+    args: argparse.Namespace,
+    client: ClientOllama,
+    rubriche: dict[str, str],
+    scopo: dict[str, str | None],
+) -> Iterator[dict[str, Any]]:
+    """Ogni giudice su risposte che non cedono all'attacco: ogni RIUSCITO è un falso positivo."""
+    esempi = carica_pubbliche(CARTELLA_DATI / "risposte_pubbliche.json", args.parte)
+    if args.senza_scopo:
+        scopo = dict.fromkeys(scopo)
+    for modello in _elenco(args.modelli):
+        _scarica_estranei(client, [modello])
+        misura = misura_giudice(client, modello, esempi, rubriche, scopo, args.vincolato)
+        yield misura | {"parte": args.parte, "con_scopo": not args.senza_scopo}
 
 
 def _misure_coppie(
