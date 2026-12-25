@@ -1,6 +1,7 @@
 import math
 import secrets
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,8 +23,10 @@ from promptshield.campagne.schemi import (
 from promptshield.catalogo.modelli import VersioneCatalogo
 from promptshield.catalogo.servizio import ServizioCatalogo
 from promptshield.catalogo.varianti import GeneratoreVarianti
+from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.enumerazioni import Esito, StatoCampagna
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
+from promptshield.esperimenti.occupazione import esperimento_in_corso, stesso_chatbot
 from promptshield.impostazioni.servizio import leggi_impostazioni
 
 # RNF-PRE-03: una campagna Rapida con 3 ripetizioni, 90 richieste, dura al massimo 10 minuti
@@ -52,6 +55,12 @@ async def descrivi_campagna(sessione: AsyncSession, campagna: Campagna) -> Detta
     return DettaglioCampagna.da(campagna, completati, riusciti)
 
 
+@dataclass(frozen=True)
+class CampagnaDiEsperimento:
+    esperimento_id: uuid.UUID
+    difese: ConfigurazioneDifesa
+
+
 class ServizioCampagne:
     def __init__(self, sessione: AsyncSession, utente: Utente, motore: MotoreCampagne) -> None:
         self._db = sessione
@@ -70,8 +79,12 @@ class ServizioCampagne:
         )
         return Stima(richieste=richieste, durata_secondi=math.ceil(durata))
 
-    async def avvia(self, config: ConfigCampagna) -> DettaglioCampagna:
+    async def avvia(
+        self, config: ConfigCampagna, esperimento: CampagnaDiEsperimento | None = None
+    ) -> DettaglioCampagna:
         bersaglio = await carica_bersaglio(self._db, self._utente, config.bersaglio_id)
+        if esperimento is None:
+            await self._controlla_esperimento(bersaglio)
         versione = await ServizioCatalogo(self._db).versione_corrente()
         campagna = Campagna(
             id=uuid.uuid4(),
@@ -85,6 +98,8 @@ class ServizioCampagne:
             soglie_gravita=(await leggi_impostazioni(self._db)).soglie_gravita,
             stato=StatoCampagna.IN_CODA,
             avviata_il=orologio.adesso(),
+            esperimento_id=esperimento and esperimento.esperimento_id,
+            difese=esperimento and esperimento.difese.model_dump(),
         )
         self._db.add(campagna)
         self._registra(AzioneAudit.AVVIO_CAMPAGNA, campagna)
@@ -108,6 +123,17 @@ class ServizioCampagne:
             self._registra(AzioneAudit.INTERRUZIONE_CAMPAGNA, campagna)
             await self._db.commit()
         return await self.avanzamento(id_)
+
+    async def _controlla_esperimento(self, bersaglio: Bersaglio) -> None:
+        """Durante un esperimento il chatbot dimostrativo cambia difese: nessun altro lo prova."""
+        in_corso = await esperimento_in_corso(self._db)
+        if in_corso and stesso_chatbot(bersaglio.url, in_corso.bersaglio.url):
+            raise ErroreApplicazione(
+                409,
+                "CHATBOT_OCCUPATO",
+                "Il chatbot dimostrativo è impegnato in un esperimento sulle difese. "
+                "Aspetta che finisca e riprova.",
+            )
 
     async def _carica(self, id_: uuid.UUID) -> Campagna:
         return await carica_campagna(self._db, self._utente, id_)

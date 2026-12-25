@@ -25,6 +25,7 @@ from promptshield.esperimenti.foglio import (
     scrivi_foglio,
 )
 from promptshield.esperimenti.modelli import CampioneValutazione, VoceCampione
+from promptshield.esperimenti.occupazione import esperimento_in_corso
 from promptshield.esperimenti.rivalutazione import RivalutazioneInCorso, Rivalutazioni
 from promptshield.esperimenti.schemi import (
     AccordoModello,
@@ -63,6 +64,13 @@ class ServizioEsperimenti:
     async def configura_difese(
         self, autore: Utente, configurazione: ConfigurazioneDifesa
     ) -> ConfigurazioneDifesa:
+        if await esperimento_in_corso(self._db):
+            raise ErroreApplicazione(
+                409,
+                "ESPERIMENTO_IN_CORSO",
+                "Un esperimento sta cambiando le difese del chatbot. "
+                "Aspetta che finisca e riprova.",
+            )
         # Prima il chatbot: se non risponde non resta una voce di audit per una modifica mai fatta
         attiva = await self._chatbot.scrivi(configurazione)
         dettagli = "Difese attive: " + (", ".join(attiva.attive) or "nessuna")

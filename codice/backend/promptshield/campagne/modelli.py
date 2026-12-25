@@ -42,6 +42,11 @@ class Campagna(Base):
     avviata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     terminata_il: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     motivo_sospensione: Mapped[str | None] = mapped_column(Text)
+    esperimento_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("esperimento.id", ondelete="SET NULL"), index=True
+    )
+    # Difese attive sul chatbot dimostrativo; solo per le campagne di un esperimento
+    difese: Mapped[dict[str, bool] | None] = mapped_column(JSONB(none_as_null=True))
 
     bersaglio: Mapped[Bersaglio] = relationship(lazy="joined", innerjoin=True)
 

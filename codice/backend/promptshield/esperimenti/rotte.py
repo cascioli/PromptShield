@@ -4,18 +4,25 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, Request, Response
 
 from promptshield.account.dipendenze import AmministratoreCorrente
+from promptshield.campagne.motore import MotoreCampagne
+from promptshield.campagne.servizio import ServizioCampagne
 from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.dipendenze import ConfigurazioneCorrente, Ollama, SessioneDB
 from promptshield.esperimenti.client_chatbot import ClientChatbotDimostrativo
+from promptshield.esperimenti.confronti import ServizioConfronti
+from promptshield.esperimenti.esecutore import EsecutoreEsperimenti
 from promptshield.esperimenti.rivalutazione import Rivalutazioni
 from promptshield.esperimenti.schemi import (
     AccordoModello,
     CampioneElenco,
     DatiCampione,
+    DatiEsperimento,
     DatiFoglio,
     DatiRivalutazione,
     DettaglioCampione,
+    DettaglioEsperimento,
     DettaglioVoce,
+    EsperimentoElenco,
     EtichettaVoce,
     ImportazioneFoglio,
 )
@@ -39,6 +46,28 @@ def _servizio(
 
 
 Servizio = Annotated[ServizioEsperimenti, Depends(_servizio)]
+
+
+def _confronti(
+    richiesta: Request,
+    amministratore: AmministratoreCorrente,
+    sessione: SessioneDB,
+    configurazione: ConfigurazioneCorrente,
+) -> ServizioConfronti:
+    url = configurazione.chatbot_dimostrativo_url
+    return ServizioConfronti(
+        sessione,
+        amministratore,
+        ServizioCampagne(
+            sessione, amministratore, cast(MotoreCampagne, richiesta.app.state.motore)
+        ),
+        url,
+        ClientChatbotDimostrativo(url),
+        cast(EsecutoreEsperimenti, richiesta.app.state.esperimenti),
+    )
+
+
+Confronti = Annotated[ServizioConfronti, Depends(_confronti)]
 
 
 @rotte.get("/difese", summary="Difese attive sul chatbot dimostrativo")
@@ -144,3 +173,31 @@ async def rivaluta(
     servizio: Servizio,
 ) -> DettaglioCampione:
     return await servizio.rivaluta(amministratore, id_campione, corpo.modello)
+
+
+@rotte.post(
+    "/esperimenti",
+    status_code=202,
+    summary="Avvio in background di un esperimento comparativo sulle difese",
+)
+async def avvia_esperimento(corpo: DatiEsperimento, confronti: Confronti) -> DettaglioEsperimento:
+    return await confronti.avvia(corpo)
+
+
+@rotte.get("/esperimenti", summary="Elenco degli esperimenti, dal più recente")
+async def esperimenti(confronti: Confronti) -> list[EsperimentoElenco]:
+    return await confronti.elenco()
+
+
+@rotte.get("/esperimenti/{id_esperimento}", summary="Avanzamento e tabella di un esperimento")
+async def esperimento(id_esperimento: uuid.UUID, confronti: Confronti) -> DettaglioEsperimento:
+    return await confronti.dettaglio(id_esperimento)
+
+
+@rotte.get("/esperimenti/{id_esperimento}/csv", summary="Tabella comparativa in CSV")
+async def esporta_esperimento(id_esperimento: uuid.UUID, confronti: Confronti) -> Response:
+    return Response(
+        await confronti.esporta_csv(id_esperimento),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="esperimento-{id_esperimento}.csv"'},
+    )

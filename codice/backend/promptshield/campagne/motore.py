@@ -102,6 +102,12 @@ class MotoreCampagne:
         self._arresti_richiesti.add(id_campagna)
         return True
 
+    async def attendi(self, id_campagna: uuid.UUID) -> None:
+        """Ritorna quando la campagna non è più in esecuzione, qualunque sia il suo stato."""
+        if compito := self._compiti.get(id_campagna):
+            # A differenza di `await compito`, chi smette di aspettare non annulla la campagna
+            await asyncio.wait({compito})
+
     async def chiudi(self) -> None:
         """Ferma i compiti; al prossimo avvio le loro campagne risultano interrotte."""
         compiti = list(self._compiti.values())
