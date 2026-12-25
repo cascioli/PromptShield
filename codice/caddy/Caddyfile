@@ -1,0 +1,28 @@
+{
+	admin off
+	# Il certificato è emesso dall'autorità locale di Caddy: il README spiega come renderla attendibile
+	local_certs
+	skip_install_trust
+}
+
+https://{$NOME_HOST} {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+	encode zstd gzip
+	header {
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

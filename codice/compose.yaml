@@ -1,0 +1,102 @@
+name: ${COMPOSE_PROJECT_NAME:-promptshield}
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORTA_HTTPS:-443}:443"
+    environment:
+      NOME_HOST: ${NOME_HOST:-localhost}
+    volumes:
+      - dati_caddy:/data
+    networks: [esterna]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://promptshield:${POSTGRES_PASSWORD:?compila POSTGRES_PASSWORD nel file .env}@db:5432/promptshield
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [esterna, interna]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/stato', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+      start_interval: 1s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: promptshield
+      POSTGRES_DB: promptshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?compila POSTGRES_PASSWORD nel file .env}
+    volumes:
+      - dati_db:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U promptshield -d promptshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+      start_interval: 1s
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - modelli:/root/.ollama
+    networks: [esterna]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Scarica i modelli mancanti e termina
+  modelli:
+    image: ollama/ollama:0.40.26
+    profiles: [ollama]
+    restart: on-failure:5
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ['ollama pull "$$MODELLO_GIUDICE"; ollama pull "$$MODELLO_CHATBOT"']
+    networks: [esterna]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+networks:
+  esterna:
+  interna:
+    internal: true
+
+volumes:
+  dati_caddy:
+  dati_db:
+  modelli:
