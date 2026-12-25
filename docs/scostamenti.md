@@ -5,3 +5,8 @@ Scelte fatte durante la realizzazione dove i documenti consegnati lasciano un pu
 | Ticket | Documento | Scelta | Motivo |
 | --- | --- | --- | --- |
 | #2 | RNF-MAN-04 | Il documento OpenAPI è servito in `/api/openapi.json`; la pagina interattiva di FastAPI è disattivata | La pagina carica script da un sito esterno |
+| #4 | RNF-SIC-03, UML `accessiFalliti` e `primoErroreIl` | Si salvano gli istanti degli ultimi errori invece di un contatore con l'ora del primo | Con il solo primo errore cinque errori in 10 minuti a cavallo di due finestre sfuggirebbero al blocco |
+| #4 | RNF-SIC-02 | La password ha anche un massimo di 128 caratteri | Il requisito fissa solo il minimo; un limite evita richieste enormi |
+| #4 | RF-ACC-01, UC-02 | La registrazione con un'email già usata lo dice; l'accesso no | Senza verifica dell'email l'utente non avrebbe altro modo di capire perché la registrazione non riesce. UC-02 chiede il messaggio generico solo per l'accesso |
+| #4 | RF-ACC-01 | Il primo amministratore accetta termini e informativa compilando il file di configurazione; l'istante registrato è quello della creazione | L'account nasce dalla configurazione, senza passare dal modulo di registrazione |
+| #4 | RF-ADM-01 | Un account sospeso perde anche le sessioni già aperte | Il requisito parla di sospendere l'account; lasciare attive le sessioni vanificherebbe la sospensione fino a 24 ore |
