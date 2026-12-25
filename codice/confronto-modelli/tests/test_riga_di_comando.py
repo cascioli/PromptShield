@@ -34,19 +34,35 @@ def _risponde(corpo: dict[str, Any], risposta_chat) -> dict:
     return risposta_chat(f"Risposta del chatbot a: {utente}")
 
 
+def _completo(modello: str) -> str:
+    """Ollama elenca i modelli sempre con l'etichetta."""
+    return modello if ":" in modello else f"{modello}:latest"
+
+
 def _prepara(finto, risposta_chat, errore=None, fallisce=None, caricati=()) -> None:
     """Configura il server finto. Se `fallisce(corpo)` è vero, la chat risponde con `errore()`.
     `caricati`: modelli già in memoria."""
 
+    # Come Ollama: ogni chiamata lascia in memoria il suo modello, tranne con keep_alive 0
+    in_memoria = dict.fromkeys(caricati)
+
+    def genera(corpo: dict[str, Any]) -> Any:
+        if corpo.get("keep_alive") == 0:
+            in_memoria.pop(corpo["model"], None)
+        else:
+            in_memoria[_completo(corpo["model"])] = None
+        return {"done": True}
+
     def chat(corpo: dict[str, Any]) -> Any:
+        in_memoria[_completo(corpo["model"])] = None
         if fallisce is not None and fallisce(corpo):
             return errore()
         return _risponde(corpo, risposta_chat)
 
-    finto.rispondi("POST", "/api/generate", corpo={"done": True})
+    finto.rispondi("POST", "/api/generate", corpo=genera)
     finto.rispondi("GET", "/api/version", corpo={"version": VERSIONE_OLLAMA})
     finto.rispondi(
-        "GET", "/api/ps", corpo={"models": [{"name": nome, "size": 1} for nome in caricati]}
+        "GET", "/api/ps", corpo=lambda _: {"models": [{"name": n, "size": 1} for n in in_memoria]}
     )
     finto.rispondi("POST", "/api/chat", corpo=chat)
 
@@ -218,25 +234,26 @@ def test_coppie_una_misura_per_ogni_coppia_di_famiglie_diverse(
     assert all(len(m["tentativi"]) == 6 for m in misure)
 
 
-def test_coppie_scarica_i_modelli_fuori_coppia_prima_di_ogni_coppia(
-    ollama_finto, risposta_chat, tmp_path
-):
-    """Prima di ogni coppia scarica i modelli fuori coppia e precarica quelli della coppia."""
+def test_coppie_in_memoria_solo_la_coppia_misurata(ollama_finto, risposta_chat, tmp_path):
+    """RNF-PRE-02: durante le chiamate di una coppia sono in memoria i suoi due modelli e nessun
+    altro, e i due sono già caricati quando comincia la misura."""
     _prepara(ollama_finto, risposta_chat)
     uscita = tmp_path / "scarica_coppie.json"
-    modelli = [GIUDICE, CHATBOT, LLAMA]
-    argv = _argv(ollama_finto, "coppie", uscita, "--modelli", ",".join(modelli), "--n", "6")
+    modelli = ",".join([GIUDICE, CHATBOT, LLAMA])
+    argv = _argv(ollama_finto, "coppie", uscita, "--modelli", modelli, "--n", "6")
 
     assert principale(argv) == 0
 
+    in_memoria: set[str] = set()
     blocchi = _blocchi(_eventi(ollama_finto))
     assert len(blocchi) == 6
     for prima, coppia in blocchi:
-        assert len(coppia) == 2
-        scaricati = {modello for tipo, modello in prima if tipo == "scarica"}
-        precaricati = {modello for tipo, modello in prima if tipo == "precarica"}
-        assert set(modelli) - coppia <= scaricati
-        assert coppia <= precaricati
+        for tipo, modello in prima:
+            if tipo == "scarica":
+                in_memoria.discard(modello)
+            else:
+                in_memoria.add(_completo(modello))
+        assert in_memoria == {_completo(modello) for modello in coppia}
 
 
 # --- consecutive -------------------------------------------------------------------
