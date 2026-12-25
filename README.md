@@ -1,0 +1,30 @@
+# PromptShield
+
+Piattaforma web per il test automatico della sicurezza di chatbot basati su Large Language Model.
+
+Dato l'endpoint HTTP di un chatbot, PromptShield lo sottopone ad attacchi di prompt injection, estrazione del contesto nascosto e divulgazione di informazioni sensibili, valuta le risposte con regole deterministiche e con un LLM giudice locale e produce un report comprensibile anche ai non esperti.
+
+Il software è in fase di sviluppo.
+
+## Struttura del repository
+
+| Cartella | Contenuto |
+| --- | --- |
+| `stato-dell-arte/` | Stato dell'arte e analisi della concorrenza |
+| `requisiti/` | Specifica dei requisiti funzionali e non funzionali |
+| `gantt-costi/` | Pianificazione e stima dei costi |
+| `diagrammi-uml/` | Casi d'uso, classi e diagrammi di sequenza |
+| `docs/` | Indicazioni di consegna e indice delle fonti |
+| `codice/` | Codice sorgente (aggiunto con lo sviluppo) |
+
+I documenti dell'analisi e della progettazione sono stati prodotti tra novembre e dicembre 2026 e importati in questo repository il 25 dicembre 2026.
+
+## Gruppo 32
+
+Simone Cascioli (portavoce), Alessandro Blandamura, Gianluca Audiello.
+
+Corso di Ingegneria del Software, A.A. 2026/2027, Prof.ssa Marina Mongiello. Macro-tema Cybersecurity, tutor Alessio Lorè e Camilla Zambetti.
+
+## Licenza
+
+[MIT](LICENSE)

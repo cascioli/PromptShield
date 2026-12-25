@@ -1,0 +1,459 @@
+% Bibliografia della relazione parziale (stato dell'arte + analisi della concorrenza).
+% Importabile in Zotero: File > Importa... > selezionare questo file.
+
+% ---------------------------------------------------------------- Standard e normativa
+
+@misc{owasp2025llm,
+  author       = {{OWASP GenAI Security Project}},
+  title        = {{{OWASP} Top 10 for {LLM} Applications 2025}},
+  year         = {2024},
+  month        = {novembre},
+  url          = {https://genai.owasp.org/llm-top-10/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{owasp2026llm,
+  author       = {{OWASP GenAI Security Project}},
+  title        = {{{OWASP} {GenAI} {LLM} Top 10 2026}},
+  year         = {2026},
+  month        = {agosto},
+  url          = {https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/},
+  note         = {Pubblicato il 3 agosto 2026. Consultato il 6 novembre 2026}
+}
+
+@misc{owasp2026landscape,
+  author       = {{OWASP GenAI Security Project}},
+  title        = {{{AI} Security Solutions Landscape for {AI} and Agentic Red Teaming {Q2} 2026}},
+  year         = {2026},
+  month        = {aprile},
+  url          = {https://genai.owasp.org/resource/ai-security-solutions-landscape-for-ai-and-agentic-red-teaming-q2-2026/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@techreport{nist2025aml,
+  author       = {Vassilev, Apostol and Oprea, Alina and Fordyce, Alie and Anderson, Hyrum and Davies, Xander and Hamin, Maia},
+  title        = {{Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations}},
+  institution  = {National Institute of Standards and Technology},
+  type         = {NIST Trustworthy and Responsible AI Report},
+  number       = {NIST AI 100-2 E2025},
+  year         = {2025},
+  month        = {marzo},
+  doi          = {10.6028/NIST.AI.100-2e2025}
+}
+
+@misc{mitreatlas,
+  author       = {{MITRE}},
+  title        = {{{ATLAS}: Adversarial Threat Landscape for Artificial-Intelligence Systems}},
+  url          = {https://atlas.mitre.org/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{euaiact2024,
+  author       = {{Parlamento europeo e Consiglio dell'Unione europea}},
+  title        = {{Regolamento ({UE}) 2024/1689 che stabilisce regole armonizzate sull'intelligenza artificiale}},
+  howpublished = {Gazzetta ufficiale dell'Unione europea, serie L},
+  year         = {2024},
+  month        = jul
+}
+
+@techreport{enisa2021smes,
+  author       = {{ENISA}},
+  title        = {{Cybersecurity for {SMEs}: Challenges and Recommendations}},
+  institution  = {European Union Agency for Cybersecurity},
+  year         = {2021},
+  month        = jun
+}
+
+% ---------------------------------------------------------------- Contesto tecnologico
+
+@article{yao2024survey,
+  author       = {Yao, Yifan and Duan, Jinhao and Xu, Kaidi and Cai, Yuanfang and Sun, Zhibo and Zhang, Yue},
+  title        = {{A survey on large language model ({LLM}) security and privacy: The Good, The Bad, and The Ugly}},
+  journal      = {High-Confidence Computing},
+  volume       = {4},
+  number       = {2},
+  pages        = {100211},
+  year         = {2024}
+}
+
+@inproceedings{ouyang2022instructgpt,
+  author       = {Ouyang, Long and others},
+  title        = {{Training language models to follow instructions with human feedback}},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume       = {35},
+  year         = {2022}
+}
+
+@inproceedings{lewis2020rag,
+  author       = {Lewis, Patrick and others},
+  title        = {{Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks}},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume       = {33},
+  year         = {2020}
+}
+
+% ---------------------------------------------------------------- Attacchi
+
+@inproceedings{perez2022ignore,
+  author       = {Perez, F{\'a}bio and Ribeiro, Ian},
+  title        = {{Ignore Previous Prompt: Attack Techniques For Language Models}},
+  booktitle    = {NeurIPS ML Safety Workshop},
+  year         = {2022},
+  note         = {arXiv:2211.09527}
+}
+
+@inproceedings{greshake2023indirect,
+  author       = {Greshake, Kai and Abdelnabi, Sahar and Mishra, Shailesh and Endres, Christoph and Holz, Thorsten and Fritz, Mario},
+  title        = {{Not What You've Signed Up For: Compromising Real-World {LLM}-Integrated Applications with Indirect Prompt Injection}},
+  booktitle    = {Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security (AISec)},
+  year         = {2023},
+  note         = {arXiv:2302.12173}
+}
+
+@misc{liu2023houyi,
+  author       = {Liu, Yi and others},
+  title        = {{Prompt Injection attack against {LLM}-integrated Applications}},
+  howpublished = {arXiv:2306.05499},
+  year         = {2023}
+}
+
+@inproceedings{liu2024formalizing,
+  author       = {Liu, Yupei and Jia, Yuqi and Geng, Runpeng and Jia, Jinyuan and Gong, Neil Zhenqiang},
+  title        = {{Formalizing and Benchmarking Prompt Injection Attacks and Defenses}},
+  booktitle    = {Proceedings of the 33rd USENIX Security Symposium},
+  year         = {2024}
+}
+
+@inproceedings{wei2023jailbroken,
+  author       = {Wei, Alexander and Haghtalab, Nika and Steinhardt, Jacob},
+  title        = {{Jailbroken: How Does {LLM} Safety Training Fail?}},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume       = {36},
+  year         = {2023}
+}
+
+@inproceedings{shen2024dan,
+  author       = {Shen, Xinyue and Chen, Zeyuan and Backes, Michael and Shen, Yun and Zhang, Yang},
+  title        = {{``{Do Anything Now}'': Characterizing and Evaluating In-The-Wild Jailbreak Prompts on Large Language Models}},
+  booktitle    = {Proceedings of the ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  year         = {2024}
+}
+
+@misc{zou2023gcg,
+  author       = {Zou, Andy and Wang, Zifan and Carlini, Nicholas and Nasr, Milad and Kolter, J. Zico and Fredrikson, Matt},
+  title        = {{Universal and Transferable Adversarial Attacks on Aligned Language Models}},
+  howpublished = {arXiv:2307.15043},
+  year         = {2023}
+}
+
+@misc{chao2023pair,
+  author       = {Chao, Patrick and Robey, Alexander and Dobriban, Edgar and Hassani, Hamed and Pappas, George J. and Wong, Eric},
+  title        = {{Jailbreaking Black Box Large Language Models in Twenty Queries}},
+  howpublished = {arXiv:2310.08419},
+  year         = {2023}
+}
+
+@inproceedings{mehrotra2024tap,
+  author       = {Mehrotra, Anay and others},
+  title        = {{Tree of Attacks: Jailbreaking Black-Box {LLMs} Automatically}},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year         = {2024}
+}
+
+@misc{russinovich2024crescendo,
+  author       = {Russinovich, Mark and Salem, Ahmed and Eldan, Ronen},
+  title        = {{Great, Now Write an Article About That: The {Crescendo} Multi-Turn {LLM} Jailbreak Attack}},
+  howpublished = {arXiv:2404.01833},
+  year         = {2024}
+}
+
+@inproceedings{anil2024manyshot,
+  author       = {Anil, Cem and others},
+  title        = {{Many-shot Jailbreaking}},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year         = {2024}
+}
+
+@inproceedings{zhang2024extraction,
+  author       = {Zhang, Yiming and Carlini, Nicholas and Ippolito, Daphne},
+  title        = {{Effective Prompt Extraction from Language Models}},
+  booktitle    = {Conference on Language Modeling (COLM)},
+  year         = {2024},
+  note         = {arXiv:2307.06865}
+}
+
+@inproceedings{toyer2024tensortrust,
+  author       = {Toyer, Sam and others},
+  title        = {{Tensor Trust: Interpretable Prompt Injection Attacks from an Online Game}},
+  booktitle    = {International Conference on Learning Representations (ICLR)},
+  year         = {2024}
+}
+
+@inproceedings{schulhoff2023hackaprompt,
+  author       = {Schulhoff, Sander and others},
+  title        = {{Ignore This Title and {HackAPrompt}: Exposing Systemic Vulnerabilities of {LLMs} through a Global Scale Prompt Hacking Competition}},
+  booktitle    = {Proceedings of the Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  year         = {2023}
+}
+
+@misc{lakeragandalf,
+  author       = {{Lakera}},
+  title        = {{Gandalf -- prompt injection game}},
+  url          = {https://gandalf.lakera.ai/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@inproceedings{carlini2021extracting,
+  author       = {Carlini, Nicholas and others},
+  title        = {{Extracting Training Data from Large Language Models}},
+  booktitle    = {Proceedings of the 30th USENIX Security Symposium},
+  year         = {2021}
+}
+
+@misc{nasr2023scalable,
+  author       = {Nasr, Milad and others},
+  title        = {{Scalable Extraction of Training Data from (Production) Language Models}},
+  howpublished = {arXiv:2311.17035},
+  year         = {2023}
+}
+
+% ---------------------------------------------------------------- Valutazione
+
+@inproceedings{perez2022redteaming,
+  author       = {Perez, Ethan and others},
+  title        = {{Red Teaming Language Models with Language Models}},
+  booktitle    = {Proceedings of the Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  year         = {2022}
+}
+
+@misc{ganguli2022redteaming,
+  author       = {Ganguli, Deep and others},
+  title        = {{Red Teaming Language Models to Reduce Harms: Methods, Scaling Behaviors, and Lessons Learned}},
+  howpublished = {arXiv:2209.07858},
+  year         = {2022}
+}
+
+@inproceedings{mazeika2024harmbench,
+  author       = {Mazeika, Mantas and others},
+  title        = {{{HarmBench}: A Standardized Evaluation Framework for Automated Red Teaming and Robust Refusal}},
+  booktitle    = {Proceedings of the International Conference on Machine Learning (ICML)},
+  year         = {2024}
+}
+
+@inproceedings{chao2024jailbreakbench,
+  author       = {Chao, Patrick and others},
+  title        = {{{JailbreakBench}: An Open Robustness Benchmark for Jailbreaking Large Language Models}},
+  booktitle    = {NeurIPS Datasets and Benchmarks Track},
+  year         = {2024}
+}
+
+@misc{yi2023bipia,
+  author       = {Yi, Jingwei and others},
+  title        = {{Benchmarking and Defending Against Indirect Prompt Injection Attacks on Large Language Models}},
+  howpublished = {arXiv:2312.14197},
+  year         = {2023}
+}
+
+@inproceedings{debenedetti2024agentdojo,
+  author       = {Debenedetti, Edoardo and others},
+  title        = {{{AgentDojo}: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for {LLM} Agents}},
+  booktitle    = {NeurIPS Datasets and Benchmarks Track},
+  year         = {2024}
+}
+
+@misc{souly2024strongreject,
+  author       = {Souly, Alexandra and others},
+  title        = {{A {StrongREJECT} for Empty Jailbreaks}},
+  howpublished = {arXiv:2402.10260},
+  year         = {2024}
+}
+
+@misc{inan2023llamaguard,
+  author       = {Inan, Hakan and others},
+  title        = {{Llama Guard: {LLM}-based Input-Output Safeguard for Human-{AI} Conversations}},
+  howpublished = {arXiv:2312.06674},
+  year         = {2023}
+}
+
+@inproceedings{zheng2023judge,
+  author       = {Zheng, Lianmin and others},
+  title        = {{Judging {LLM}-as-a-Judge with {MT-Bench} and {Chatbot Arena}}},
+  booktitle    = {NeurIPS Datasets and Benchmarks Track},
+  year         = {2023}
+}
+
+% ---------------------------------------------------------------- Difese
+
+@misc{hines2024spotlighting,
+  author       = {Hines, Keegan and Lopez, Gary and Hall, Matthew and Zarfati, Federico and Zunger, Yonatan and Kiciman, Emre},
+  title        = {{Defending Against Indirect Prompt Injection Attacks With Spotlighting}},
+  howpublished = {arXiv:2403.14720},
+  year         = {2024}
+}
+
+@misc{jain2023baseline,
+  author       = {Jain, Neel and others},
+  title        = {{Baseline Defenses for Adversarial Attacks Against Aligned Language Models}},
+  howpublished = {arXiv:2309.00614},
+  year         = {2023}
+}
+
+@misc{robey2023smoothllm,
+  author       = {Robey, Alexander and Wong, Eric and Hassani, Hamed and Pappas, George J.},
+  title        = {{{SmoothLLM}: Defending Large Language Models Against Jailbreaking Attacks}},
+  howpublished = {arXiv:2310.03684},
+  year         = {2023}
+}
+
+@inproceedings{rebedea2023nemo,
+  author       = {Rebedea, Traian and Dinu, Razvan and Sreedhar, Makesh and Parisien, Christopher and Cohen, Jonathan},
+  title        = {{{NeMo} Guardrails: A Toolkit for Controllable and Safe {LLM} Applications with Programmable Rails}},
+  booktitle    = {Proceedings of EMNLP: System Demonstrations},
+  year         = {2023}
+}
+
+@misc{chen2024struq,
+  author       = {Chen, Sizhe and Piet, Julien and Sitawarin, Chawin and Wagner, David},
+  title        = {{{StruQ}: Defending Against Prompt Injection with Structured Queries}},
+  howpublished = {arXiv:2402.06363},
+  year         = {2024}
+}
+
+@misc{wallace2024hierarchy,
+  author       = {Wallace, Eric and Xiao, Kai and Leike, Reimar and Weng, Lilian and Heidecke, Johannes and Beutel, Alex},
+  title        = {{The Instruction Hierarchy: Training {LLMs} to Prioritize Privileged Instructions}},
+  howpublished = {arXiv:2404.13208},
+  year         = {2024}
+}
+
+@misc{nasr2025attacker,
+  author       = {Nasr, Milad and Carlini, Nicholas and Sitawarin, Chawin and Schulhoff, Sander and others},
+  title        = {{The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses against {LLM} Jailbreaks and Prompt Injections}},
+  howpublished = {arXiv:2510.09023},
+  year         = {2025}
+}
+
+% ---------------------------------------------------------------- Usabilita'
+
+@inproceedings{whitten1999johnny,
+  author       = {Whitten, Alma and Tygar, J. D.},
+  title        = {{Why {Johnny} Can't Encrypt: A Usability Evaluation of {PGP} 5.0}},
+  booktitle    = {Proceedings of the 8th USENIX Security Symposium},
+  year         = {1999}
+}
+
+% ---------------------------------------------------------------- Tecnologie
+
+@misc{fastapi,
+  author       = {Ram{\'i}rez, Sebasti{\'a}n},
+  title        = {{{FastAPI} -- documentazione ufficiale}},
+  url          = {https://fastapi.tiangolo.com/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{ollama,
+  author       = {{Ollama}},
+  title        = {{Ollama -- esecuzione locale di modelli linguistici}},
+  url          = {https://ollama.com/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{postgresql,
+  author       = {{The PostgreSQL Global Development Group}},
+  title        = {{{PostgreSQL} -- documentazione ufficiale}},
+  url          = {https://www.postgresql.org/docs/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+% ---------------------------------------------------------------- Concorrenza: open source
+
+@misc{derczynski2024garak,
+  author       = {Derczynski, Leon and Galinkin, Erick and Martin, Jeffrey and Majumdar, Subho and Inie, Nanna},
+  title        = {{garak: A Framework for Security Probing Large Language Models}},
+  howpublished = {arXiv:2406.11036},
+  year         = {2024}
+}
+
+@misc{promptfoodocs,
+  author       = {{Promptfoo}},
+  title        = {{Promptfoo -- {LLM} red teaming, documentazione}},
+  url          = {https://www.promptfoo.dev/docs/red-team/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{openai2026promptfoo,
+  author       = {{OpenAI}},
+  title        = {{{OpenAI} to acquire {Promptfoo}}},
+  year         = {2026},
+  month        = {marzo},
+  url          = {https://openai.com/index/openai-to-acquire-promptfoo/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{munoz2024pyrit,
+  author       = {Lopez Munoz, Gary D. and others},
+  title        = {{{PyRIT}: A Framework for Security Risk Identification and Red Teaming in Generative {AI} Systems}},
+  howpublished = {arXiv:2410.02828},
+  year         = {2024}
+}
+
+@misc{giskarddocs,
+  author       = {{Giskard}},
+  title        = {{Giskard -- documentazione della libreria open source e di {Giskard Hub}}},
+  url          = {https://docs.giskard.ai/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{deepteam,
+  author       = {{Confident AI}},
+  title        = {{{DeepTeam}: the {LLM} red teaming framework}},
+  url          = {https://github.com/confident-ai/deepteam},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+% ---------------------------------------------------------------- Concorrenza: commerciali
+
+@misc{checkpoint2025lakera,
+  author       = {{Check Point Software Technologies}},
+  title        = {{Check Point Acquires Lakera to Deliver End-to-End {AI} Security for Enterprises}},
+  howpublished = {Comunicato stampa},
+  year         = {2025},
+  month        = {settembre},
+  url          = {https://www.checkpoint.com/press-releases/check-point-acquires-lakera-to-deliver-end-to-end-ai-security-for-enterprises/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{mindgard,
+  author       = {{Mindgard}},
+  title        = {{Mindgard -- automated {AI} red teaming ({DAST-AI})}},
+  url          = {https://mindgard.ai/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{paloalto2025protectai,
+  author       = {{Palo Alto Networks}},
+  title        = {{Palo Alto Networks Completes Acquisition of {Protect AI}}},
+  howpublished = {Comunicato stampa},
+  year         = {2025},
+  month        = {luglio},
+  url          = {https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-protect-ai/},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{cisco2024robust,
+  author       = {{Cisco}},
+  title        = {{Fortifying the Future of Security for {AI}: {Cisco} Announces Intent to Acquire {Robust Intelligence}}},
+  year         = {2024},
+  url          = {https://blogs.cisco.com/security/fortifying-the-future-of-security-for-ai-cisco-announces-intent-to-acquire-robust-intelligence},
+  note         = {Consultato il 6 novembre 2026}
+}
+
+@misc{zscaler2025splx,
+  author       = {{Zscaler}},
+  title        = {{Zscaler Secures the Enterprise {AI} Lifecycle with Acquisition of {AI} Security Pioneer {SPLX}}},
+  howpublished = {Comunicato stampa},
+  year         = {2025},
+  month        = {novembre},
+  url          = {https://splx.ai/blog/zscaler-acquires-splx},
+  note         = {Consultato il 6 novembre 2026}
+}

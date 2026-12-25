@@ -1,0 +1,595 @@
+\documentclass[10pt,a4paper]{article}
+
+% ------------------------------------------------------------------ Pacchetti
+\usepackage{fontspec}
+\usepackage[italian]{babel}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\usepackage{pgfgantt}
+\setganttlinklabel{s-s}{}
+\usepackage{pdflscape}
+\pretocmd{\subsection}{\needspace{5\baselineskip}}{}{}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\captionsetup{skip=4pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+
+\definecolor{fase1}{HTML}{5B7DB1}
+\definecolor{fase2}{HTML}{6A9A6E}
+\definecolor{fase3}{HTML}{C0843D}
+\definecolor{fase4}{HTML}{9A5B8F}
+\definecolor{trasv}{HTML}{8A8A8A}
+
+% ------------------------------------------------------------------ Frontespizio
+\title{%
+  \textbf{Relazione parziale}\\[4pt]
+  \large Pianificazione (diagramma di Gantt) e analisi dei costi\\[14pt]
+  \Large \textbf{PromptShield}\\[4pt]
+  \normalsize Piattaforma web per il test automatico della sicurezza\\
+  di chatbot basati su Large Language Model}
+\author{%
+  Simone Cascioli (portavoce) \and Alessandro Blandamura \and Gianluca Audiello\\[12pt]
+  \small Corso di Ingegneria del Software -- A.A. 2026/2027\\
+  \small Prof.ssa Marina Mongiello\\
+  \small Macro-tema Cybersecurity -- Tutor: Alessio Lorè, Camilla Zambetti}
+\date{Novembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Questo documento pianifica il lavoro su PromptShield dall'avvio del progetto (26 ottobre 2026) alla consegna, fissata indicativamente al 20 dicembre 2026, e ne stima i costi. Il lavoro è scomposto in 17 attività, distribuite su otto settimane in un diagramma di Gantt con sei milestone; le settimane già svolte sono riportate a consuntivo, le successive come proiezione. I costi sono stimati con due metodi indipendenti: dall'alto, con i Function Point~\cite{albrecht1979fp,ifpug2010} convertiti in effort con COCOMO~II~\cite{boehm2000cocomo}; dal basso, con la stima a tre punti (PERT~\cite{malcolm1959pert}) delle attività del Gantt. Il confronto mostra che la versione industriale del sistema specificato nella consegna sui requisiti~\cite{relazione2026req} non è realizzabile nei tempi del corso: il piano punta quindi a un prototipo che copra i requisiti \emph{Must}, con un costo stimato di circa 15\,100~€, e tiene i requisiti \emph{Should} fuori dalla linea di base, salvo due che sono un sottoprodotto di attività già pianificate.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+% ==================================================================
+\section{Introduzione}
+\label{sec:intro}
+
+\subsection{Scopo}
+
+Il documento risponde a due domande: \emph{quando} faremo ciascuna parte del lavoro e \emph{quanto} costa. La prima risposta è il diagramma di Gantt (Sezione~\ref{sec:gantt}) con la descrizione settimana per settimana (Sezione~\ref{sec:settimane}); la seconda è l'analisi dei costi (Sezione~\ref{sec:costi}). Le due parti sono collegate: le ore di ogni attività del Gantt sono le stesse usate nella stima dal basso, e la capacità del gruppo vincola l'ambito del rilascio.
+
+\subsection{Ipotesi di pianificazione}
+\label{sec:ipotesi}
+
+\begin{itemize}
+  \item \textbf{Calendario.} La consegna del progetto è prevista per fine dicembre. Il progetto va quindi dal 26 ottobre al 20 dicembre, otto settimane da lunedì a domenica (S1--S8).
+  \item \textbf{Consuntivo e proiezione.} S1--S4 sono riportate a consuntivo e S5 è in corso: le date di completamento delle consegne precedenti sono quelle dei rispettivi documenti~\cite{relazione2026soa,relazione2026req}, le ore sono una ricostruzione approssimata del gruppo. Il piano è aggiornato al 24 novembre, data indicata dalla linea \emph{oggi} del Gantt: da quel giorno in poi, compresa la parte restante di S5, è una proiezione.
+  \item \textbf{Gruppo e capacità.} Tre persone che seguono anche altri corsi: nelle settimane di analisi circa 10 ore a testa, in quelle di sviluppo circa 30, perché la consegna al 20 dicembre concentra progettazione, realizzazione e verifica in quattro settimane. Le ore effettive di ogni settimana sono quelle della Tabella~\ref{tab:settimane}.
+  \item \textbf{Ciclo di vita.} Fase di analisi sequenziale, poi sviluppo incrementale: ogni settimana di sviluppo si chiude con un incremento funzionante sul ramo principale del repository e una breve revisione del piano, come nei processi incrementali descritti da Sommerville~\cite{sommerville2016}.
+  \item \textbf{Ambito.} La linea di base comprende i requisiti \emph{Must} della consegna precedente~\cite{relazione2026req}; i \emph{Should} si realizzano solo con tempo avanzato; i \emph{Could} e i \emph{Won't} sono esclusi dalla pianificazione, secondo il metodo MoSCoW~\cite{clegg1994moscow}. Fanno eccezione due requisiti \emph{Should} che costano poche ore perché sono un sottoprodotto di attività già pianificate e li includiamo nella linea di base: la documentazione OpenAPI (RNF-MAN-04), generata da FastAPI insieme all'API, e il questionario SUS (RNF-USA-03), somministrato nella stessa sessione dei test di usabilità Must con 5 utenti.
+  \item \textbf{Ottimizzazione del giudice.} Nella specifica dei requisiti abbiamo indicato come attività esplorativa l'ottimizzazione dei pesi del giudice con il \emph{weight-space programming} (RF-DEM-05). Essendo un requisito \emph{Could}, non ha ore né date nel piano: la affronteremo solo dopo la consegna del prototipo o se il piano sarà in anticipo anche sui requisiti \emph{Should}.
+  \item \textbf{Canary.} L'inserimento dei canary nei bersagli dell'utente (RF-TGT-06) è \emph{Should}, mentre le regole che li usano (RF-VAL-02, gravità \emph{critica}) sono \emph{Must}. Nella linea di base le regole sui canary si verificano sul chatbot dimostrativo, che contiene canary di tutti e tre i tipi per costruzione (RF-DEM-01); la maschera per inserirli su bersagli esterni resta tra i \emph{Should}.
+  \item \textbf{Responsabilità.} Ogni attività ha un responsabile, che non è l'unico a lavorarci: SC = Simone Cascioli, AB = Alessandro Blandamura, GA = Gianluca Audiello.
+\end{itemize}
+
+% ==================================================================
+\section{Scomposizione del lavoro}
+\label{sec:wbs}
+
+La Tabella~\ref{tab:wbs} elenca le attività, raggruppate in quattro fasi più la gestione del progetto, che le attraversa tutte. Per ognuna indichiamo i requisiti coperti, il responsabile e la stima a tre punti delle ore di lavoro del gruppo: ottimistica ($o$), più probabile ($m$) e pessimistica ($p$). Il valore atteso $E$ e lo scarto $\sigma$ seguono la formula PERT~\cite{malcolm1959pert}:
+\[
+E = \frac{o + 4m + p}{6}, \qquad \sigma = \frac{p - o}{6}.
+\]
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}C{0.6cm} L{6.9cm} L{3.0cm} C{0.9cm} R{0.6cm} R{0.6cm} R{0.6cm} R{0.9cm} R{0.6cm}@{}}
+\caption{Scomposizione del lavoro (WBS) e stima PERT delle ore del gruppo.}\label{tab:wbs}\\
+\toprule
+\textbf{ID} & \textbf{Attività} & \textbf{Requisiti} & \textbf{Resp.} & $o$ & $m$ & $p$ & $E$ & $\sigma$ \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Attività} & \textbf{Requisiti} & \textbf{Resp.} & $o$ & $m$ & $p$ & $E$ & $\sigma$ \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{9}{@{}l}{\textit{Fase 1 -- Analisi}} \\
+1 & Avvio: costituzione del gruppo, scelta del tema, repository e strumenti & -- & tutti & 6 & 10 & 16 & 10,3 & 1,7 \\
+2 & Stato dell'arte e analisi della concorrenza & -- & tutti & 30 & 40 & 55 & 40,8 & 4,2 \\
+3 & Specifica dei requisiti & -- & tutti & 30 & 40 & 55 & 40,8 & 4,2 \\
+4 & Pianificazione e analisi dei costi (questo documento) & -- & SC & 15 & 22 & 30 & 22,2 & 2,5 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Fase 2 -- Progettazione}} \\
+5 & Architettura e modello dei dati & tutti i Must & SC & 12 & 18 & 26 & 18,3 & 2,3 \\
+6 & API (OpenAPI), wireframe e scelta del framework dell'interfaccia & RNF-USA-05..06, RNF-MAN-04 & AB & 10 & 16 & 24 & 16,3 & 2,3 \\
+7 & Infrastruttura: Docker Compose, Ollama, integrazione continua & RNF-POR-01..03, RNF-MAN-03, RNF-VIN-01 & SC & 10 & 16 & 28 & 17,0 & 3,0 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Fase 3 -- Realizzazione}} \\
+8 & Chatbot dimostrativo e difese attivabili & RF-DEM-01..02 & GA & 16 & 24 & 38 & 25,0 & 3,7 \\
+9 & Account e gestione dei bersagli & RF-ACC-01..02, RF-TGT-01..02, 04..05, 07, RNF-RIS-03 & AB & 18 & 26 & 40 & 27,0 & 3,7 \\
+10 & Catalogo degli attacchi e generazione delle varianti & RF-CAT-01..02, RNF-MAN-01, RNF-VIN-03 & GA & 12 & 18 & 30 & 19,0 & 3,0 \\
+11 & Motore delle campagne (esecuzione, limiti, ripetizioni) & RF-CMP-01, 04..07, 09, RNF-AFF-01..03 & SC & 20 & 30 & 48 & 31,3 & 4,7 \\
+12 & Valutatore: regole deterministiche e giudice locale & RF-VAL-01..06 & GA & 20 & 30 & 50 & 31,7 & 5,0 \\
+13 & Report e interfaccia dei risultati & RF-REP-01..02, 04..07 & AB & 22 & 32 & 50 & 33,3 & 4,7 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Fase 4 -- Verifica e consegna}} \\
+14 & Esperimenti sulle difese & RF-DEM-03 & GA & 12 & 18 & 30 & 19,0 & 3,0 \\
+15 & Test: automatici, di sicurezza, di usabilità con 5 utenti & RNF-SIC-01..02, 04..09, RNF-USA-01..03, RNF-PRE, RNF-RIS-01, RNF-MAN-03 & tutti & 24 & 34 & 52 & 35,3 & 4,7 \\
+16 & Relazione finale e presentazione & -- & tutti & 16 & 24 & 36 & 24,7 & 3,3 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Trasversale}} \\
+17 & Gestione del progetto: riunioni, revisione del piano, consegne & RNF-VIN-02 & SC & 12 & 16 & 24 & 16,7 & 2,0 \\
+\midrule
+ & \textbf{Totale linea di base} & & & & & & \textbf{428,8} & \textbf{14,6} \\
+\midrule
+-- & \textit{Fuori linea di base:} primi requisiti Should a basso costo, se il piano è in anticipo & Should & -- & 15 & 25 & 40 & 25,8 & 4,2 \\
+\end{longtable}
+}
+
+Lo scarto del totale è $\sqrt{\sum \sigma_i^2} = 14{,}6$ ore, nell'ipotesi che le stime delle attività siano indipendenti. Le attività di test (15) non sono concentrate alla fine: i test automatici si scrivono insieme al codice dal 1° dicembre, mentre i test di sicurezza e di usabilità si svolgono nell'ultima settimana sul prototipo completo.
+
+% ==================================================================
+\section{Diagramma di Gantt}
+\label{sec:gantt}
+
+La Figura~\ref{fig:gantt} mostra le attività della Tabella~\ref{tab:wbs} sul calendario, con le milestone della Tabella~\ref{tab:milestone}. Le barre a sinistra della linea \emph{oggi} sono a consuntivo, quelle a destra sono la proiezione fino alla chiusura.
+
+\begin{figure}[t]
+\centering
+\begin{ganttchart}[
+    time slot format=isodate,
+    x unit=0.21cm,
+    y unit title=0.45cm,
+    y unit chart=0.42cm,
+    title label font=\scriptsize\bfseries,
+    title/.append style={fill=black!6, draw=black!30},
+    bar label font=\scriptsize,
+    group label font=\scriptsize\bfseries,
+    milestone label font=\scriptsize\itshape,
+    bar height=0.55,
+    group height=0.25,
+    group peaks height=0.15,
+    bar/.append style={draw=none},
+    milestone/.append style={fill=black, draw=black},
+    vgrid={*6{draw=none},black!30},
+    hgrid={black!8},
+    today=2026-11-24,
+    today label={oggi (24/11)},
+    today label font=\scriptsize,
+    today rule/.style={draw=red!70!black, thick, dashed},
+    link/.style={-latex, draw=black!50},
+  ]{2026-10-26}{2026-12-20}
+  \gantttitle{Ottobre -- Dicembre 2026}{56} \\
+  \gantttitle{S1}{7} \gantttitle{S2}{7} \gantttitle{S3}{7} \gantttitle{S4}{7} \gantttitle{S5}{7}
+  \gantttitle{S6}{7} \gantttitle{S7}{7} \gantttitle{S8}{7} \\
+  \gantttitle{26/10}{7} \gantttitle{2/11}{7} \gantttitle{9/11}{7} \gantttitle{16/11}{7} \gantttitle{23/11}{7}
+  \gantttitle{30/11}{7} \gantttitle{7/12}{7} \gantttitle{14/12}{7} \\
+  %
+  \ganttgroup[group/.append style={fill=fase1}]{Fase 1 -- Analisi}{2026-10-26}{2026-11-29} \\
+  \ganttbar[bar/.append style={fill=fase1!60}]{1 \ Avvio}{2026-10-26}{2026-11-01} \\
+  \ganttbar[bar/.append style={fill=fase1!60}, name=b2]{2 \ Stato dell'arte e concorrenza}{2026-10-26}{2026-11-06} \\
+  \ganttmilestone[name=m1]{M1 \ Consegna stato dell'arte}{2026-11-06} \\
+  \ganttbar[bar/.append style={fill=fase1!60}, name=b3]{3 \ Specifica dei requisiti}{2026-11-07}{2026-11-16} \\
+  \ganttmilestone[name=m2]{M2 \ Consegna requisiti}{2026-11-16} \\
+  \ganttbar[bar/.append style={fill=fase1!60}, name=b4]{4 \ Pianificazione e costi}{2026-11-17}{2026-11-29} \\
+  \ganttmilestone{M3 \ Consegna Gantt e costi}{2026-11-29} \\
+  %
+  \ganttgroup[group/.append style={fill=fase2}]{Fase 2 -- Progettazione}{2026-11-23}{2026-12-03} \\
+  \ganttbar[bar/.append style={fill=fase2!60}, name=b5]{5 \ Architettura e modello dei dati}{2026-11-23}{2026-12-03} \\
+  \ganttbar[bar/.append style={fill=fase2!60}]{6 \ API, wireframe, framework UI}{2026-11-26}{2026-12-03} \\
+  \ganttbar[bar/.append style={fill=fase2!60}]{7 \ Infrastruttura e CI}{2026-11-23}{2026-12-01} \\
+  \ganttmilestone[name=m4]{M4 \ Progettazione completata}{2026-12-03} \\
+  %
+  \ganttgroup[group/.append style={fill=fase3}]{Fase 3 -- Realizzazione}{2026-11-27}{2026-12-18} \\
+  \ganttbar[bar/.append style={fill=fase3!60}]{8 \ Chatbot dimostrativo e difese}{2026-11-27}{2026-12-07} \\
+  \ganttbar[bar/.append style={fill=fase3!60}]{9 \ Account e bersagli}{2026-11-30}{2026-12-09} \\
+  \ganttbar[bar/.append style={fill=fase3!60}]{10 Catalogo degli attacchi}{2026-12-01}{2026-12-10} \\
+  \ganttbar[bar/.append style={fill=fase3!60}, name=b11]{11 Motore delle campagne}{2026-12-04}{2026-12-13} \\
+  \ganttbar[bar/.append style={fill=fase3!60}, name=b12]{12 Valutatore e giudice}{2026-12-08}{2026-12-17} \\
+  \ganttbar[bar/.append style={fill=fase3!60}, name=b13]{13 Report e interfaccia risultati}{2026-12-11}{2026-12-18} \\
+  \ganttmilestone[name=m5]{M5 \ Prototipo con requisiti Must}{2026-12-18} \\
+  %
+  \ganttgroup[group/.append style={fill=fase4}]{Fase 4 -- Verifica e consegna}{2026-12-01}{2026-12-20} \\
+  \ganttbar[bar/.append style={fill=fase4!60}, name=b14]{14 Esperimenti sulle difese}{2026-12-15}{2026-12-19} \\
+  \ganttbar[bar/.append style={fill=fase4!60}]{15 Test (automatici, sicurezza, usabilità)}{2026-12-01}{2026-12-20} \\
+  \ganttbar[bar/.append style={fill=fase4!60}, name=b16]{16 Relazione finale e presentazione}{2026-12-15}{2026-12-20} \\
+  \ganttbar[bar/.append style={fill=white, draw=black!60, dashed}]{-- \ Requisiti Should (facoltativi)}{2026-12-17}{2026-12-19} \\
+  \ganttmilestone[name=m6]{M6 \ Consegna del progetto}{2026-12-20} \\
+  %
+  \ganttbar[bar/.append style={fill=trasv!60}]{17 Gestione del progetto}{2026-10-26}{2026-12-20}
+  %
+  \ganttlink{b2}{b3}
+  \ganttlink{b3}{b4}
+  \ganttlink{b5}{b11}
+  \ganttlink[link type=s-s]{b11}{b12}
+  \ganttlink[link type=s-s]{b12}{b13}
+  \ganttlink[link type=s-s]{b13}{b16}
+\end{ganttchart}
+\caption{Diagramma di Gantt di PromptShield, dal 26 ottobre alla consegna, fissata indicativamente al 20 dicembre 2026. Le frecce indicano le dipendenze del percorso critico: fine-inizio tra le consegne di analisi e tra architettura e motore, inizio-inizio tra attività che si sovrappongono (ognuna parte quando la precedente ne fornisce l'interfaccia). La linea rossa indica la data di aggiornamento del piano; la barra tratteggiata è fuori dalla linea di base.}
+\label{fig:gantt}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+\textbf{Milestone} & \textbf{Data} & \textbf{Criterio di completamento} \\
+\midrule
+M1 Stato dell'arte & 6/11 & Relazione sullo stato dell'arte e sulla concorrenza consegnata~\cite{relazione2026soa}. \\
+M2 Requisiti & 16/11 & Specifica dei requisiti consegnata~\cite{relazione2026req}. \\
+M3 Gantt e costi & 29/11 & Questo documento consegnato. \\
+M4 Progettazione & 3/12 & Architettura, modello dei dati e specifica OpenAPI nel repository; \texttt{docker compose up} avvia backend, base dati, Ollama e chatbot dimostrativo; pipeline di integrazione continua attiva. \\
+M5 Prototipo & 18/12 & Tutti i requisiti funzionali \emph{Must} superano i rispettivi test di accettazione sul chatbot dimostrativo. \\
+M6 Consegna & 20/12 & Esperimenti, test di sicurezza e usabilità conclusi; relazione finale e presentazione consegnate. \\
+\bottomrule
+\end{tabularx}
+\caption{Milestone del progetto.}
+\label{tab:milestone}
+\end{table}
+
+\paragraph{Dipendenze e percorso critico.} Ogni consegna di analisi parte dalla precedente (2\,$\rightarrow$\,3\,$\rightarrow$\,4). In realizzazione il percorso critico è architettura (5) $\rightarrow$ motore delle campagne (11) $\rightarrow$ valutatore (12) $\rightarrow$ report (13) $\rightarrow$ relazione finale (16): il valutatore ha bisogno dei tentativi prodotti dal motore e il report degli esiti prodotti dal valutatore, e un ritardo su una di queste attività mette a rischio la consegna. Queste attività non sono in sequenza stretta: ciascuna parte quando la precedente ne espone l'interfaccia (dipendenze inizio-inizio nel Gantt) e si chiude dopo di essa. Le altre attività hanno margine: chatbot dimostrativo, account e catalogo non dipendono dal motore e partono prima; gli esperimenti (14) possono iniziare appena il valutatore produce esiti, anche con un report ancora provvisorio.
+
+% ==================================================================
+\section{Distribuzione del lavoro nelle settimane}
+\label{sec:settimane}
+
+La Tabella~\ref{tab:settimane} descrive ogni settimana con le attività svolte o previste, i risultati attesi e le ore del gruppo, ottenute distribuendo il valore atteso $E$ di ogni attività in modo uniforme su tutti i giorni del suo intervallo nel Gantt, fine settimana compresi: con altri corsi da seguire durante la settimana, il gruppo lavora al progetto anche il sabato e la domenica.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{1.9cm} L{13.6cm} R{0.9cm}@{}}
+\caption{Lavoro settimana per settimana. Le ore sono del gruppo; S1--S4 sono a consuntivo, S5 è in corso.}\label{tab:settimane}\\
+\toprule
+\textbf{Settimana} & \textbf{Attività e risultati} & \textbf{Ore} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Settimana} & \textbf{Attività e risultati} & \textbf{Ore} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+S1 \newline 26/10--1/11 & Costituzione del gruppo, scelta del tema e della piattaforma, apertura del repository GitHub. Ricerca bibliografica su prompt injection, OWASP Top~10 for LLM Applications e difese. & 36 \\
+S2 \newline 2/11--8/11 & Analisi degli strumenti open source e commerciali, scelta delle tecnologie, stesura e consegna della relazione sullo stato dell'arte (\textbf{M1}, 6/11). Prime bozze dei requisiti. & 27 \\
+S3 \newline 9/11--15/11 & Specifica dei requisiti funzionali e non funzionali, priorità MoSCoW, matrice di tracciabilità. & 31 \\
+S4 \newline 16/11--22/11 & Revisione e consegna dei requisiti (\textbf{M2}, 16/11). Avvio della pianificazione: scomposizione del lavoro e conteggio dei Function Point. & 16 \\
+S5 \newline 23/11--29/11 & Gantt e stima dei costi, consegna (\textbf{M3}, 29/11). In parallelo inizia la progettazione: architettura dei componenti, prima versione di \texttt{docker-compose.yml} con PostgreSQL e Ollama, prova del modello giudice sull'hardware di riferimento, prime bozze di API e wireframe, avvio del chatbot dimostrativo. & 54 \\
+S6 \newline 30/11--6/12 & Modello dei dati, specifica OpenAPI, scelta del framework dell'interfaccia e pipeline di integrazione continua (test e controlli di stile a ogni push); fine della progettazione (\textbf{M4}, 3/12). Primo incremento: registrazione e accesso, bersagli con test di connessione, chatbot dimostrativo con canary e difese attivabili, catalogo degli attacchi con varianti. Avvio del motore delle campagne (limite di richieste al secondo, ripetizioni, esecuzione in background). & 87 \\
+S7 \newline 7/12--13/12 & Interruzione delle campagne e gestione degli errori; regole deterministiche del valutatore, giudice locale con rubriche ed esiti \emph{non determinati}, calcolo dell'ASR; prima versione del report con punteggio, gravità e spiegazioni. Prime campagne complete sul chatbot dimostrativo. & 86 \\
+S8 \newline 14/12--20/12 & Settimana di consegna. Completamento del report (elenco dei tentativi, avvisi, riferimenti OWASP) e prototipo completo (\textbf{M5}, 18/12); esperimenti sulle combinazioni di difese con tabella comparativa; scansione con OWASP ZAP e test SSRF; test di usabilità con 5 utenti e questionario SUS; eventuali requisiti \emph{Should}; relazione finale e presentazione (\textbf{M6}, 20/12). & 92 \\
+\midrule
+ & \textbf{Totale} (pari al valore atteso della Tabella~\ref{tab:wbs}, a meno degli arrotondamenti) & \textbf{429} \\
+\end{longtable}
+}
+
+\paragraph{Andamento del carico.} Le prime quattro settimane richiedono tra 16 e 36 ore di gruppo, cioè tra 5 e 12 ore a testa, perché il lavoro è di analisi e scrittura e si concentra a ridosso delle consegne. Con la consegna al 20 dicembre le circa 320 ore restanti si concentrano in quattro settimane: il carico sale a 86--92 ore di gruppo in S6--S8, cioè circa 29--31 ore a testa. Per alleggerire S6, in cui si sovrappongono fine della progettazione e inizio della realizzazione, chatbot dimostrativo e infrastruttura partono già in S5, e le attività di realizzazione si sovrappongono più che in un piano sequenziale: ogni attività parte appena ha a disposizione l'interfaccia di quella da cui dipende, non quando questa è conclusa.
+
+\paragraph{Distribuzione tra i membri.} Ciascuno è responsabile di una parte verticale del sistema, così da lavorare in parallelo con poche dipendenze: SC del motore e dell'infrastruttura, oltre al coordinamento; AB di account, bersagli, report e interfaccia; GA di chatbot dimostrativo, catalogo, valutatore ed esperimenti. Le attività di analisi, i test e la relazione finale sono condivisi. Con questa ripartizione la somma dei valori attesi delle attività di cui ciascuno è responsabile, più un terzo di quelle condivise, va da 127 ore (AB) a 156 ore (SC), che ha in più il coordinamento.
+
+% ==================================================================
+\section{Analisi dei costi}
+\label{sec:costi}
+
+\subsection{Scelta dei modelli di stima}
+\label{sec:modelli}
+
+Nessuna tecnica di stima è affidabile da sola, soprattutto all'inizio di un progetto, quando l'incertezza è massima~\cite{mcconnell2006estimation}. Usiamo quindi due metodi indipendenti e ne confrontiamo i risultati.
+
+\begin{enumerate}
+  \item \textbf{Function Point e COCOMO~II} (stima dall'alto). I Function Point~\cite{albrecht1979fp,ifpug2010} misurano la dimensione funzionale a partire da dati e transazioni visibili all'utente, che per PromptShield sono già definiti nella specifica dei requisiti; non dipendono dal linguaggio né dal codice, che ancora non esiste. La dimensione è convertita in righe di codice e poi in effort e durata con il modello \emph{Early Design} di COCOMO~II~\cite{boehm2000cocomo}, adatto quando i requisiti sono noti ma l'architettura non è ancora definita nel dettaglio, come nel nostro caso.
+  \item \textbf{Stima dal basso con PERT}. Le ore di ogni attività del Gantt sono stimate a tre punti dal gruppo (Tabella~\ref{tab:wbs}). È il metodo più legato al nostro contesto reale (studenti, prototipo, tempo fisso) e permette di controllare l'avanzamento settimana per settimana.
+\end{enumerate}
+
+Abbiamo scartato: la stima diretta delle righe di codice, perché senza progetti precedenti del gruppo un numero di righe sarebbe una supposizione; gli \emph{Use Case Point}, perché i casi d'uso non sono ancora specificati in modo formale; la stima per analogia, perché il gruppo non ha dati storici su progetti simili.
+
+\subsection{Conteggio dei Function Point}
+\label{sec:fp}
+
+Abbiamo identificato le funzioni dai requisiti funzionali~\cite{relazione2026req} secondo le regole IFPUG~\cite{ifpug2010}: file logici interni (ILF, dati gestiti dal sistema), file di interfaccia esterni (EIF, dati letti da altri sistemi), input esterni (EI), output esterni (EO, con dati calcolati) e interrogazioni (EQ). La complessità di ogni funzione (bassa, media, alta) è stata assegnata in base al numero di campi e di tipi di record coinvolti. L'elenco completo delle 51 funzioni è nell'Appendice~\ref{app:fp}; la Tabella~\ref{tab:fp} ne riassume il conteggio.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{@{}l c c c c r r@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Numero per complessità}} & \textbf{Pesi} & \multicolumn{2}{c}{\textbf{UFP}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){6-7}
+\textbf{Tipo} & \textbf{Bassa} & \textbf{Media} & \textbf{Alta} & \textbf{B / M / A} & \textbf{Completo} & \textbf{Must} \\
+\midrule
+ILF & 6 & 3 & 0 & 7 / 10 / 15 & 72 & 58 \\
+EIF & 1 & 0 & 0 & 5 / 7 / 10 & 5 & 0 \\
+EI  & 10 & 9 & 4 & 3 / 4 / 6 & 90 & 38 \\
+EO  & 3 & 4 & 3 & 4 / 5 / 7 & 53 & 24 \\
+EQ  & 3 & 5 & 0 & 3 / 4 / 6 & 29 & 19 \\
+\midrule
+\textbf{Totale} & & & & & \textbf{249} & \textbf{139} \\
+\bottomrule
+\end{tabular}
+\caption{Function Point non pesati (UFP). «Completo» comprende i requisiti Must, Should e Could (51 funzioni); «Must» solo quelle necessarie ai requisiti Must (25 funzioni).}
+\label{tab:fp}
+\end{table}
+
+Per completezza abbiamo calcolato anche il fattore di aggiustamento (VAF) dalle 14 caratteristiche generali del sistema, valutate da 0 a 5 (Tabella~\ref{tab:gsc}): $\text{VAF} = 0{,}65 + 0{,}01 \times 42 = 1{,}07$, quindi 266 FP aggiustati per il sistema completo e 149 per i soli Must. COCOMO~II usa però i Function Point non pesati, perché l'effetto di queste caratteristiche è già rappresentato dai suoi fattori di costo; nei passi successivi usiamo quindi gli UFP.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{5.0cm} c Y@{}}
+\toprule
+\textbf{Caratteristica} & \textbf{Valore} & \textbf{Motivazione} \\
+\midrule
+Comunicazione dei dati & 4 & Interfaccia web e chiamate HTTP verso i bersagli \\
+Elaborazione distribuita & 2 & Servizi in container separati (backend, giudice, chatbot) \\
+Prestazioni & 3 & Soglie esplicite (RNF-PRE) \\
+Configurazione molto usata & 2 & Hardware di riferimento senza GPU \\
+Frequenza delle transazioni & 2 & Limite di 2 richieste al secondo per campagna \\
+Inserimento dati online & 5 & Tutte le operazioni avvengono dall'interfaccia web \\
+Efficienza per l'utente finale & 4 & Utente non esperto (RNF-USA) \\
+Aggiornamento online & 3 & Bersagli, campagne e catalogo aggiornati online \\
+Elaborazione complessa & 4 & Valutazione con regole e LLM giudice, calcolo di ASR e gravità \\
+Riusabilità & 2 & Catalogo e rubriche estendibili \\
+Facilità di installazione & 4 & Un solo comando Docker Compose (RNF-POR-01) \\
+Facilità operativa & 3 & Stato coerente dopo un riavvio (RNF-AFF-01), pulizia automatica dei dati \\
+Installazioni multiple & 1 & Un'unica installazione di riferimento \\
+Facilità di modifica & 3 & Nuovi attacchi e categorie senza modificare il codice (RNF-MAN) \\
+\midrule
+\textbf{Totale} & \textbf{42} & \\
+\bottomrule
+\end{tabularx}
+\caption{Caratteristiche generali del sistema per il calcolo del VAF.}
+\label{tab:gsc}
+\end{table}
+
+\subsection{Stima dell'effort con COCOMO~II}
+\label{sec:cocomo}
+
+\paragraph{Dimensione.} COCOMO~II converte gli UFP in righe di codice sorgente (SLOC) con un rapporto che dipende dal linguaggio. Le tabelle del modello non riportano Python; assumiamo 40 SLOC per UFP, un valore intermedio tra quello di Java (53) e quelli più bassi dei linguaggi di scripting, considerando che parte del codice sarà in TypeScript o JavaScript per l'interfaccia. La dimensione stimata è di 9{,}96~KSLOC per il sistema completo e 5{,}56~KSLOC per i soli Must.
+
+\paragraph{Formule.} Con il modello Early Design~\cite{boehm2000cocomo}:
+\[
+\text{PM} = A \cdot \text{Size}^{E} \cdot \prod_{i} \text{EM}_i, \qquad E = B + 0{,}01 \sum_{j=1}^{5} \text{SF}_j, \qquad \text{TDEV} = C \cdot \text{PM}^{\,D + 0{,}2\,(E - B)}
+\]
+dove PM è l'effort in mesi-persona (152 ore ciascuno), Size è la dimensione in KSLOC, TDEV la durata in mesi e $A = 2{,}94$, $B = 0{,}91$, $C = 3{,}67$, $D = 0{,}28$ sono le costanti di calibrazione del modello.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.4cm} l r Y@{}}
+\toprule
+\textbf{Fattore} & \textbf{Livello} & \textbf{Valore} & \textbf{Motivazione} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Fattori di scala (SF)}} \\
+PREC -- Precedenti & Basso & 4,96 & Primo sistema del gruppo in questo dominio \\
+FLEX -- Flessibilità & Alto & 2,03 & Requisiti definiti da noi, negoziabili con i tutor \\
+RESL -- Gestione dei rischi & Nominale & 4,24 & Rischi principali noti (giudice su CPU, tempi), mitigazioni parziali \\
+TEAM -- Coesione del gruppo & Molto alto & 1,10 & Tre persone, obiettivi comuni, comunicazione diretta \\
+PMAT -- Maturità del processo & Basso & 6,24 & Processo leggero, senza dati storici \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Moltiplicatori di effort (EM)}} \\
+PERS -- Capacità del personale & Basso & 1,26 & Studenti senza esperienza professionale \\
+RCPX -- Affidabilità e complessità & Alto & 1,33 & Requisiti di sicurezza stringenti, valutazione con LLM \\
+RUSE -- Riusabilità richiesta & Nominale & 1,00 & Nessun obiettivo di riuso oltre il progetto \\
+PDIF -- Difficoltà della piattaforma & Nominale & 1,00 & Vincoli di risorse moderati (16~GB, nessuna GPU) \\
+PREX -- Esperienza sulla piattaforma & Basso & 1,22 & Poca esperienza con Ollama, FastAPI e LLM locali \\
+FCIL -- Strumenti e supporto & Alto & 0,87 & GitHub, integrazione continua, container, IDE moderni \\
+SCED -- Vincoli sui tempi & Nominale & 1,00 & Stima nominale; la compressione è discussa sotto \\
+\bottomrule
+\end{tabularx}
+\caption{Fattori di COCOMO~II. $\sum \text{SF} = 18{,}57$, quindi $E = 1{,}096$; $\prod \text{EM} = 1{,}779$.}
+\label{tab:cocomo}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\textbf{Ambito} & \textbf{KSLOC} & \textbf{PM} & \textbf{Ore} & \textbf{TDEV (mesi)} & \textbf{Persone medie} \\
+\midrule
+Sistema completo (Must, Should, Could) & 9,96 & 64,9 & 9\,865 & 13,8 & 4,7 \\
+Solo requisiti Must & 5,56 & 34,3 & 5\,208 & 11,3 & 3,0 \\
+\bottomrule
+\end{tabular}
+\caption{Risultati di COCOMO~II.}
+\label{tab:cocomo-ris}
+\end{table}
+
+\paragraph{Sensibilità.} Il rapporto SLOC/UFP è l'ipotesi più incerta. Con 30 o 50 SLOC per UFP l'effort del sistema completo varia tra 47 e 83 mesi-persona, quello dei soli Must tra 25 e 44. Anche nel caso più favorevole, e anche comprimendo i tempi al minimo previsto dal modello (75\,\% della durata nominale, con un aumento dell'effort del 43\,\%), la durata dei soli Must resta di quasi 8 mesi, contro meno di 2 disponibili per l'intero progetto.
+
+\subsection{Stima dal basso}
+\label{sec:bottomup}
+
+Dalla Tabella~\ref{tab:wbs} il lavoro della linea di base vale in media 429 ore, con scarto di 15 ore. Approssimando la somma con una distribuzione normale, con probabilità del 90\,\% il lavoro non supera 448 ore ($429 + 1{,}28 \times 14{,}6$). Una prima parte dei requisiti \emph{Should}, scelta tra quelli che costano meno, richiederebbe altre 26 ore circa; realizzarli tutti costerebbe molto di più, visto che le funzioni non \emph{Must} valgono 110 dei 249 UFP del sistema completo. La capacità del gruppo nelle otto settimane, cioè le ore della Tabella~\ref{tab:settimane}, coincide con il valore atteso: il piano non ha margine, e per questo i requisiti \emph{Should} restano fuori dalla linea di base (salvo le due eccezioni della Sezione~\ref{sec:ipotesi}) e sono la prima riserva da sacrificare.
+
+\subsection{Confronto tra i due metodi}
+\label{sec:confronto}
+
+Le due stime differiscono di un ordine di grandezza: circa 5\,200 ore per i soli Must secondo COCOMO~II, 429 ore secondo la stima dal basso. Non misurano la stessa cosa.
+
+\begin{itemize}
+  \item COCOMO~II è calibrato su progetti industriali e stima lo sviluppo di un \emph{prodotto}: qualità da rilascio, documentazione completa, verifica e convalida formali, gestione della configurazione e del rilascio. È quindi una buona stima di quanto costerebbe a un'azienda realizzare PromptShield come specificato, non del nostro lavoro nel corso.
+  \item Nel corso realizziamo un \emph{prototipo}: requisiti Must, chatbot dimostrativo come unico bersaglio reale, test di accettazione su un solo ambiente. Molte funzioni che i Function Point contano come codice da scrivere sono fornite in gran parte dalle librerie scelte (validazione dei dati e documentazione OpenAPI generate da FastAPI, accesso ai dati tramite ORM, componenti già pronti per l'interfaccia).
+  \item La stima dal basso, d'altra parte, è ottimistica: le circa 273 ore di progettazione, realizzazione, esperimenti e test (attività 5--15, esclusa la relazione finale) corrisponderebbero a circa 20 righe di codice all'ora se il prototipo avesse davvero la dimensione stimata per i Must. Ci aspettiamo quindi un prototipo più piccolo (indicativamente 2--3~KSLOC scritte da noi) e consideriamo concreto il rischio di dover ridurre l'ambito.
+\end{itemize}
+
+Ne ricaviamo due decisioni. La prima è usare la stima dal basso per pianificare il corso e quella COCOMO~II come costo di riferimento di un prodotto industriale. La seconda è controllare l'ambito ogni settimana: se a una revisione settimanale le ore spese su un'attività superano il valore pessimistico $p$, l'attività si chiude con quanto realizzato e i requisiti rimanenti passano alla priorità inferiore, partendo da quelli che non sono sul percorso critico.
+
+\subsection{Costo economico del progetto}
+\label{sec:economico}
+
+\paragraph{Ipotesi.} Valorizziamo le ore a 30~€ l'ora, un costo aziendale plausibile per uno sviluppatore junior in Italia; è un'ipotesi, perché nel corso il lavoro non è retribuito. Il software usato è tutto open source o gratuito (FastAPI, PostgreSQL, Ollama, Docker, GitHub, \LaTeX) e i modelli locali hanno pesi pubblicati con licenze che ne consentono l'uso. L'hardware è quello già in possesso del gruppo: ne contiamo solo la quota di ammortamento.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\toprule
+\textbf{Voce} & \textbf{Costo (€)} \\
+\midrule
+Personale: 429 ore $\times$ 30~€/ora & 12\,864 \\
+Hardware: quota di ammortamento di tre portatili (circa 1\,200~€ ciascuno in 36 mesi, per 1,8 mesi) & 180 \\
+Energia elettrica per sviluppo e inferenza del giudice (stima) & 50 \\
+Software, licenze, servizi cloud & 0 \\
+\midrule
+Subtotale & 13\,094 \\
+Riserva per imprevisti (15\,\%) & 1\,964 \\
+\midrule
+\textbf{Totale stimato} & \textbf{15\,058} \\
+\bottomrule
+\end{tabularx}
+\caption{Costo stimato della realizzazione del prototipo (26 ottobre -- 20 dicembre 2026).}
+\label{tab:costo}
+\end{table}
+
+La riserva del 15\,\% copre il caso pessimistico della stima dal basso (448 ore, cioè circa 570~€ in più) e lascia un margine per i requisiti Should. Per confronto, con la stessa tariffa oraria il prodotto industriale stimato da COCOMO~II costerebbe circa 156\,000~€ per i soli requisiti Must e circa 296\,000~€ per il sistema completo, esclusa la riserva.
+
+\paragraph{Costi di esercizio (proiezione).} Se PromptShield fosse messo in servizio dopo il corso, servirebbe un server con caratteristiche simili all'ambiente di riferimento (8 core, 16~GB di RAM). La Tabella~\ref{tab:esercizio} riporta valori indicativi dei costi mensili, da verificare al momento della scelta del fornitore. Non ci sono costi per chiamata a modelli esterni, perché il giudice è eseguito localmente (RNF-RIS-01).
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\toprule
+\textbf{Voce} & \textbf{€ al mese (indicativo)} \\
+\midrule
+Server virtuale con 8 core e 16~GB di RAM, senza GPU & 30--60 \\
+Spazio per backup cifrati & 3--5 \\
+Dominio e certificato TLS (Let's Encrypt, gratuito) & circa 1 \\
+Invio delle email di recupero password (piano gratuito di un servizio transazionale) & 0 \\
+Manutenzione: aggiornamenti di sicurezza e del catalogo, circa 4 ore al mese a 30~€ & 120 \\
+\midrule
+\textbf{Totale} & \textbf{circa 155--185} \\
+\bottomrule
+\end{tabularx}
+\caption{Costi mensili di esercizio stimati in caso di messa in servizio.}
+\label{tab:esercizio}
+\end{table}
+
+\subsection{Rischi per il piano e per la stima}
+\label{sec:rischi}
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.4cm} Y@{}}
+\toprule
+\textbf{Rischio} & \textbf{Effetto e risposta} \\
+\midrule
+Giudice troppo lento su CPU & Viola RNF-PRE-02 e rallenta esperimenti e test. La prova in S5 sull'hardware di riferimento lo verifica presto; in alternativa si usa un modello più piccolo o Ollama sull'host con GPU (RNF-POR-04). \\
+Ritardo sul percorso critico & Mette a rischio la consegna del 20/12; i giorni fino a fine dicembre restano come margine. Le attività fuori dal percorso critico cedono ore a quelle sul percorso; i requisiti Should vengono esclusi per primi. \\
+Stima dal basso ottimistica & Il prototipo non copre tutti i Must. Revisione settimanale delle ore rispetto alla stima pessimistica e riduzione esplicita dell'ambito. \\
+Carico di circa 30 ore a testa in dicembre; indisponibilità di un membro (esami) & Una parte verticale resta ferma o rallenta. Ogni modulo ha documentazione minima nel repository e un secondo membro che ne conosce il codice. \\
+Accordo giudice--umani sotto la soglia & Riguarda la misura dell'accordo (RF-DEM-04, RNF-AFF-04), che è \emph{Should} e si fa solo se il piano lo consente; in quel caso un valore sotto la soglia viola RNF-AFF-04. Si rivedono le rubriche e si estendono le regole deterministiche; il risultato viene comunque riportato negli esperimenti. \\
+\bottomrule
+\end{tabularx}
+\caption{Rischi principali e risposte previste.}
+\label{tab:rischi}
+\end{table}
+
+% ==================================================================
+\section{Conclusioni}
+
+Il lavoro è distribuito su otto settimane: quattro di analisi, quasi concluse, e quattro tra progettazione, realizzazione e verifica, con un carico di circa 30 ore a testa fino alla consegna, fissata indicativamente al 20 dicembre. Le due stime dei costi indicano che il sistema specificato è un prodotto da decine di mesi-persona, mentre nel corso possiamo dedicarvi circa 430 ore. Per questo l'obiettivo del piano è un prototipo che soddisfi i requisiti Must e permetta gli esperimenti sulle difese, con un costo stimato di circa 15\,100~€ e un controllo settimanale dell'ambito per restare nei tempi.
+
+% ==================================================================
+\appendix
+\section{Elenco delle funzioni conteggiate}
+\label{app:fp}
+
+Complessità: B = bassa, M = media, A = alta. La colonna «Must» indica se la funzione serve ai requisiti Must.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}l L{7.4cm} L{4.6cm} c r c@{}}
+\toprule
+\textbf{Tipo} & \textbf{Funzione} & \textbf{Requisiti} & \textbf{Compl.} & \textbf{UFP} & \textbf{Must} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ILF & Utenti e accettazione dei termini & RF-ACC-01..04 & B & 7 & sì \\
+ILF & Bersagli (endpoint, intestazioni, canary, contesto) & RF-TGT-01..07 & M & 10 & sì \\
+ILF & Campagne & RF-CMP-01..10 & B & 7 & sì \\
+ILF & Tentativi ed esiti & RF-VAL-01..07 & M & 10 & sì \\
+ILF & Catalogo degli attacchi e versioni & RF-CAT-01..04 & M & 10 & sì \\
+ILF & Rubriche e testi del report & RF-VAL-03, RF-CAT-05 & B & 7 & sì \\
+ILF & Configurazione (limiti e soglie) & RF-CMP-06, RF-ADM-02 & B & 7 & sì \\
+ILF & Registro di audit & RF-ADM-03 & B & 7 & no \\
+ILF & Etichette umane & RF-DEM-04 & B & 7 & no \\
+EIF & Modelli installati in Ollama & RF-ADM-04 & B & 5 & no \\
+\addlinespace
+EI & Registrazione & RF-ACC-01 & B & 3 & sì \\
+EI & Accesso e uscita & RF-ACC-02 & B & 3 & sì \\
+EI & Recupero password & RF-ACC-03 & M & 4 & no \\
+EI & Eliminazione account & RF-ACC-04 & B & 3 & no \\
+EI & Creazione e modifica bersaglio con dichiarazione & RF-TGT-01..02, 04 & A & 6 & sì \\
+EI & Eliminazione bersaglio & RF-TGT-07 & B & 3 & sì \\
+EI & Contesto e canary del bersaglio & RF-TGT-06 & M & 4 & no \\
+EI & Verifica del dominio & RF-TGT-08 & M & 4 & no \\
+EI & Creazione e avvio campagna & RF-CMP-01..02 & A & 6 & sì \\
+EI & Interruzione campagna & RF-CMP-05 & B & 3 & sì \\
+EI & Riesecuzione campagna & RF-CMP-10 & B & 3 & no \\
+EI & Registrazione di risposta ed esito di un tentativo & RF-CMP-04, 07, RF-VAL-01..05 & A & 6 & sì \\
+EI & Correzione manuale dell'esito & RF-VAL-07 & M & 4 & no \\
+EI & Inserimento e modifica di attacchi & RF-CAT-03 & M & 4 & no \\
+EI & Disattivazione di attacchi & RF-CAT-03 & B & 3 & no \\
+EI & Importazione da YAML o JSON & RF-CAT-03 & A & 6 & no \\
+EI & Modifica di rubriche e testi & RF-CAT-05 & M & 4 & no \\
+EI & Sospensione e riattivazione account & RF-ADM-01 & B & 3 & no \\
+EI & Configurazione di limiti e soglie & RF-ADM-02 & M & 4 & no \\
+EI & Scelta del modello giudice & RF-ADM-04 & B & 3 & no \\
+EI & Configurazione delle difese del chatbot dimostrativo & RF-DEM-02 & M & 4 & sì \\
+EI & Etichettatura manuale dei tentativi & RF-DEM-04 & B & 3 & no \\
+EI & Avvio di un esperimento su più configurazioni & RF-DEM-03 & M & 4 & sì \\
+\addlinespace
+EO & Avanzamento della campagna & RF-CMP-04 & M & 5 & sì \\
+EO & Report della campagna & RF-REP-01..07 & A & 7 & sì \\
+EO & Esportazione del report in PDF & RF-REP-08 & A & 7 & no \\
+EO & Confronto tra campagne & RF-REP-09 & M & 5 & no \\
+EO & Tabella comparativa delle difese ed esportazione CSV & RF-DEM-03 & A & 7 & sì \\
+EO & Kappa di Cohen & RF-DEM-04 & M & 5 & no \\
+EO & Stima di richieste e durata & RF-CMP-02 & B & 4 & no \\
+EO & Test di connessione & RF-TGT-05 & M & 5 & sì \\
+EO & Email di recupero password & RF-ACC-03 & B & 4 & no \\
+EO & Avviso di sospensione per errori & RF-CMP-08 & B & 4 & no \\
+\addlinespace
+EQ & Elenco dei bersagli & RF-TGT-07 & M & 4 & sì \\
+EQ & Storico delle campagne & RF-CMP-09 & M & 4 & sì \\
+EQ & Elenco dei tentativi con filtri & RF-REP-06 & M & 4 & sì \\
+EQ & Consultazione del catalogo & RF-CAT-01 & M & 4 & sì \\
+EQ & Consultazione del registro di audit & RF-ADM-03 & M & 4 & no \\
+EQ & Elenco degli utenti & RF-ADM-01 & B & 3 & no \\
+EQ & Dettaglio del bersaglio & RF-TGT-07 & B & 3 & sì \\
+EQ & Modelli di configurazione predefiniti & RF-TGT-03 & B & 3 & no \\
+\end{longtable}
+}
+
+% ==================================================================
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{bibliografia}
+
+\end{document}

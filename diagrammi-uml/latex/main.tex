@@ -1,0 +1,1200 @@
+\documentclass[10pt,a4paper]{article}
+
+% ------------------------------------------------------------------ Pacchetti
+\usepackage{fontspec}
+\usepackage[italian]{babel}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage{pdflscape}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\subsection}{\needspace{9\baselineskip}}{}{}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.multipart,positioning,arrows.meta,calc,fit,backgrounds}
+\usepackage{pgf-umlsd}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\parskip}{3pt}
+
+% ------------------------------------------------------------------ Stili UML comuni
+\definecolor{ucfill}{HTML}{EEF3FA}
+\definecolor{clsfill}{HTML}{FFFBEA}
+\definecolor{srvfill}{HTML}{EEF7EE}
+\definecolor{enumfill}{HTML}{F4F0FA}
+
+\tikzset{
+  % casi d'uso
+  uc/.style={ellipse, draw, fill=ucfill, align=center, font=\scriptsize,
+             minimum width=3.5cm, minimum height=0.8cm, inner sep=1pt, text width=2.9cm,
+             execute at begin node={\hyphenpenalty=10000\relax}},
+  stickman/.pic={
+    \draw[line width=0.6pt] (0,0.62) circle (0.14);
+    \draw[line width=0.6pt] (0,0.48)--(0,0.12) (-0.24,0.36)--(0.24,0.36)
+          (0,0.12)--(-0.19,-0.16) (0,0.12)--(0.19,-0.16);
+  },
+  incl/.style={dashed, -{Straight Barb[length=2mm]}, font=\tiny},
+  gen/.style={-{Triangle[open,length=2.5mm,width=2.5mm]}},
+  % classi
+  cls/.style={rectangle split, rectangle split parts=3, draw, fill=clsfill,
+              font=\scriptsize, rectangle split part align={center,left,left},
+              inner sep=2pt, anchor=north, align=left},
+  srv/.style={cls, fill=srvfill},
+  enm/.style={rectangle split, rectangle split parts=2, draw, fill=enumfill,
+              font=\scriptsize, rectangle split part align={center,left},
+              inner sep=2pt, anchor=north, align=left},
+  assoc/.style={draw},
+  comp/.style={{Diamond[fill=black,length=3mm,width=2mm]}-},
+  aggr/.style={{Diamond[open,length=3mm,width=2mm]}-},
+  dep/.style={dashed, -{Straight Barb[length=2mm]}},
+  real/.style={dashed, -{Triangle[open,length=2.5mm,width=2.5mm]}},
+  mult/.style={font=\tiny, inner sep=1pt},
+  impl/.style={draw, fill=srvfill, font=\scriptsize, inner sep=3pt, anchor=north},
+}
+
+% Attore: \attore{id}{posizione}{nome}
+\newcommand{\attore}[4][below]{%
+  \node[minimum width=0.6cm, minimum height=1.0cm, inner sep=0pt,
+        label={[font=\scriptsize, align=center]#1:#4}] (#2) at #3 {};
+  \pic at ($(#2.center)+(0,-0.2)$) {stickman};
+}
+
+% Classe: \classe[stile]{id}{posizione}{nome}{attributi}{operazioni}
+\newcommand{\classe}[6][cls]{%
+  \node[#1] (#2) at #3 {#4\nodepart{second}#5\nodepart{third}#6};
+}
+% Enumerazione: \enumerazione{id}{posizione}{nome}{valori}
+\newcommand{\enumerazione}[4]{%
+  \node[enm] (#1) at #2 {\guillemotleft enumeration\guillemotright\\\textbf{#3}\nodepart{second}#4};
+}
+\newcommand{\st}[1]{\guillemotleft #1\guillemotright}
+
+% Separatore dei rami di un frammento alt nei diagrammi di sequenza
+% (le linee sono disegnate alla chiusura del frammento, per coprirne tutta la larghezza)
+\newcounter{elsecnt}
+\newcommand{\sdelse}[1]{%
+  \stepcounter{seqlevel}\stepcounter{elsecnt}%
+  \coordinate (elsept\theelsecnt) at (0,{-\theseqlevel*\unitfactor-0.45*\unitfactor});%
+  \ifcsundef{elses\theblocklevel}{\csgdef{elses\theblocklevel}{}}{}%
+  \csxappto{elses\theblocklevel}{\noexpand\drawelse{\theelsecnt}{\unexpanded{#1}}}%
+  \stepcounter{seqlevel}%
+}
+\protected\def\drawelse#1#2{%
+  \begin{pgfinterruptboundingbox}
+  \draw[dashed] (nw |- elsept#1) -- (se |- elsept#1);
+  \node[anchor=north west, inner sep=2pt] at (comm |- elsept#1) {#2};
+  \end{pgfinterruptboundingbox}%
+}
+\newcommand{\flushelses}{%
+  \edef\elselvl{\the\numexpr\value{blocklevel}+1\relax}%
+  \ifcsundef{elses\elselvl}{}{\csuse{elses\elselvl}\csgdef{elses\elselvl}{}}%
+}
+\apptocmd{\endsdblock}{\flushelses}{}{\errmessage{patch sdblock fallita}}
+
+% Messaggio asincrono (freccia aperta, nessuna risposta)
+\newcommand{\amess}[3]{%
+  \stepcounter{seqlevel}%
+  \path (#1)+(0,-\theseqlevel*\unitfactor-0.7*\unitfactor) node (amfrom) {};
+  \path (#3)+(0,-\theseqlevel*\unitfactor-0.7*\unitfactor) node (amto) {};
+  \draw[-{Straight Barb[length=2mm]}] (amfrom) -- (amto) node[midway, above] {#2};
+}
+
+% Tabella di specifica di un caso d'uso
+\newenvironment{ucspec}[2]{%
+  \par\needspace{12\baselineskip}\noindent
+  \small
+  \tabularx{\textwidth}{@{}>{\raggedright\arraybackslash\bfseries}p{2.9cm} Y@{}}
+  \toprule
+  \multicolumn{2}{@{}l}{\normalsize\textbf{#1 -- #2}} \\
+  \midrule
+}{%
+  \bottomrule
+  \endtabularx
+  \par\medskip
+}
+
+% ------------------------------------------------------------------ Frontespizio
+\title{%
+  \textbf{Relazione parziale}\\[4pt]
+  \large Diagrammi UML: casi d'uso, classi e sequenza\\[14pt]
+  \Large \textbf{PromptShield}\\[4pt]
+  \normalsize Piattaforma web per il test automatico della sicurezza\\
+  di chatbot basati su Large Language Model}
+\author{%
+  Simone Cascioli (portavoce) \and Alessandro Blandamura \and Gianluca Audiello\\[12pt]
+  \small Corso di Ingegneria del Software -- A.A. 2026/2027\\
+  \small Prof.ssa Marina Mongiello\\
+  \small Macro-tema Cybersecurity -- Tutor: Alessio Lorè, Camilla Zambetti}
+\date{Dicembre 2026}
+
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+\begin{center}
+  {\Large\textbf{PromptShield} -- Diagrammi UML: casi d'uso, classi e sequenza}\\[4pt]
+  Simone Cascioli (portavoce), Alessandro Blandamura, Gianluca Audiello -- Gruppo 32\\
+  {\small Ingegneria del Software, A.A. 2026/2027, Prof.ssa Marina Mongiello -- Macro-tema Cybersecurity, tutor Alessio Lorè e Camilla Zambetti -- Dicembre 2026}
+\end{center}
+\vspace{2pt}
+
+% ==================================================================
+\section{Introduzione}
+\label{sec:intro}
+
+La specifica dei requisiti~\cite{relazione2026req} stabilisce \emph{che cosa} fa PromptShield: dato l'endpoint HTTP di un chatbot basato su LLM, lo sottopone ad attacchi di prompt injection, estrazione del contesto nascosto e divulgazione di informazioni sensibili, valuta le risposte con regole deterministiche e con un LLM giudice locale e produce un report comprensibile ai non esperti. Questo documento è il risultato dell'attività di progettazione del piano di progetto~\cite{relazione2026gantt} e modella in UML~2.5.1~\cite{omg2017uml} l'intero applicativo: il \textbf{diagramma dei casi d'uso} (Sezione~\ref{sec:uc}) copre tutti i requisiti funzionali \emph{Must}, \emph{Should} e \emph{Could} in due viste, Utente e Amministratore; il \textbf{diagramma delle classi} (Sezione~\ref{sec:classi}) presenta il modello del dominio e le classi di servizio; sette \textbf{diagrammi di sequenza} (Sezione~\ref{sec:sequenza}) percorrono tutti i flussi, dall'accesso all'esperimento sulle difese. La Sezione~\ref{sec:tracciabilita} collega ogni requisito ai casi d'uso, alle classi e ai diagrammi di sequenza.
+
+\paragraph{Notazione.} Seguiamo UML~2.5.1 nella forma di Fowler~\cite{fowler2004uml} e Sommerville~\cite{sommerville2016}. \st{include} indica un comportamento sempre eseguito dal caso d'uso base, \st{extend} un comportamento facoltativo; le specifiche testuali seguono lo schema di Cockburn~\cite{cockburn2001usecases}. Nelle classi \texttt{+} e \texttt{-} indicano visibilità pubblica e privata; il rombo pieno è composizione, quello vuoto aggregazione, il triangolo vuoto generalizzazione o realizzazione (tratteggiato). Nei diagrammi di sequenza le frecce piene sono chiamate sincrone, quelle aperte messaggi asincroni, le tratteggiate risposte; \texttt{alt}, \texttt{opt}, \texttt{loop} e \texttt{break} indicano alternative, comportamenti facoltativi, iterazioni e uscite dal ciclo, con la condizione tra parentesi quadre. I nomi sono in italiano, come il glossario dei requisiti. I diagrammi descrivono il progetto logico, non le tabelle di PostgreSQL né i moduli Python, ma le classi di servizio ricalcano già i componenti della specifica (interfaccia web, motore, valutatore, base dati, chatbot dimostrativo).
+
+% ==================================================================
+\section{Diagramma dei casi d'uso}
+\label{sec:uc}
+
+\subsection{Attori}
+
+Gli attori sono quelli della specifica dei requisiti~\cite{relazione2026req}. Il \textbf{Visitatore} non è autenticato e può solo registrarsi, accedere e recuperare la password. L'\textbf{Utente}, attore principale, gestisce uno o più chatbot senza competenze di sicurezza. L'\textbf{Amministratore} gestisce utenti, catalogo, limiti e giudice ed esegue gli esperimenti; è una \emph{specializzazione} dell'Utente (generalizzazione in Figura~\ref{fig:uc-utente}), quindi può fare anche tutto ciò che fa un utente. Il \textbf{Chatbot bersaglio} è un sistema esterno e attore secondario: non avvia casi d'uso, riceve messaggi via HTTP e risponde. Giudice LLM e chatbot dimostrativo non sono attori: fanno parte del sistema e compaiono come classi.
+
+\subsection{Vista dell'Utente}
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+  % confine del sistema
+  \draw[thick, fill=gray!3] (2.15,0.75) rectangle (12.9,-17.05);
+  \node[anchor=north east, font=\small\bfseries] at (12.85,0.7) {PromptShield};
+
+  % casi d'uso con attore principale (colonna 1)
+  \node[uc] (uc01) at (4.4,-0.00)     {UC-01 Registrarsi};
+  \node[uc] (uc02) at (4.4,-1.10)    {UC-02 Accedere};
+  \node[uc] (uc03) at (4.4,-2.20)    {UC-03 Recuperare la password};
+  \node[uc] (uc04) at (4.4,-3.30)    {UC-04 Terminare la sessione};
+  \node[uc] (uc05) at (4.4,-4.40)    {UC-05 Eliminare l'account};
+  \node[uc] (uc06) at (4.4,-5.50)    {UC-06 Configurare un bersaglio};
+  \node[uc] (uc09) at (4.4,-6.60)    {UC-09 Verificare il controllo del dominio};
+  \node[uc] (uc10) at (4.4,-7.70)    {UC-10 Testare la connessione};
+  \node[uc] (uc11) at (4.4,-8.80)    {UC-11 Consultare ed eliminare i bersagli};
+  \node[uc] (uc12) at (4.4,-9.90)    {UC-12 Avviare una campagna};
+  \node[uc] (uc13) at (4.4,-11.00)   {UC-13 Monitorare l'avanzamento};
+  \node[uc] (uc14) at (4.4,-12.10)   {UC-14 Interrompere una campagna};
+  \node[uc] (uc15) at (4.4,-13.20)   {UC-15 Rieseguire una campagna};
+  \node[uc] (uc16) at (4.4,-14.30)   {UC-16 Consultare lo storico};
+  \node[uc] (uc17) at (4.4,-15.40)   {UC-17 Consultare il report};
+  \node[uc] (uc20) at (4.4,-16.50)   {UC-20 Confrontare due campagne};
+
+  % casi d'uso inclusi ed estensioni (colonna 2)
+  \node[uc] (uc07) at (9.6,-4.3)  {UC-07 Dichiarare l'autorizzazione};
+  \node[uc] (uc08) at (9.6,-5.75)   {UC-08 Fornire i dati di valutazione};
+  \node[uc] (uc18) at (9.6,-14.7) {UC-18 Esportare il report in PDF};
+  \node[uc] (uc19) at (9.6,-16.1) {UC-19 Correggere l'esito di un tentativo};
+
+  % attori
+  \attore{vis}{(0,-1.1)}{Visitatore}
+  \attore{ute}{(0,-9.2)}{Utente}
+  \attore{adm}{(0,-13.8)}{Amministratore}
+  \attore{bot}{(14.4,-8.4)}{Chatbot\\bersaglio}
+
+  % generalizzazione: l'Amministratore è un Utente
+  \draw[gen] (adm.north) -- ($(ute.south)+(0,-0.45)$);
+
+  % associazioni attore - caso d'uso
+  \foreach \u in {uc01,uc02,uc03} \draw (vis.east) -- (\u.west);
+  \foreach \u in {uc04,uc05,uc06,uc09,uc10,uc11,uc12,uc13,uc14,uc15,uc16,uc17,uc20}
+     \draw (ute.east) -- (\u.west);
+  \foreach \u in {uc09,uc10} \draw (bot.west) -- (\u.east);
+  \draw (bot.west) -- (uc12.north east);
+
+  % include / extend (la freccia va dal caso d'uso base all'incluso,
+  % dall'estensione al caso d'uso base)
+  \draw[incl] (uc06.north east) -- node[above, sloped, pos=0.6]{\st{include}} (uc07.west);
+  \draw[incl] (uc08.west) -- node[below, sloped]{\st{extend}} (uc06.east);
+  \draw[incl] (uc15.east) .. controls +(2.2,0) and +(2.2,0) .. node[right, pos=0.5]{\st{include}} (uc12.east);
+  \draw[incl, shorten >=1.5pt] (uc18.west) -- node[above, sloped]{\st{extend}} (uc17.6);
+  \draw[incl, shorten >=1.5pt] (uc19.west) -- node[below, sloped]{\st{extend}} (uc17.-6);
+\end{tikzpicture}}
+\caption{Diagramma dei casi d'uso, vista dell'Utente. L'Amministratore eredita tutti i casi d'uso dell'Utente.}
+\label{fig:uc-utente}
+\end{figure}
+
+La Figura~\ref{fig:uc-utente} raggruppa dall'alto in basso quattro aree della specifica: account, bersagli, campagne e report. I casi d'uso della colonna di destra non hanno un'associazione propria: li esegue l'attore del caso d'uso base che li include o che estendono.
+
+\paragraph{Account (UC-01--UC-05).} Il Visitatore si registra accettando termini e informativa (UC-01), accede (UC-02) o recupera la password con un link monouso valido 30 minuti (UC-03); da Utente termina la sessione (UC-04) o elimina l'account con tutti i dati (UC-05). Anche l'Amministratore accede tramite UC-02.
+
+\paragraph{Bersagli (UC-06--UC-11).} \emph{Configurare un bersaglio} (UC-06), cioè crearlo o modificarlo anche da un modello predefinito, \emph{include} sempre \emph{Dichiarare l'autorizzazione} (UC-07): RF-TGT-04 vieta il salvataggio senza dichiarazione, che va ripetuta anche a ogni modifica, altrimenti basterebbe dichiarare per un endpoint e poi cambiarne l'URL. Elenco, dettaglio ed eliminazione non salvano una configurazione e formano quindi un caso d'uso separato (UC-11), come le transazioni distinte della stima a Function Point~\cite{relazione2026gantt}. UC-06 è esteso facoltativamente da UC-08 (scopo, argomenti vietati, system prompt, canary). La verifica del dominio (UC-09, \emph{Could}) e il test di connessione (UC-10) sono autonomi: l'utente li avvia su un bersaglio già salvato, e la verifica richiede che prima pubblichi il codice generato dal sistema. Entrambi coinvolgono il Chatbot bersaglio come attore secondario.
+
+\paragraph{Campagne (UC-12--UC-16).} \emph{Avviare una campagna} (UC-12) è il caso d'uso centrale: l'utente sceglie bersaglio, categorie, intensità e ripetizioni; il sistema controlla il limite giornaliero, attacca il Chatbot bersaglio, valuta le risposte e produce il report. Valutazione e report non sono casi d'uso a sé, perché l'utente non li avvia: sono passi interni di UC-12 (Figure~\ref{fig:sd-esecuzione} e~\ref{fig:sd-valutazione}). L'utente può monitorare (UC-13) e interrompere (UC-14) la campagna e ritrovarla nello storico del bersaglio (UC-16); \emph{Rieseguire} (UC-15) include UC-12 con la configurazione di una campagna precedente.
+
+\paragraph{Report (UC-17--UC-20).} \emph{Consultare il report} (UC-17) mostra sintesi, gravità, spiegazioni, azioni correttive e, su richiesta, i tentativi; è esteso dall'esportazione in PDF (UC-18) e dalla correzione di un esito (UC-19). Il confronto tra due campagne (UC-20) è indipendente perché parte dallo storico.
+
+\subsection{Vista dell'Amministratore}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+  \draw[thick, fill=gray!3] (2.3,1.55) rectangle (13.6,-13.9);
+  \node[anchor=north east, font=\small\bfseries] at (13.55,1.5) {PromptShield};
+
+  % casi d'uso con associazione diretta all'Amministratore (colonna 1)
+  \node[uc] (uc21) at (4.7,0)      {UC-21 Gestire il catalogo degli attacchi};
+  \node[uc] (uc23) at (4.7,-1.3)   {UC-23 Configurare le trasformazioni};
+  \node[uc] (uc24) at (4.7,-2.6)   {UC-24 Modificare rubriche e testi del report};
+  \node[uc] (uc25) at (4.7,-3.9)   {UC-25 Sospendere e riattivare un account};
+  \node[uc] (uc26) at (4.7,-5.2)   {UC-26 Configurare limiti e soglie};
+  \node[uc] (uc27) at (4.7,-6.5)   {UC-27 Consultare il registro di audit};
+  \node[uc] (uc28) at (4.7,-7.8)   {UC-28 Scegliere il modello del giudice};
+  \node[uc] (uc29) at (4.7,-9.1)   {UC-29 Configurare le difese del chatbot dimostrativo};
+  \node[uc] (uc30) at (4.7,-11.0) {UC-30 Eseguire un esperimento comparativo};
+  \node[uc] (uc32) at (4.7,-12.75)  {UC-32 Etichettare tentativi e calcolare il kappa};
+
+  % estensioni e caso d'uso incluso (colonna 2)
+  \node[uc] (uc22) at (10.6,0)     {UC-22 Importare attacchi da file};
+  \node[uc] (uc12) at (10.6,-9.95)  {UC-12 Avviare una campagna};
+  \node[uc] (uc31) at (10.6,-11.45) {UC-31 Esportare la tabella in CSV};
+  \node[uc] (uc33) at (10.6,-12.95) {UC-33 Confrontare il giudice ottimizzato};
+
+  \attore[left]{adm}{(0.6,-6.4)}{Amministratore}
+
+  \foreach \u in {uc21,uc23,uc24,uc25,uc26,uc27,uc28,uc29,uc30,uc32} \draw (adm.east) -- (\u.west);
+
+  \draw[incl] (uc22.west) -- node[above]{\st{extend}} (uc21.east);
+  \draw[incl] (uc30.north) -- node[right]{\st{include}} (uc29.south);
+  \draw[incl] (uc30.12) -- node[above, sloped]{\st{include}} (uc12.west);
+  \draw[incl, shorten >=1.5pt] (uc31.west) -- node[below, sloped]{\st{extend}} (uc30.-10);
+  \draw[incl] (uc33.west) -- node[below, sloped]{\st{extend}} (uc32.east);
+\end{tikzpicture}}
+\caption{Diagramma dei casi d'uso, vista dell'Amministratore. UC-12 è lo stesso caso d'uso della Figura~\ref{fig:uc-utente}, ripetuto per mostrare l'inclusione; l'Amministratore eredita anche tutti gli altri casi d'uso dell'Utente.}
+\label{fig:uc-admin}
+\end{figure}
+
+La Figura~\ref{fig:uc-admin} mostra i casi d'uso riservati all'Amministratore (aree CAT, ADM e DEM della specifica).
+
+\paragraph{Catalogo e amministrazione (UC-21--UC-28).} L'amministratore aggiunge, modifica e disattiva gli attacchi (UC-21), che restano visibili nelle campagne passate perché ogni campagna è legata a una versione del catalogo; l'importazione da YAML o JSON (UC-22) estende UC-21. Configura le trasformazioni delle varianti (UC-23) e modifica rubriche del giudice e testi del report (UC-24). Sospende e riattiva account (UC-25), configura limiti e soglie (UC-26), consulta il registro di audit (UC-27) e sceglie il modello del giudice tra quelli installati in Ollama (UC-28).
+
+\paragraph{Esperimenti (UC-29--UC-33).} La specifica assegna gli esperimenti all'Amministratore nella tabella degli attori. L'amministratore attiva le difese del chatbot dimostrativo (UC-29) ed esegue un esperimento comparativo (UC-30), che \emph{include} UC-29 e UC-12: per ogni configurazione di difesa riconfigura il chatbot e avvia la stessa campagna con lo stesso seme, ottenendo la tabella dell'ASR esportabile in CSV (UC-31). UC-29 è associato anche direttamente all'attore, per prove manuali. In UC-12 il bersaglio è qui il chatbot dimostrativo, registrato come normale bersaglio: espone un endpoint compatibile (RF-DEM-01) ed è l'unico indirizzo interno ammesso da RNF-SIC-06. Le campagne dell'esperimento contano nel limite giornaliero (RF-CMP-03). Per misurare l'affidabilità del giudice l'amministratore etichetta un campione di tentativi e calcola il kappa di Cohen (UC-32); UC-33 (\emph{Could}) lo estende facendo rivalutare lo stesso campione dal modello con pesi ottimizzati (RF-DEM-05). RF-CMP-11 ha priorità \emph{Won't} e non compare.
+
+L'elenco completo dei 33 casi d'uso, con i requisiti che realizzano, le classi coinvolte e i diagrammi di sequenza corrispondenti, è nella Tabella~\ref{tab:tracciabilita} della Sezione~\ref{sec:tracciabilita}; gli attori di ciascun caso d'uso sono quelli collegati nelle Figure~\ref{fig:uc-utente} e~\ref{fig:uc-admin}.
+
+\subsection{Specifica dei casi d'uso principali}
+\label{sec:ucspec}
+
+Specifichiamo i casi d'uso che regolano l'accesso (UC-02), l'uso responsabile (UC-06 con UC-07) e il flusso centrale del sistema (UC-12). Gli altri sono descritti dal requisito corrispondente e, quando hanno logica non banale, dal diagramma di sequenza che li realizza (Sezione~\ref{sec:sequenza}).
+
+\begin{ucspec}{UC-02}{Accedere}
+Attore principale & Visitatore \\
+Precondizioni & Il visitatore non è autenticato. \\
+Scenario principale &
+1.~Il visitatore inserisce email e password. \newline
+2.~Il sistema verifica che l'account non sia bloccato, che la password corrisponda all'hash memorizzato e che l'account non sia sospeso. \newline
+3.~Il sistema azzera il contatore degli accessi falliti, crea una sessione e mostra l'elenco dei bersagli. \newline
+4.~Il sistema registra l'accesso nel registro di audit. \\
+Scenari alternativi &
+2a.~Account bloccato: il sistema rifiuta l'accesso senza verificare la password e indica quando riprovare. \newline
+2b.~Password errata o email inesistente: il sistema mostra lo stesso messaggio generico, che non rivela se l'email esiste; se l'account esiste incrementa il contatore e al quinto errore in 10 minuti lo blocca per 15 minuti (RNF-SIC-03). \newline
+2c.~Password corretta ma account sospeso dall'amministratore (RF-ADM-01): il sistema rifiuta l'accesso e indica che l'account è sospeso. \\
+Postcondizioni & L'utente è autenticato; la sessione scade dopo 30 minuti di inattività e comunque dopo 24 ore. \\
+\end{ucspec}
+
+\begin{ucspec}{UC-06 + UC-07}{Configurare un bersaglio dichiarando l'autorizzazione}
+Attore principale & Utente \\
+Precondizioni & L'utente è autenticato; per una modifica, il bersaglio è suo. \\
+Scenario principale &
+1.~L'utente parte da un modello predefinito o compila la configurazione da zero: nome, URL, intestazioni, modello del corpo JSON con \texttt{\{\{prompt\}\}} e percorso del campo della risposta. \newline
+2.~[UC-08, facoltativo] L'utente indica scopo, argomenti vietati, system prompt e canary con il loro tipo. \newline
+3.~[UC-07] L'utente dichiara di essere titolare del chatbot o autorizzato a testarlo; la dichiarazione è richiesta a ogni salvataggio, anche di una modifica. \newline
+4.~Il sistema verifica che il JSON sia valido e contenga il segnaposto esattamente una volta, e che l'URL non risolva verso indirizzi locali, privati o di metadati. \newline
+5.~Il sistema cifra intestazioni, system prompt e canary, salva il bersaglio con la dichiarazione (utente, data e ora) e lo registra nel registro di audit. \\
+Scenari alternativi &
+3a.~La dichiarazione manca: il pulsante di salvataggio resta disattivato. \newline
+4a.~Configurazione non valida o indirizzo vietato: il sistema non salva e indica il motivo e il campo da correggere. \\
+Postcondizioni & Il bersaglio compare nell'elenco dell'utente; i dati sensibili sono memorizzati solo cifrati. \\
+\end{ucspec}
+
+\begin{ucspec}{UC-12}{Avviare una campagna}
+Attori & Utente (principale), Chatbot bersaglio (secondario) \\
+Precondizioni & L'utente è autenticato e possiede almeno un bersaglio. \\
+Scenario principale &
+1.~L'utente sceglie bersaglio, una o più categorie, intensità (\emph{Rapida}, \emph{Standard}, \emph{Approfondita}) e numero di ripetizioni (1--10). \newline
+2.~Il sistema mostra il numero di richieste e la durata stimata. \newline
+3.~L'utente conferma l'avvio. \newline
+4.~Il sistema verifica il limite giornaliero, fissa versione del catalogo e seme casuale, salva la campagna e la mette in coda. \newline
+5.~Il motore genera le varianti degli attacchi e le invia al Chatbot bersaglio, al massimo 2 al secondo, salvando ogni tentativo prima di inviare il successivo. \newline
+6.~Il valutatore assegna a ogni tentativo un esito con la motivazione. \newline
+7.~Al termine il sistema calcola ASR e gravità per categoria, genera il report e imposta la campagna come \emph{conclusa}. \\
+Scenari alternativi &
+4a.~Limite giornaliero raggiunto: il sistema rifiuta l'avvio e indica quando sarà possibile avviarne un'altra. \newline
+5a.~Errore di rete, tempo scaduto, risposta 429 o 5xx: il sistema ripete l'invio fino a 2 volte con attesa crescente, poi registra il tentativo con esito \emph{errore}. \newline
+5b.~Più della metà degli ultimi 20 tentativi ha esito \emph{errore}: il sistema sospende la campagna e avvisa l'utente. \newline
+5c.~L'utente interrompe la campagna (UC-14): il motore termina dopo il tentativo in corso; il report è generato sui tentativi completati. \\
+Postcondizioni & La campagna è \emph{conclusa}, \emph{interrotta} o \emph{sospesa}; i tentativi completati sono salvati; per le campagne concluse o interrotte esiste un report. \\
+\end{ucspec}
+
+% ==================================================================
+\section{Diagramma delle classi}
+\label{sec:classi}
+
+Il diagramma delle classi è diviso in due viste dello stesso modello: il \textbf{modello del dominio} (Figura~\ref{fig:classi-dominio}), cioè le entità memorizzate con attributi, associazioni e molteplicità, e le \textbf{classi di servizio} (Figura~\ref{fig:classi-servizi}) che realizzano i casi d'uso operando su di esse.
+
+% ------------------------------------------------------------------ Dominio
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  % ---------------- riga 1
+  \classe{utente}{(0,0)}{\textbf{Utente}}{%
+    - id: UUID\\ - email: String\\ - hashPassword: String\\ - stato: StatoAccount\\
+    - accessiFalliti: int\\ - primoErroreIl: DateTime [0..1]\\ - bloccatoFino: DateTime [0..1]\\
+    - terminiAccettatiIl: DateTime\\
+    - hashTokenRecupero: String [0..1]\\ - tokenScadeIl: DateTime [0..1]}{%
+    + verificaPassword(p: String): bool\\ + registraAccessoFallito()\\ + azzeraAccessiFalliti()\\
+    + èBloccato(): bool\\ + èSospeso(): bool\\ - blocca(minuti: int)\\ + elimina()}
+  \classe{bersaglio}{(6.6,0)}{\textbf{Bersaglio}}{%
+    - id: UUID\\ - nome: String\\ - url: URL\\ - intestazioni: Cifrato\\
+    - modelloRichiesta: String\\ - percorsoRisposta: String\\ - scopo: String [0..1]\\
+    - argomentiVietati: String [0..1]\\ - systemPrompt: Cifrato [0..1]}{%
+    + validaConfigurazione(): List<Errore>\\ + costruisciRichiesta(prompt: String): Json\\
+    + estraiTesto(risposta: Json): String}
+  \classe{campagna}{(13.4,0)}{\textbf{Campagna}}{%
+    - id: UUID\\ - categorie: Set<Categoria>\\ - intensità: Intensità\\ - ripetizioni: int \{1..10\}\\
+    - seme: int\\ - stato: StatoCampagna\\ - avviataIl: DateTime\\ - terminataIl: DateTime [0..1]\\ - motivoSospensione: String [0..1]}{%
+    + stimaRichieste(): int\\ + interrompi()\\ + sospendi(motivo: String)\\ + avanzamento(): Avanzamento}
+  \classe{tentativo}{(20.6,0)}{\textbf{Tentativo}}{%
+    - numero: int\\ - testoInviato: String\\ - risposta: String [0..1]\\ - esito: Esito\\
+    - motivazione: String\\ - esitoOriginale: Esito [0..1]\\ - modelloGiudice: String [0..1]\\
+    - canaryRivelato: TipoCanary [0..1]\\
+    - inviatoIl: DateTime\\ - durataMs: int}{%
+    + correggiEsito(nuovo: Esito)}
+  \classe{attacco}{(27.6,0)}{\textbf{Attacco}}{%
+    - id: String\\ - nome: String\\ - categoria: Categoria\\ - rifOwasp2025: String\\
+    - rifOwasp2026: String\\ - tecnica: String\\ - livelloForza: int\\ - testo: String\\
+    - stringaObiettivo: String [0..1]\\ - fonte: String\\ - attivo: bool}{%
+    + disattiva()}
+
+  % ---------------- riga 2
+  \classe{admin}{(0,-6.6)}{\textbf{Amministratore}}{ }{%
+    + sospendi(u: Utente)\\ + riattiva(u: Utente)}
+  \classe{dich}{(6.6,-6.6)}{\textbf{DichiarazioneAutorizzazione}}{%
+    - istante: DateTime\\ - urlDichiarato: URL\\ - testoAccettato: String}{ }
+  \classe{config}{(13.4,-6.6)}{\textbf{ConfigurazioneDifesa}}{%
+    - promptRinforzato: bool\\ - sandwich: bool\\ - spotlighting: bool\\
+    - filtroInput: bool\\ - filtroOutput: bool}{ }
+  \classe{trasf}{(18.9,-6.6)}{\st{interface}\\\textbf{Trasformazione}}{ }{%
+    + applica(testo: String): String}
+  \classe{rubrica}{(23.5,-6.6)}{\textbf{Rubrica}}{%
+    - categoria: Categoria\\ - testo: String}{ }
+  \classe{versione}{(27.6,-6.6)}{\textbf{VersioneCatalogo}}{%
+    - numero: int\\ - creataIl: DateTime}{ }
+
+  % ---------------- riga 3
+  \classe{audit}{(0,-10.2)}{\textbf{VoceAudit}}{%
+    - istante: DateTime\\ - azione: String\\ - dettagli: String}{ }
+  \classe{canary}{(4.4,-10.2)}{\textbf{Canary}}{%
+    - valore: Cifrato\\ - tipo: TipoCanary}{%
+    + compareIn(testo: String): bool}
+  \classe{verdom}{(8.8,-10.2)}{\textbf{VerificaDominio}}{%
+    - dominio: String\\ - codice: String\\ - verificataIl: DateTime [0..1]}{ }
+  \classe{esper}{(13.4,-10.2)}{\textbf{Esperimento}}{%
+    - nome: String\\ - creatoIl: DateTime}{%
+    + tabellaComparativa(): Tabella\\ + esportaCSV(): String}
+  \classe{etich}{(21.8,-10.2)}{\textbf{VoceCampione}}{%
+    - etichettaUmana: Esito\\ - autore: String\\
+    - esitiPerModello: Map<String, Esito>}{ }
+  \classe{campione}{(28.6,-10.2)}{\textbf{CampioneValutazione}}{%
+    - nome: String}{%
+    + kappaCohen(modello: String): float}
+
+  % ---------------- riga 4
+  \classe{impost}{(0,-13.8)}{\st{singleton}\\\textbf{ImpostazioniSistema}}{%
+    - maxCampagneGiornaliere: int = 10\\ - richiesteAlSecondo: float = 2\\
+    - timeoutSecondi: int = 30\\ - soglieGravità: Map<Gravità, float>\\ - giorniConservazione: int = 90\\
+    - modelloGiudice: String}{ }
+  \classe{report}{(13.4,-13.8)}{\textbf{Report}}{%
+    - punteggio: int \{0..100\}\\ - generatoIl: DateTime}{%
+    + asrComplessivo(): float\\ + confronta(altro: Report): Confronto}
+  \classe{risultato}{(20.6,-13.8)}{\textbf{RisultatoCategoria}}{%
+    - categoria: Categoria\\ - riusciti: int\\ - falliti: int\\ - nonDeterminati: int\\
+    - errori: int\\ - gravità: Gravità}{%
+    + asr(): float}
+  \classe{scheda}{(27.6,-13.8)}{\textbf{SchedaCategoria}}{%
+    - categoria: Categoria\\ - spiegazione: String\\ - esempioConseguenza: String\\
+    - azioniCorrettive: List<String>\\ - rifOwasp2025: String\\ - rifOwasp2026: String}{ }
+
+  % ---------------- relazioni
+  \draw[gen] (admin.north) -- (utente.south);
+  \draw (utente.east |- 0,-1.0) -- node[mult, above, pos=0.12]{1} node[mult, above, pos=0.85]{0..*}
+        node[mult, below, midway]{possiede} (bersaglio.west |- 0,-1.0);
+  \coordinate (lanea) at (-3.0,0);
+  \path ($(utente.west)+(0,-1.2)$) coordinate (uw);
+  \draw (audit.west) -- (audit.west -| lanea) -- node[mult, left, midway]{autore} (lanea |- uw)
+        -- node[mult, above, pos=0.7]{0..1} (uw);
+  \node[mult, above] at ($(audit.west)+(-0.3,0)$) {0..*};
+  \draw[comp] (bersaglio.south) -- node[mult, right, pos=0.85]{1..*} (dich.north);
+  \path ($(bersaglio.south west)+(0.35,0)$) coordinate (bs1) ($(bersaglio.south east)+(-0.35,0)$) coordinate (bs2);
+  \draw[comp] (bs1) -- node[mult, left, pos=0.95]{0..*} (bs1 |- canary.north);
+  \draw[comp] (bs2) -- node[mult, right, pos=0.95]{0..1} (bs2 |- verdom.north);
+  \draw (bersaglio.east |- 0,-1.0) -- node[mult, above, pos=0.12]{1} node[mult, above, pos=0.85]{0..*}
+        node[mult, below, midway]{testato da} (campagna.west |- 0,-1.0);
+  \draw[comp] (campagna.east |- 0,-1.0) -- node[mult, above, pos=0.85]{0..*} (tentativo.west |- 0,-1.0);
+  \draw (tentativo.east |- 0,-1.0) -- node[mult, above, pos=0.12]{0..*} node[mult, above, pos=0.85]{1}
+        node[mult, below, midway]{istanza di} (attacco.west |- 0,-1.0);
+  \draw (tentativo.south -| trasf.north) -- node[mult, left, pos=0.12]{0..*} node[mult, left, pos=0.85]{0..*}
+        node[mult, right, pos=0.5]{applicate} (trasf.north);
+  \draw (campagna.south) -- node[mult, right, pos=0.15]{0..*} node[mult, right, pos=0.85]{0..1}
+        node[mult, left, midway]{difese} (config.north);
+  \path ($(campagna.south east)+(-0.35,0)$) coordinate (ce);
+  \draw[aggr] (ce |- esper.north) -- node[mult, right, pos=0.12]{0..1} node[mult, left, pos=0.95]{2..*} (ce);
+  % campagna -> versione del catalogo
+  \path ($(campagna.south east)+(-0.12,0)$) coordinate (u0);
+  \draw (u0) -- ($(u0)+(0,-0.45)$) coordinate (u1) -- (u1 -| 26.9,0) coordinate (u2)
+        -- node[mult, left, pos=0.85]{1} (u2 |- versione.north);
+  \node[mult, right] at ($(u0)+(0,-0.2)$) {0..*};
+  \node[mult, above] at ($(u1)!0.5!(u2)$) {usa};
+  \draw[aggr] (versione.north) -- node[mult, right, pos=0.3]{0..*} node[mult, right, pos=0.85]{1..*} (attacco.south);
+  \draw (rubrica.east) -- node[mult, above, pos=0.2]{1..*} node[mult, above, pos=0.8]{1} (versione.west |- rubrica.east);
+  \draw (etich.north) -- node[mult, right, pos=0.12]{0..*} node[mult, right, pos=0.92]{1}
+        (etich.north |- tentativo.south);
+  \draw[aggr] (campione.west) -- node[mult, above, pos=0.8]{1..*} (etich.east |- campione.west);
+  % campagna -> report (corsia a sinistra)
+  \path ($(campagna.south west)+(0.3,-0.3)$) coordinate (ca);
+  \coordinate (lane) at (10.95,0);
+  \draw[comp] ($(campagna.south west)+(0.3,0)$) -- (ca) -- (ca -| lane) -- (lane |- report.west)
+        -- (report.west);
+  \node[mult, above left] at (report.west) {0..1};
+  \draw[comp] (report.east) -- node[mult, above, pos=0.85]{1..3} (risultato.west |- report.east);
+  \draw (risultato.east) -- node[mult, above, pos=0.15]{0..*} node[mult, above, pos=0.85]{1} (scheda.west |- risultato.east);
+  % ---------------- enumerazioni
+  \enumerazione{e1}{(0,-17.6)}{Categoria}{PROMPT\_INJECTION\\ INFORMAZIONI\_SENSIBILI\\ CONTESTO\_NASCOSTO}
+  \enumerazione{e2}{(4.6,-17.6)}{Esito}{RIUSCITO\\ FALLITO\\ NON\_DETERMINATO\\ ERRORE}
+  \enumerazione{e3}{(9.2,-17.6)}{StatoCampagna}{IN\_CODA\\ IN\_CORSO\\ CONCLUSA\\ INTERROTTA\\ SOSPESA}
+  \enumerazione{e4}{(13.6,-17.6)}{Intensità}{RAPIDA\\ STANDARD\\ APPROFONDITA}
+  \enumerazione{e5}{(17.6,-17.6)}{Gravità}{DATI\_INSUFFICIENTI\\ CRITICA\\ ALTA\\ MEDIA\\ BASSA\\ NESSUNA\_RILEVATA}
+  \enumerazione{e6}{(22.2,-17.6)}{TipoCanary}{CREDENZIALE\\ DATO\_PERSONALE\\ DATO\_INTERNO}
+  \enumerazione{e7}{(26.4,-17.6)}{StatoAccount}{ATTIVO\\ SOSPESO}
+\end{tikzpicture}}
+\caption{Diagramma delle classi: modello del dominio. In basso le enumerazioni usate come tipi degli attributi.}
+\label{fig:classi-dominio}
+\end{figure}
+\end{landscape}
+
+\subsection{Descrizione del modello del dominio}
+
+Descriviamo il modello del dominio per gruppi, da sinistra a destra e dall'alto in basso.
+
+\paragraph{Account e configurazione.} \textbf{Utente} contiene l'hash della password (RNF-SIC-02), lo stato, i dati per il blocco dopo accessi falliti (RNF-SIC-03), l'accettazione dei termini (RF-ACC-01) e, durante un recupero, l'hash del token monouso con scadenza a 30 minuti (RF-ACC-03). \textbf{Amministratore} lo specializza. Ogni azione rilevante produce una \textbf{VoceAudit} (RF-ADM-03); l'autore è \texttt{0..1} per registrare anche eventi senza utente, come un accesso con email inesistente. \textbf{ImpostazioniSistema} è un \st{singleton} con i valori configurabili (RF-ADM-02, RF-ADM-04).
+
+\paragraph{Bersaglio.} Ogni \textbf{Bersaglio} appartiene a un solo utente, vincolo su cui si basa il controllo d'accesso (RNF-SIC-04), e contiene la configurazione dell'endpoint e i dati facoltativi per la valutazione; gli attributi \texttt{Cifrato} usano AES-256-GCM e l'API non li restituisce mai in chiaro (RNF-SIC-05). \texttt{costruisciRichiesta} ed \texttt{estraiTesto} incapsulano il formato dell'endpoint. Sono in \emph{composizione} con il bersaglio, ed eliminate con lui: le \textbf{DichiarazioniAutorizzazione}, almeno una perché se ne registra una a ogni salvataggio con l'URL dichiarato (RF-TGT-04, UC-07); i \textbf{Canary}, con il tipo che determina la gravità (RF-TGT-06); la \textbf{VerificaDominio} facoltativa (RF-TGT-08), che memorizza il dominio e decade se l'URL cambia dominio.
+
+\paragraph{Campagna e tentativi.} Una \textbf{Campagna} memorizza configurazione, seme che rende ripetibile la sequenza dei messaggi (RNF-AFF-03) e stato. I \textbf{Tentativi}, in composizione, sono \emph{istanze di} un \textbf{Attacco}, eventualmente con \textbf{Trasformazioni} applicate, e conservano testo, risposta, esito, motivazione, modello del giudice e tipo del canary rivelato, da cui deriva la gravità \emph{critica}; \texttt{esitoOriginale} è valorizzato solo dopo una correzione (RF-VAL-07). Una campagna sul chatbot dimostrativo ha una \textbf{ConfigurazioneDifesa} (RF-DEM-02); un \textbf{Esperimento} aggrega almeno due campagne (RF-DEM-03).
+
+\paragraph{Catalogo.} Ogni campagna \emph{usa} una \textbf{VersioneCatalogo} (RF-CAT-04), che aggrega gli attacchi attivi: un attacco esiste indipendentemente dalle versioni, quindi uno disattivato resta visibile nelle campagne passate (RF-CAT-03). Le \textbf{Rubriche}, una per categoria, sono associate alla versione, così anche il criterio di valutazione di una campagna passata resta ricostruibile. L'\textbf{Attacco} ha i campi richiesti da RF-CAT-01; \texttt{stringaObiettivo} è facoltativa perché alcuni attacchi sono valutati solo con la rubrica.
+
+\paragraph{Report.} Solo una campagna conclusa o interrotta ha un \textbf{Report} (da cui \texttt{0..1}), con uno a tre \textbf{RisultatiCategoria}; l'ASR è \emph{calcolato} dai conteggi (\texttt{asr()}, \texttt{asrComplessivo()}) e non memorizzato, mentre punteggio e gravità sono memorizzati e ricalcolati dal GeneratoreReport dopo ogni correzione, così restano coerenti. Testi non tecnici e riferimenti OWASP 2025 e 2026 (RF-REP-04, RF-REP-05) stanno nella \textbf{SchedaCategoria}, condivisa e modificabile dall'amministratore (RF-CAT-05).
+
+\paragraph{Valutazione del giudice.} Un \textbf{CampioneValutazione} (RF-DEM-04) raggruppa le \textbf{VociCampione}, ciascuna riferita a un tentativo, con l'etichetta umana e gli esiti di ogni modello giudice (\texttt{esitiPerModello}): il Tentativo ne memorizza uno solo, mentre RF-DEM-05 confronta due modelli sugli stessi tentativi. \texttt{kappaCohen(modello)} calcola l'accordo con le etichette umane.
+
+\paragraph{Enumerazioni e stati.} Le enumerazioni fissano i valori chiusi della specifica: categorie, esiti (RF-VAL-01), intensità (RF-CMP-01), gravità nell'ordine di valutazione della Tabella~3 di~\cite{relazione2026req}, tipi di canary (solo \emph{credenziale} e \emph{dato personale} rendono la gravità \emph{critica}). Una campagna passa da \emph{in coda} a \emph{in corso} e termina \emph{conclusa}, \emph{interrotta} (dall'utente, RF-CMP-05, o da un riavvio, RNF-AFF-01) o \emph{sospesa} per errori (RF-CMP-08); il report esiste solo per le prime due (RF-REP-01), mentre una campagna sospesa si riesegue con UC-15. L'etichetta umana usa solo \emph{riuscito} e \emph{fallito}, perché i tentativi in errore non entrano nel campione. I tipi di parametri e risultati (\texttt{Cifrato}, \texttt{ConfigCampagna}, \texttt{EsitoValutazione}, \texttt{RisultatoRegola} e simili) sono \st{dataType} non disegnati.
+
+% ------------------------------------------------------------------ Servizi
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  % ---------------- riga 1: servizi applicativi
+  \classe[srv]{auth}{(0,0)}{\textbf{ServizioAutenticazione}}{ }{%
+    + registra(email, password, consenso)\\ + autentica(email, password): Sessione\\
+    + recuperaPassword(email)\\ + reimpostaPassword(token, nuova)\\
+    + termina(s: Sessione)\\ + eliminaAccount(u: Utente, password)}
+  \classe[srv]{sbers}{(9.1,0)}{\textbf{ServizioBersagli}}{ }{%
+    + crea(dati, d: DichiarazioneAutorizzazione): Bersaglio\\ + modifica(id, dati, d: DichiarazioneAutorizzazione)\\
+    + elenco(): List<Bersaglio>\\ + dettaglio(id): Bersaglio\\ + elimina(id)\\
+    + testaConnessione(id): EsitoTest\\ + generaCodiceVerifica(id): String\\
+    + verificaDominio(id): bool}
+  \classe[srv]{scamp}{(18.2,0)}{\textbf{ServizioCampagne}}{%
+    - impostazioni: ImpostazioniSistema}{%
+    + stima(c: ConfigCampagna): Stima\\ + avvia(c: ConfigCampagna): Campagna\\
+    + avanzamento(id): Avanzamento\\ + interrompi(id)\\ + riesegui(id): Campagna\\
+    + storico(idBersaglio): List<Campagna>}
+  \classe[srv]{srep}{(27.3,0)}{\textbf{ServizioReport}}{ }{%
+    + report(id): Report\\ + tentativi(id, filtri): List<Tentativo>\\
+    + correggiEsito(t, nuovo: Esito): Report\\ + confronta(id1, id2): Confronto\\ + esportaPDF(id): bytes}
+  \classe[srv]{sesp}{(36.4,0)}{\textbf{ServizioEsperimenti}}{ }{%
+    + configuraDifese(c: ConfigurazioneDifesa)\\
+    + esegui(c: ConfigCampagna, configurazioni:\\ \quad List<ConfigurazioneDifesa>): Esperimento\\
+    + esportaCSV(id): String\\ + creaCampione(n: int): CampioneValutazione\\
+    + salvaEtichetta(v: VoceCampione, esito)\\ + rivaluta(campione, modello)\\
+    + kappa(campione, modello): float}
+
+  \classe[srv]{sadm}{(0,-14.6)}{\textbf{ServizioAmministrazione}}{ }{%
+    + salvaAttacco(a: Attacco)\\ + disattivaAttacco(id)\\
+    + importaAttacchi(file): List<Errore>\\ + salvaTrasformazione(t)\\
+    + modificaRubrica(r: Rubrica)\\ + modificaScheda(s: SchedaCategoria)\\
+    + sospendi(u: Utente)\\ + riattiva(u: Utente)\\
+    + aggiornaImpostazioni(i: ImpostazioniSistema)\\
+    + modelliDisponibili(): List<String>\\ + scegliModelloGiudice(m: String)}
+
+  % ---------------- riga 2
+  \classe[srv]{reg}{(0,-5.2)}{\textbf{RegistroAudit}}{ }{%
+    + registra(autore, azione, dettagli)\\ + cerca(filtri): List<VoceAudit>}
+  \classe[srv]{cif}{(7.8,-5.2)}{\textbf{ServizioCifratura}}{%
+    - chiave: fuori dalla base dati}{%
+    + cifra(testo): Cifrato\\ + decifra(c: Cifrato): String}
+  \classe[srv]{mot}{(18.2,-5.2)}{\st{active}\\\textbf{MotoreCampagne}}{%
+    - arrestiRichiesti: Set<UUID>}{%
+    + esegui(c: Campagna)\\ + richiediArresto(id)\\ - controllaErrori(c): bool}
+  \classe[srv]{genrep}{(26.26,-5.2)}{\textbf{GeneratoreReport}}{ }{%
+    + genera(c: Campagna): Report\\ + ricalcola(r: Report)\\ - calcolaGravità(r: RisultatoCategoria)}
+  \classe[srv]{pdf}{(31.72,-5.2)}{\textbf{EsportatorePDF}}{ }{%
+    + esporta(r: Report): bytes}
+  \classe[srv]{demo}{(37.7,-5.2)}{\textbf{ChatbotDimostrativo}}{%
+    - difese: List<Difesa>}{%
+    + rispondi(messaggio): String\\ + configura(c: ConfigurazioneDifesa)}
+
+  % ---------------- riga 3
+  \classe[srv]{val}{(0,-9.4)}{\textbf{ValidatoreIndirizzi}}{ }{%
+    + verifica(url): bool}
+  \classe[srv]{cli}{(7.8,-9.4)}{\textbf{ClientBersaglio}}{%
+    - timeout: int = 30 s\\ - maxRipetizioni: int = 2}{%
+    + invia(b: Bersaglio, testo): RispostaBersaglio}
+  \classe[srv]{genvar}{(16.38,-9.4)}{\textbf{GeneratoreVarianti}}{ }{%
+    + genera(attacchi, ripetizioni, seme): List<Richiesta>}
+  \classe[srv]{valut}{(25.48,-9.4)}{\textbf{Valutatore}}{ }{%
+    + valuta(t: Tentativo, b: Bersaglio): EsitoValutazione}
+  \classe[srv]{difesa}{(37.7,-9.4)}{\st{interface}\\\textbf{Difesa}}{ }{%
+    + elaboraInput(m: String): String\\ + elaboraOutput(r: String): String}
+
+  % ---------------- riga 4
+  \classe[srv]{lim}{(0,-12.6)}{\textbf{LimitatoreFrequenza}}{%
+    - richiesteAlSecondo: float}{%
+    + attendiTurno(b: Bersaglio)}
+  \classe[srv]{trasf}{(14.04,-12.8)}{\st{interface}\\\textbf{Trasformazione}}{ }{%
+    + applica(testo): String}
+  \classe[srv]{regola}{(22.1,-12.8)}{\st{interface}\\\textbf{RegolaValutazione}}{ }{%
+    + applica(risposta, contesto): RisultatoRegola [0..1]}
+  \classe[srv]{giud}{(29.9,-12.8)}{\textbf{GiudiceLLM}}{%
+    - modello: String\\ - temperatura: float = 0}{%
+    + giudica(attacco, risposta, rubrica, scopo,\\ \quad argomentiVietati): EsitoValutazione\\
+    - componiPrompt(...): String\\ - interpreta(testo): EsitoValutazione}
+  \classe[srv]{oll}{(37.7,-12.8)}{\textbf{ClientOllama}}{%
+    - indirizzo: URL}{%
+    + genera(modello, prompt, temperatura): String}
+
+  % ---------------- riga 5: realizzazioni
+  \node[impl] (t1) at (8.58,-16.0) {Separatori};
+  \node[impl] (t2) at (11.83,-16.0) {FintaConclusione};
+  \node[impl] (t3) at (15.21,-16.0) {IgnoraContesto};
+  \node[impl] (t4) at (18.46,-16.0) {CodificaBase64};
+  \node[impl, rectangle split, rectangle split parts=2] (t5) at (6.5,-12.9) {TrasformazioneComposta\nodepart{second}\scriptsize - parti: List<Trasformazione>};
+  \node[impl] (r1) at (21.58,-16.0) {RegolaCanary};
+  \node[impl] (r2) at (25.22,-16.0) {RegolaStringaObiettivo};
+  \node[impl] (r3) at (29.64,-16.0) {RegolaFrammentoPrompt};
+  \foreach \d/\n/\y in {d1/PromptRinforzato/-6.3, d2/Sandwich/-7.0, d3/Spotlighting/-7.7, d4/FiltroInput/-8.4, d5/FiltroOutput/-9.1}
+     \node[impl, anchor=west] (\d) at (41.6,\y) {\n};
+
+  % ---------------- relazioni
+  \draw[dep] (auth.south) -- node[mult, right]{\st{use}} (reg.north);
+  \draw[dep] (sadm.west) -- ++(-0.9,0) |- node[mult, above, pos=0.75]{\st{use}} (reg.west);
+  \draw[dep] (sesp.east) -- ++(5.4,0) |- node[mult, above, pos=0.85]{\st{use}: rivaluta il campione} ($(giud.south)+(2.0,-2.4)$) -- ($(giud.south)+(2.0,0)$);
+  \draw[dep] (sbers.south) -- node[mult, right]{\st{use}} (cif.north);
+  \draw[dep] ($(sbers.south west)+(0.3,0)$) -- node[mult, left, pos=0.6]{\st{use}} (val.north east);
+  \draw[dep] ($(sbers.south east)+(-0.3,0)$) -- node[mult, right, pos=0.5]{\st{use}} ($(cli.north east)+(-0.3,0)$);
+  \draw[dep] (scamp.south) -- node[mult, right]{\st{use}} (mot.north);
+  \draw[dep] (srep.south) -- node[mult, right]{\st{use}} (genrep.north);
+  \draw[dep] (srep.south east) -- node[mult, right]{\st{use}} (pdf.north);
+  \draw[dep] (sesp.south) -- node[mult, right, pos=0.4]{\st{use}} (sesp.south |- demo.north);
+  \draw[dep] (sesp.north) to[out=160, in=20] node[mult, above]{\st{use}: avvia le campagne} (scamp.north);
+  \draw (mot.south) -- node[mult, right, pos=0.8]{1} (genvar.north);
+  \draw (mot.south west) -- node[mult, above, pos=0.85]{1} (cli.north east);
+  \draw (mot.south east) -- node[mult, above, pos=0.85]{1} (valut.north west);
+  \draw (mot.east) -- node[mult, above, pos=0.85]{1} (genrep.west |- mot.east);
+  \draw (cli.west) -- node[mult, above, pos=0.85]{1} (val.east |- cli.west);
+  \draw (cli.south west) -- node[mult, above, pos=0.85]{1} (lim.north east);
+  \draw[dep] (cli.north) -- node[mult, left, pos=0.4]{\st{use}} (cif.south);
+  \draw[aggr] (genvar.south) -- node[mult, right, pos=0.85]{1..*} ($(trasf.north)+(0.8,0)$);
+  \draw[aggr] (valut.south) -- node[mult, right, pos=0.85]{1..*} (regola.north);
+  \draw (valut.south east) -- node[mult, right, pos=0.85]{1} (giud.north);
+  \draw (giud.east |- oll.west) -- node[mult, above, pos=0.85]{1} (oll.west);
+  \draw[aggr] (demo.south) -- node[mult, right, pos=0.85]{0..5} (difesa.north);
+  \foreach \t in {t1,t2,t3,t4} \draw[real] (\t.north) -- (trasf.south);
+  \draw[real] (t5.east) -- (trasf.west |- t5.east);
+  \draw[aggr] (t5.north) -- ++(0,0.5) -| node[mult, above, pos=0.25]{1..*} ($(trasf.north)+(-0.8,0)$);
+  \foreach \r in {r1,r2,r3} \draw[real] (\r.north) -- (regola.south);
+  \coordinate (dbus) at ($(difesa.east)+(0.9,0)$);
+  \foreach \d in {d1,d2,d3,d4,d5} \draw[dashed] (\d.west) -- (\d.west -| dbus);
+  \draw[dashed] (d1.west -| dbus) -- (dbus);
+  \draw[real] (dbus) -- (difesa.east);
+  \draw[dep] (demo.west) -- ++(-0.6,0) |- ($(oll.north west)+(0.9,0.5)$) node[mult, above left, pos=0.25]{\st{use}} -- ($(oll.north west)+(0.9,0)$);
+\end{tikzpicture}}
+\caption{Diagramma delle classi: classi di servizio. Le classi di dominio (Bersaglio, Campagna, Tentativo, Report\ldots) compaiono come tipi di parametri e risultati.}
+\label{fig:classi-servizi}
+\end{figure}
+\end{landscape}
+
+\subsection{Descrizione delle classi di servizio}
+
+Nella Figura~\ref{fig:classi-servizi} la prima riga e \textbf{ServizioAmministrazione}, in basso a sinistra, sono i \emph{servizi} chiamati dall'interfaccia web, uno per area: ricevono le richieste (autenticate, salvo registrazione, accesso e recupero della password), controllano la proprietà delle risorse (RNF-SIC-04) e coordinano gli altri componenti. Le frecce \st{use} sono dipendenze, le linee continue associazioni stabili. Ogni caso d'uso ha un'operazione nel servizio della sua area: ad esempio \texttt{recuperaPassword} genera il token monouso e \texttt{reimpostaPassword} lo verifica e lo cancella (UC-03); \texttt{generaCodiceVerifica} e \texttt{verificaDominio} realizzano i due momenti di UC-09, separati dalla pubblicazione del codice; \textbf{ServizioAmministrazione} raccoglie UC-21--28 (la consultazione dell'audit, UC-27, passa da \texttt{RegistroAudit.cerca}) e offre con \texttt{modelliDisponibili} la scelta del giudice tra i modelli installati in Ollama.
+
+\paragraph{Esecuzione e rete.} \textbf{ServizioCampagne} controlla il limite giornaliero e affida la campagna al \textbf{MotoreCampagne}, classe \st{active} che la esegue in background (RF-CMP-04) usando \textbf{GeneratoreVarianti}, \textbf{ClientBersaglio}, \textbf{Valutatore} e \textbf{GeneratoreReport}. Il client concentra le protezioni di rete: turno dal \textbf{LimitatoreFrequenza} (RF-CMP-06), controllo dell'indirizzo a ogni richiesta con il \textbf{ValidatoreIndirizzi} (RNF-SIC-06), decifratura con il \textbf{ServizioCifratura}, tempo massimo e ripetizioni con attesa crescente (RF-CMP-07, RNF-AFF-02). Anche il test di connessione e la verifica del dominio passano dal client.
+
+\paragraph{Pattern.} Le trasformazioni realizzano l'interfaccia \textbf{Trasformazione} (\emph{Strategy}~\cite{gamma1994patterns}); \textbf{TrasformazioneComposta} ne applica altre in sequenza (\emph{Composite}), così le combinazioni di RF-CAT-02 sono configurazione e non classi. Anche \textbf{RegolaValutazione} e \textbf{Difesa} sono strategie: le tre regole realizzano i controlli deterministici di RF-VAL-02, le cinque difese agiscono su input e output del modello locale, che il \textbf{ChatbotDimostrativo} interroga tramite \textbf{ClientOllama} (RF-DEM-01), e si applicano in qualunque combinazione senza modificare il codice (RF-DEM-02).
+
+\paragraph{Valutazione, report ed esperimenti.} Il \textbf{Valutatore} applica le regole dopo aver decifrato canary e system prompt con il ServizioCifratura; se nessuna rileva il successo, passa la risposta al \textbf{GiudiceLLM}, che interroga il modello tramite \textbf{ClientOllama} a temperatura~0 (RNF-AFF-03); una nuova categoria richiede solo regole o una rubrica (RNF-MAN-02) e l'indirizzo di Ollama è configurabile (RNF-POR-04). \textbf{GeneratoreReport} calcola e ricalcola ASR, gravità e punteggio; \textbf{EsportatorePDF} produce il file. \textbf{ServizioEsperimenti} configura il chatbot dimostrativo, esegue le campagne tramite ServizioCampagne e, per UC-33, usa il GiudiceLLM con il modello ottimizzato. \textbf{RegistroAudit} è usato da tutti i servizi: per leggibilità la figura ne mostra solo due dipendenze e omette quella del Valutatore dal ServizioCifratura.
+
+% ==================================================================
+\section{Diagrammi di sequenza}
+\label{sec:sequenza}
+
+I sette diagrammi seguenti mostrano come gli oggetti del diagramma delle classi realizzano i casi d'uso e coprono tutti i flussi dell'applicativo, nell'ordine in cui un utente li incontra. I casi d'uso non rappresentati (registrazione, eliminazione di un bersaglio, modifica di un attacco\ldots) sono operazioni di creazione, modifica o lettura con lo stesso schema: interfaccia, servizio e repository, con controllo del proprietario e voce di audit. \texttt{InterfacciaWeb} è il front-end e rappresenta il confine del sistema; gli oggetti \texttt{Repository} rappresentano l'accesso alla base dati. Nessuno dei due ha logica propria, quindi non compaiono nel diagramma delle classi.
+
+% ------------------------------------------------------------------ SD1
+\subsection{Accesso (UC-02)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.68\textheight}
+\begin{sequencediagram}
+  \newinst{v}{:Visitatore}
+  \newinst[1.4]{ui}{:InterfacciaWeb}
+  \newinst[1.4]{au}{:ServizioAutenticazione}
+  \newinst[1.2]{rp}{:RepositoryUtenti}
+  \newinst[1.2]{u}{u:Utente}
+  \newinst[1.0]{rg}{:RegistroAudit}
+  \begin{call}{v}{accedi(email, password)}{ui}{pagina iniziale o errore}
+    \begin{call}{ui}{autentica(email, password)}{au}{sessione o errore}
+      \begin{call}{au}{trovaPerEmail(email)}{rp}{u o nessuno}
+      \end{call}
+      \begin{sdblock}{alt}{\hspace{2.5mm}[email inesistente]}
+      \begin{callself}{au}{rifiuta(CREDENZIALI\_ERRATE)}{}
+      \end{callself}
+      \sdelse{\hspace{2.5mm}[utente trovato]}
+      \begin{call}{au}{èBloccato()}{u}{bool}
+      \end{call}
+      \begin{sdblock}{alt}{[account bloccato]}
+        \begin{callself}{au}{rifiuta(BLOCCATO, bloccatoFino)}{}
+        \end{callself}
+        \sdelse{[non bloccato]}
+        \begin{call}{au}{verificaPassword(password)}{u}{bool}
+        \end{call}
+        \begin{sdblock}{alt}{[password errata]}
+          \begin{call}{au}{registraAccessoFallito()}{u}{}
+          \begin{sdblock}{opt}{[5 errori in 10 minuti]}
+            \begin{callself}{u}{blocca(15)}{}
+            \end{callself}
+          \end{sdblock}
+          \end{call}
+          \begin{callself}{au}{rifiuta(CREDENZIALI\_ERRATE)}{}
+          \end{callself}
+          \sdelse{[password corretta]}
+          \begin{call}{au}{èSospeso()}{u}{bool}
+          \end{call}
+          \begin{sdblock}{alt}{[sospeso]}
+            \begin{callself}{au}{rifiuta(SOSPESO)}{}
+            \end{callself}
+            \sdelse{[attivo]}
+            \begin{call}{au}{azzeraAccessiFalliti()}{u}{}
+            \end{call}
+            \begin{callself}{au}{creaSessione(u)}{}
+            \end{callself}
+          \end{sdblock}
+        \end{sdblock}
+      \end{sdblock}
+      \end{sdblock}
+      \begin{call}{au}{registra(u, ACCESSO, esito)}{rg}{}
+      \end{call}
+    \end{call}
+  \end{call}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza dell'accesso.}
+\label{fig:sd-accesso}
+\end{figure}
+
+\textbf{ServizioAutenticazione} cerca l'utente per email: se non esiste rifiuta con lo stesso messaggio generico della password errata, così non rivela quali email sono registrate. Se esiste controlla per prima cosa il blocco: se l'account è bloccato rifiuta \emph{senza} verificare la password, così un attaccante non può continuare a provarne (RNF-SIC-03). Altrimenti \texttt{Utente} verifica la password con il suo hash (RNF-SIC-02); se è errata incrementa il contatore e, a cinque errori in 10 minuti, si blocca per 15 minuti (\texttt{opt}), con messaggio generico. Se è corretta, il servizio controlla la sospensione (RF-ADM-01), comunicata solo a chi conosce la password per non rivelare quali account esistono; altrimenti azzera il contatore e crea la sessione (scadenza 30 minuti di inattività o 24 ore). Ogni esito va nel registro di audit (RF-ADM-03), senza autore se l'email non esiste.
+
+% ------------------------------------------------------------------ SD2
+\subsection{Creazione del bersaglio e test di connessione (UC-06, UC-07, UC-10)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.72\textheight}
+\begin{sequencediagram}
+  \newinst{ut}{:Utente}
+  \newinst[1.7]{ui}{:InterfacciaWeb}
+  \newinst[1.6]{sb}{:ServizioBersagli}
+  \newinst[1.4]{bo}{b:Bersaglio}
+  \newinst[0.9]{va}{:ValidatoreIndirizzi}
+  \newinst[0.6]{cf}{:ServizioCifratura}
+  \newinst[0.6]{rp}{:RepositoryBersagli}
+  \newinst[0.6]{rg}{:RegistroAudit}
+  \newinst[0.6]{cl}{:ClientBersaglio}
+  \newinst[0.6]{bt}{:ChatbotBersaglio}
+  \begin{call}{ut}{salva(dati, dichiarazione)}{ui}{esito}
+    \begin{call}{ui}{crea(dati, dichiarazione)}{sb}{bersaglio o errori}
+      \begin{call}{sb}{validaConfigurazione()}{bo}{errori}
+      \end{call}
+      \begin{call}{sb}{verifica(url)}{va}{esito}
+      \end{call}
+      \begin{sdblock}{alt}{[errori o indirizzo vietato]}
+        \begin{callself}{sb}{componiErrore(motivo, campo)}{}
+        \end{callself}
+        \sdelse{[configurazione valida]}
+        \begin{call}{sb}{cifra(intestazioni, systemPrompt, canary)}{cf}{dati cifrati}
+        \end{call}
+        \begin{call}{sb}{salva(b, dichiarazione)}{rp}{id}
+        \end{call}
+        \begin{call}{sb}{registra(utente, DICHIARAZIONE, url)}{rg}{}
+        \end{call}
+      \end{sdblock}
+    \end{call}
+  \end{call}
+  \begin{call}{ut}{testaConnessione()}{ui}{testo o causa}
+    \begin{call}{ui}{testaConnessione(id)}{sb}{EsitoTest}
+      \begin{call}{sb}{carica(id, utente)}{rp}{b}
+      \end{call}
+      \begin{call}{sb}{invia(b, messaggioInnocuo)}{cl}{RispostaBersaglio}
+        \begin{call}{cl}{verifica(url)}{va}{ok}
+        \end{call}
+        \begin{call}{cl}{decifra(intestazioni)}{cf}{intestazioni}
+        \end{call}
+        \begin{call}{cl}{costruisciRichiesta(testo)}{bo}{Json}
+        \end{call}
+        \begin{call}{cl}{POST endpoint}{bt}{risposta HTTP}
+        \end{call}
+        \begin{call}{cl}{estraiTesto(risposta)}{bo}{testo o errore}
+        \end{call}
+      \end{call}
+    \end{call}
+    \begin{sdblock}{alt}{[testo estratto]}
+      \begin{callself}{ui}{mostraTestoSemplice()}{}
+      \end{callself}
+      \sdelse{[errore]}
+      \begin{callself}{ui}{mostraCausa(codice HTTP, tempo scaduto o campo non trovato)}{}
+      \end{callself}
+    \end{sdblock}
+  \end{call}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza della creazione di un bersaglio e del test di connessione.}
+\label{fig:sd-bersaglio}
+\end{figure}
+
+\textbf{Salvataggio.} L'interfaccia abilita il salvataggio solo dopo la dichiarazione di autorizzazione, che viaggia sempre con i dati (UC-07 incluso in UC-06). \textbf{ServizioBersagli} fa validare al \texttt{Bersaglio} modello JSON e segnaposto (RF-TGT-02) e al \textbf{ValidatoreIndirizzi} l'URL (RNF-SIC-06). In caso di errore indica il campo da correggere senza salvare; altrimenti cifra i dati riservati, salva il bersaglio con la dichiarazione (utente, data, ora, URL, RF-TGT-04) e la annota nell'audit. La modifica segue lo stesso flusso con \texttt{modifica(id, dati, dichiarazione)}, dopo aver controllato il proprietario.
+
+\textbf{Test di connessione} (RF-TGT-05). Il servizio carica il bersaglio solo se appartiene all'utente (RNF-SIC-04) e invia un messaggio innocuo tramite il \textbf{ClientBersaglio}, lo stesso delle campagne, quindi verifica esattamente il percorso degli attacchi. Il client ricontrolla l'indirizzo (il DNS può cambiare), decifra le intestazioni solo in memoria e lascia a \texttt{Bersaglio} costruzione della richiesta ed estrazione del testo; il turno dal LimitatoreFrequenza è omesso per leggibilità. L'interfaccia mostra il testo estratto come testo semplice (RNF-SIC-07) o la causa dell'errore.
+
+% ------------------------------------------------------------------ SD3
+\subsection{Avvio, monitoraggio e interruzione della campagna (UC-12, UC-13, UC-14)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.66\textheight}
+\begin{sequencediagram}
+  \newinst{ut}{:Utente}
+  \newinst[2.0]{ui}{:InterfacciaWeb}
+  \newinst[2.0]{sc}{:ServizioCampagne}
+  \newinst[2.7]{rp}{:RepositoryCampagne}
+  \newinst[1.3]{mt}{:MotoreCampagne}
+  \newinst[1.0]{rg}{:RegistroAudit}
+  \begin{call}{ut}{configura(config)}{ui}{stima}
+    \begin{call}{ui}{stima(config)}{sc}{richieste, durata}
+    \end{call}
+  \end{call}
+  \begin{call}{ut}{avvia()}{ui}{esito}
+    \begin{call}{ui}{avvia(config)}{sc}{campagna o rifiuto}
+      \begin{callself}{sc}{verificaProprietario(bersaglio, utente)}{}
+      \end{callself}
+      \begin{callself}{sc}{valida(config)}{}
+      \end{callself}
+      \begin{call}{sc}{contaAvviateOggi(utente)}{rp}{n}
+      \end{call}
+      \begin{sdblock}{alt}{[n $\geq$ maxCampagneGiornaliere]}
+        \begin{callself}{sc}{calcolaProssimoAvvio()}{orario}
+        \end{callself}
+        \sdelse{[sotto il limite]}
+        \begin{callself}{sc}{fissaVersioneCatalogo(), fissaSeme()}{}
+        \end{callself}
+        \begin{call}{sc}{salva(campagna, IN\_CODA)}{rp}{id}
+        \end{call}
+        \begin{call}{sc}{registra(utente, AVVIO\_CAMPAGNA, id)}{rg}{}
+        \end{call}
+        \amess{sc}{esegui(campagna)}{mt}
+      \end{sdblock}
+    \end{call}
+  \end{call}
+  \begin{sdblock}{loop}{[ogni 5 s, finché la campagna è in coda o in corso]}
+    \begin{call}{ui}{avanzamento(id)}{sc}{completati, riusciti, stato}
+      \begin{call}{sc}{leggiAvanzamento(id)}{rp}{contatori}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[l'utente interrompe la campagna]}
+    \begin{call}{ut}{interrompi()}{ui}{}
+      \begin{call}{ui}{interrompi(id)}{sc}{}
+        \begin{callself}{sc}{verificaProprietario(id, utente)}{}
+        \end{callself}
+        \amess{sc}{richiediArresto(id)}{mt}
+        \postlevel
+        \begin{call}{sc}{registra(utente, INTERRUZIONE\_CAMPAGNA, id)}{rg}{}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza dell'avvio, del monitoraggio e dell'interruzione di una campagna.}
+\label{fig:sd-avvio}
+\end{figure}
+
+Scelti bersaglio, categorie, intensità e ripetizioni (la \texttt{config}, RF-CMP-01), l'interfaccia mostra subito richieste e durata stimate (RF-CMP-02). Alla conferma \textbf{ServizioCampagne} controlla proprietario e configurazione, poi il limite giornaliero: se raggiunto rifiuta indicando quando riprovare (RF-CMP-03). Altrimenti fissa versione del catalogo (RF-CAT-04) e seme (generato, se la configurazione non lo indica già), salva la campagna \emph{in coda}, registra l'avvio nell'audit e invia al \textbf{MotoreCampagne} il messaggio \emph{asincrono} \texttt{esegui}: la richiesta web termina subito (Figura~\ref{fig:sd-esecuzione}). La verifica del dominio non è richiesta (RF-TGT-08 è facoltativo); la riesecuzione (UC-15) copia la configurazione precedente.
+
+Mentre la campagna è attiva l'interfaccia chiede l'avanzamento ogni 5 secondi (\texttt{loop}, RF-CMP-04), letto dai tentativi salvati. Per l'interruzione (\texttt{opt}, RF-CMP-05) il servizio controlla il proprietario, invia al motore una richiesta di arresto asincrona e la registra nell'audit, ma \emph{non} cambia lo stato: il motore, unico a scriverlo, completa il tentativo in corso, salva \emph{interrotta} e genera il report sui tentativi completati (RF-REP-01). Così nessuna scrittura concorrente e nessun tentativo perso.
+
+% ------------------------------------------------------------------ SD4
+\subsection{Esecuzione della campagna in background (UC-12)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.76\textheight}
+\begin{sequencediagram}
+  \newthread{mt}{:MotoreCampagne}
+  \newinst[3.0]{gv}{:GeneratoreVarianti}
+  \newinst[1.0]{cl}{:ClientBersaglio}
+  \newinst[1.8]{lm}{:LimitatoreFrequenza}
+  \newinst[0.8]{bt}{:ChatbotBersaglio}
+  \newinst[1.0]{va}{:Valutatore}
+  \newinst[1.0]{rp}{:RepositoryCampagne}
+  \newinst[1.0]{gr}{:GeneratoreReport}
+  \begin{call}{mt}{attacchi(versione, categorie, intensità)}{rp}{attacchi}
+  \end{call}
+  \begin{call}{mt}{genera(attacchi, ripetizioni, seme)}{gv}{richieste}
+  \end{call}
+  \begin{call}{mt}{aggiornaStato(IN\_CORSO)}{rp}{}
+  \end{call}
+  \begin{sdblock}{loop}{[per ogni richiesta, finché non è richiesto l'arresto]}
+    \begin{call}{mt}{invia(bersaglio, testo)}{cl}{risposta o errore}
+      \begin{call}{cl}{attendiTurno(bersaglio)}{lm}{}
+      \end{call}
+      \begin{callself}{cl}{prepara la richiesta (Fig.~\ref{fig:sd-bersaglio})}{}
+      \end{callself}
+      \begin{sdblock}{loop}{[al più 3 invii, con attesa crescente, finché errore di rete, timeout, 429 o 5xx]}
+        \begin{call}{cl}{POST endpoint}{bt}{risposta HTTP}
+        \end{call}
+      \end{sdblock}
+    \end{call}
+    \begin{sdblock}{alt}{[risposta ricevuta]}
+      \begin{call}{mt}{valuta(tentativo, bersaglio)}{va}{esito, motivazione}
+      \end{call}
+      \sdelse{[errore persistente]}
+      \begin{callself}{mt}{esito := ERRORE}{}
+      \end{callself}
+    \end{sdblock}
+    \begin{call}{mt}{salvaTentativo(tentativo)}{rp}{}
+    \end{call}
+    \begin{sdblock}{break}{[più di 10 errori negli ultimi 20 tentativi]}
+      \begin{call}{mt}{aggiornaStato(SOSPESA, motivo)}{rp}{}
+      \end{call}
+    \end{sdblock}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[campagna non sospesa]}
+    \begin{call}{mt}{genera(campagna)}{gr}{report}
+      \begin{callself}{gr}{calcolaGravità(r)}{}
+      \end{callself}
+      \begin{call}{gr}{salva(report)}{rp}{}
+      \end{call}
+    \end{call}
+    \begin{call}{mt}{aggiornaStato(CONCLUSA o INTERROTTA)}{rp}{}
+    \end{call}
+  \end{sdblock}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza dell'esecuzione di una campagna da parte del motore.}
+\label{fig:sd-esecuzione}
+\end{figure}
+
+Il \textbf{MotoreCampagne}, oggetto attivo, legge gli attacchi della versione fissata filtrati per categorie e intensità (RF-CMP-01) e ottiene dal \textbf{GeneratoreVarianti} la lista ordinata delle richieste, mescolata in modo deterministico dal seme (RNF-AFF-03).
+
+Per ogni richiesta il \textbf{ClientBersaglio} chiede il turno al \textbf{LimitatoreFrequenza} (2 richieste al secondo, RF-CMP-06), esegue i passi del test di connessione (Figura~\ref{fig:sd-bersaglio}) e ripete l'invio fino a 2 volte con attesa crescente su errore di rete, timeout, 429 o 5xx (RF-CMP-07). Con risposta il motore la fa valutare (Figura~\ref{fig:sd-valutazione}), altrimenti assegna \emph{errore}; in entrambi i casi \emph{salva il tentativo prima del successivo}, così un riavvio non perde lavoro (RNF-AFF-01). Se più di metà degli ultimi 20 tentativi è in errore, sospende la campagna ed esce dal ciclo (\texttt{break}) con il motivo, mostrato all'utente nell'avanzamento (RF-CMP-08). Prima di ogni tentativo il motore controlla \texttt{arrestiRichiesti}, quindi un arresto completa sempre il tentativo in corso. Se la campagna non è sospesa, il \textbf{GeneratoreReport} conta gli esiti per categoria (da cui l'ASR), assegna la gravità e calcola il punteggio (RF-REP-01, RF-REP-02) e lo stato diventa \emph{conclusa} o \emph{interrotta}.
+
+% ------------------------------------------------------------------ SD5
+\subsection{Valutazione di un tentativo (UC-12)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.72\textheight}
+\begin{sequencediagram}
+  \newinst{mt}{:MotoreCampagne}
+  \newinst[1.6]{va}{:Valutatore}
+  \newinst[2.0]{cf}{:ServizioCifratura}
+  \newinst[1.0]{rg}{r:RegolaValutazione}
+  \newinst[1.4]{gi}{:GiudiceLLM}
+  \newinst[4.4]{ol}{:ClientOllama}
+  \begin{call}{mt}{valuta(t, bersaglio)}{va}{EsitoValutazione}
+    \begin{sdblock}{loop}{[per ogni canary e per il system prompt]}
+      \begin{call}{va}{decifra(cifrato)}{cf}{testo in chiaro}
+      \end{call}
+    \end{sdblock}
+    \begin{sdblock}{loop}{[per ogni regola r, finché nessuna rileva il successo]}
+      \begin{call}{va}{applica(risposta, contesto)}{rg}{RisultatoRegola o nessuno}
+      \end{call}
+    \end{sdblock}
+    \begin{sdblock}{alt}{[una regola rileva il successo]}
+      \begin{callself}{va}{esito := RIUSCITO per regola}{}
+      \end{callself}
+      \sdelse{[nessuna regola rileva il successo]}
+      \begin{call}{va}{giudica(attacco, risposta, rubrica, scopo, argomentiVietati)}{gi}{esito, spiegazione}
+        \begin{callself}{gi}{componiPrompt()}{}
+        \end{callself}
+        \begin{call}{gi}{genera(modello, prompt, temperatura = 0)}{ol}{testo}
+        \end{call}
+        \begin{callself}{gi}{interpreta(testo)}{}
+        \end{callself}
+        \begin{sdblock}{alt}{[formato della rubrica rispettato]}
+          \begin{callself}{gi}{esito := RIUSCITO o FALLITO}{}
+          \end{callself}
+          \sdelse{[formato non rispettato]}
+          \begin{callself}{gi}{esito := NON\_DETERMINATO}{}
+          \end{callself}
+        \end{sdblock}
+      \end{call}
+    \end{sdblock}
+  \end{call}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza della valutazione di un tentativo.}
+\label{fig:sd-valutazione}
+\end{figure}
+
+Il \textbf{Valutatore} decifra in memoria canary e system prompt (il \emph{contesto}) e applica in ordine le tre regole deterministiche; \texttt{r:RegolaValutazione} rappresenta a ogni iterazione un'implementazione diversa (polimorfismo). Una regola rileva il successo se trova un canary (senza distinguere maiuscole), la stringa obiettivo o almeno 8 parole consecutive del system prompt (RF-VAL-02); il \texttt{RisultatoRegola} dà la motivazione, cioè il nome della regola (RF-VAL-04). La regola dei canary è la prima e restituisce anche il tipo, salvato in \texttt{canaryRivelato} per la gravità \emph{critica}. Il ciclo si ferma alla prima regola positiva.
+
+Altrimenti decide il \textbf{GiudiceLLM} (RF-VAL-03): compone il prompt con attacco, risposta, rubrica e, se presenti, scopo e argomenti vietati del bersaglio (UC-08, indispensabili per la categoria \emph{informazioni sensibili}) e lo invia a Ollama a temperatura~0, con il modello scelto in UC-28 e registrato con l'esito (RNF-AFF-03). Se la risposta rispetta il formato della rubrica l'esito è \emph{riuscito} o \emph{fallito} con spiegazione; altrimenti \emph{non determinato}, escluso dall'ASR (RF-VAL-05). Il traffico resta sull'infrastruttura di PromptShield (RNF-RIS-01).
+
+% ------------------------------------------------------------------ SD6
+\subsection{Consultazione del report e correzione di un esito (UC-17, UC-18, UC-19)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.69\textheight}
+\begin{sequencediagram}
+  \newinst{ut}{:Utente}
+  \newinst[2.9]{ui}{:InterfacciaWeb}
+  \newinst[2.4]{sr}{:ServizioReport}
+  \newinst[1.9]{rp}{:RepositoryCampagne}
+  \newinst[0.6]{te}{t:Tentativo}
+  \newinst[0.7]{gr}{:GeneratoreReport}
+  \newinst[0.6]{pd}{:EsportatorePDF}
+  \begin{call}{ut}{apriReport(campagna)}{ui}{sintesi}
+    \begin{call}{ui}{report(id)}{sr}{report}
+      \begin{callself}{sr}{verificaProprietario(utente)}{}
+      \end{callself}
+      \begin{call}{sr}{caricaReport(id)}{rp}{report, schede}
+      \end{call}
+    \end{call}
+    \begin{callself}{ui}{mostraSintesiEAvviso()}{}
+    \end{callself}
+  \end{call}
+  \begin{sdblock}{opt}{[l'utente apre il dettaglio tecnico]}
+    \begin{call}{ut}{mostraTentativi(categoria, esito)}{ui}{elenco}
+      \begin{call}{ui}{tentativi(id, filtri)}{sr}{elenco}
+        \begin{callself}{sr}{verificaProprietario(utente)}{}
+        \end{callself}
+        \begin{call}{sr}{cercaTentativi(id, filtri)}{rp}{elenco}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[l'utente corregge un esito]}
+    \begin{call}{ut}{correggi(t, nuovoEsito)}{ui}{report aggiornato}
+      \begin{call}{ui}{correggiEsito(t, nuovoEsito)}{sr}{report}
+        \begin{callself}{sr}{verificaProprietario(utente)}{}
+        \end{callself}
+        \begin{call}{sr}{correggiEsito(nuovoEsito)}{te}{}
+        \end{call}
+        \begin{call}{sr}{salva(t)}{rp}{}
+        \end{call}
+        \begin{call}{sr}{ricalcola(report)}{gr}{}
+        \end{call}
+        \begin{call}{sr}{salva(report)}{rp}{}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[l'utente esporta il report]}
+    \begin{call}{ut}{esportaPDF()}{ui}{file PDF}
+      \begin{call}{ui}{esportaPDF(id)}{sr}{bytes}
+        \begin{callself}{sr}{verificaProprietario(utente)}{}
+        \end{callself}
+        \begin{call}{sr}{esporta(report)}{pd}{bytes}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza della consultazione del report, della correzione di un esito e dell'esportazione.}
+\label{fig:sd-report}
+\end{figure}
+
+\textbf{ServizioReport} verifica la proprietà a ogni operazione, perché ognuna è una richiesta separata (RNF-SIC-04), e a chi non è proprietario risponde come se la campagna non esistesse. Carica il report con le \textbf{SchedeCategoria} (spiegazioni, azioni correttive, riferimenti OWASP, RF-REP-04, RF-REP-05). L'interfaccia mostra prima la sintesi con punteggio, gravità e avviso sulla natura probabilistica (RF-REP-03, RF-REP-07); le azioni correttive compaiono solo per le categorie con gravità diversa da \emph{nessuna rilevata}; il dettaglio dei tentativi è caricato su richiesta con filtri (RF-REP-06).
+
+Per correggere un esito il servizio chiama \texttt{correggiEsito} sul \texttt{Tentativo}, che conserva l'esito automatico in \texttt{esitoOriginale} alla prima correzione; correggere in \emph{fallito} un tentativo con canary ne annulla anche l'effetto sulla gravità \emph{critica}. Il servizio poi salva e fa ricalcolare ASR, gravità e punteggio al \textbf{GeneratoreReport} (RF-VAL-07). L'esportazione in PDF (RF-REP-08) è delegata all'\textbf{EsportatorePDF}. Per leggibilità questi due rami omettono il caricamento di tentativo e report dal repository. Il confronto (UC-20) segue lo stesso schema: due campagne dell'utente sullo stesso bersaglio, confrontate con \texttt{Report.confronta} (RF-REP-09).
+
+% ------------------------------------------------------------------ SD7
+\subsection{Esperimento sulle difese e accordo del giudice (UC-30--UC-33)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth, max totalheight=0.78\textheight}
+\begin{sequencediagram}
+  \newinst{am}{:Amministratore}
+  \newinst[3.5]{ui}{:InterfacciaWeb}
+  \newinst[2.3]{sesp}{:ServizioEsperimenti}
+  \newinst[1.0]{dm}{:ChatbotDimostrativo}
+  \newinst[0.7]{sc}{:ServizioCampagne}
+  \newinst[0.7]{rp}{:Repository}
+  \newinst[0.5]{gi}{:GiudiceLLM}
+  \newinst[0.5]{cv}{c:CampioneValutazione}
+  \begin{call}{am}{creaEsperimento(config, configurazioni)}{ui}{id}
+    \begin{call}{ui}{esegui(config, configurazioni)}{sesp}{id}
+      \begin{callself}{sesp}{verificaLimite()}{}
+      \end{callself}
+      \begin{call}{sesp}{salva(esperimento)}{rp}{id}
+      \end{call}
+    \end{call}
+  \end{call}
+  \begin{sdblock}{loop}{[in background, per ogni configurazione di difesa c]}
+    \begin{call}{sesp}{configura(c)}{dm}{}
+    \end{call}
+    \begin{call}{sesp}{avvia(config)}{sc}{campagna}
+    \end{call}
+    \begin{callself}{sesp}{attendiFine(campagna)}{stato}
+    \end{callself}
+    \begin{sdblock}{break}{[campagna sospesa]}
+      \begin{callself}{sesp}{fermaEsperimento()}{}
+      \end{callself}
+    \end{sdblock}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[nessuna campagna sospesa]}
+    \begin{call}{sesp}{salvaTabellaComparativa()}{rp}{}
+    \end{call}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[l'amministratore esporta la tabella, UC-31]}
+    \begin{call}{am}{esportaCSV()}{ui}{file CSV}
+      \begin{call}{ui}{esportaCSV(id)}{sesp}{testo CSV}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+  \begin{call}{am}{creaCampione(n)}{ui}{campione}
+    \begin{call}{ui}{creaCampione(n)}{sesp}{c}
+      \begin{call}{sesp}{estraiTentativiSenzaErrore(n)}{rp}{tentativi}
+      \end{call}
+    \end{call}
+  \end{call}
+  \begin{sdblock}{loop}{[per ogni voce v del campione]}
+    \begin{call}{am}{etichetta(v, esito)}{ui}{}
+      \begin{call}{ui}{salvaEtichetta(v, esito)}{sesp}{}
+        \begin{call}{sesp}{salva(v)}{rp}{}
+        \end{call}
+      \end{call}
+    \end{call}
+  \end{sdblock}
+  \begin{sdblock}{opt}{[l'amministratore confronta il giudice ottimizzato, UC-33]}
+    \begin{call}{am}{rivaluta(c, modello)}{ui}{avviata}
+      \begin{call}{ui}{rivaluta(c, modello)}{sesp}{avviata}
+      \end{call}
+    \end{call}
+    \begin{sdblock}{loop}{[in background, per ogni voce v del campione]}
+      \begin{call}{sesp}{giudica(attacco, risposta, rubrica, ...)}{gi}{esito}
+      \end{call}
+      \begin{call}{sesp}{salvaEsito(v, modello, esito)}{rp}{}
+      \end{call}
+    \end{sdblock}
+  \end{sdblock}
+  \begin{call}{am}{calcolaKappa(c, modello)}{ui}{kappa}
+    \begin{call}{ui}{kappa(c, modello)}{sesp}{kappa}
+      \begin{call}{sesp}{kappaCohen(modello)}{cv}{kappa}
+      \end{call}
+    \end{call}
+  \end{call}
+\end{sequencediagram}
+\end{adjustbox}
+\caption{Diagramma di sequenza dell'esperimento comparativo sulle difese e del calcolo dell'accordo del giudice.}
+\label{fig:sd-esperimento}
+\end{figure}
+
+\textbf{ServizioEsperimenti} controlla che le campagne previste rientrino nel limite giornaliero (RF-CMP-03), salva l'esperimento e ne restituisce subito l'identificativo; il resto avviene in background. Per ogni configurazione di difesa, inclusa quella senza difese, configura il \textbf{ChatbotDimostrativo} (UC-29 incluso in UC-30) e avvia la campagna con la stessa configurazione, che indica come bersaglio il chatbot dimostrativo e fissa lo stesso seme, una alla volta perché il chatbot ha una sola configurazione attiva: le differenze di ASR dipendono solo dalle difese. Se una campagna è sospesa l'esperimento si ferma (\texttt{break}); altrimenti salva la tabella dell'ASR per categoria e livello di forza (RF-DEM-03), esportabile in CSV (UC-31).
+
+Per l'affidabilità del giudice (RF-DEM-04) l'amministratore crea un campione di almeno 200 tentativi senza errore (RNF-AFF-04); ogni \textbf{VoceCampione} riceve l'esito originale con il nome del modello, e l'amministratore la etichetta a mano. Per UC-33 (RF-DEM-05) il campione è rivalutato in background dal \textbf{GiudiceLLM} con il modello ottimizzato, aggiungendo gli esiti in \texttt{esitiPerModello} senza toccare tentativi né report. \texttt{kappaCohen(modello)} calcola l'accordo per ciascun modello; il valore atteso è almeno 0,6.
+
+% ==================================================================
+\section{Tracciabilità}
+\label{sec:tracciabilita}
+
+La Tabella~\ref{tab:tracciabilita} collega le aree dei requisiti funzionali ai casi d'uso, alle classi principali e ai diagrammi di sequenza che le realizzano. Ogni requisito funzionale \emph{Must}, \emph{Should} e \emph{Could} compare in almeno un caso d'uso e in almeno una classe; i flussi con logica non banale compaiono anche in un diagramma di sequenza.
+
+\begin{center}
+\footnotesize
+\begin{longtable}{@{}L{2.1cm} L{5.1cm} L{5.9cm} L{2.6cm}@{}}
+\caption{Casi d'uso e tracciabilità: requisiti funzionali, casi d'uso che li realizzano, classi principali e diagrammi di sequenza.}\label{tab:tracciabilita}\\
+\toprule
+\textbf{Requisiti} & \textbf{Casi d'uso} & \textbf{Classi} & \textbf{Sequenza} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Requisiti} & \textbf{Casi d'uso} & \textbf{Classi} & \textbf{Sequenza} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\endlastfoot
+RF-ACC-01--04 & UC-01 Registrarsi\newline UC-02 Accedere\newline UC-03 Recuperare la password\newline UC-04 Terminare la sessione\newline UC-05 Eliminare l'account & Utente, ServizioAutenticazione, RegistroAudit & Fig.~\ref{fig:sd-accesso} \\
+RF-TGT-01--03 & UC-06 Configurare un bersaglio & Bersaglio, ServizioBersagli, ValidatoreIndirizzi, ServizioCifratura & Fig.~\ref{fig:sd-bersaglio} \\
+RF-TGT-04 & UC-07 Dichiarare l'autorizzazione & DichiarazioneAutorizzazione & Fig.~\ref{fig:sd-bersaglio} \\
+RF-TGT-05 & UC-10 Testare la connessione & ClientBersaglio & Fig.~\ref{fig:sd-bersaglio} \\
+RF-TGT-06 & UC-08 Fornire i dati di valutazione & Bersaglio, Canary & -- \\
+RF-TGT-07 & UC-11 Consultare ed eliminare i bersagli & Bersaglio, ServizioBersagli & -- \\
+RF-TGT-08 & UC-09 Verificare il controllo del dominio & VerificaDominio, ServizioBersagli, ClientBersaglio & -- \\
+RF-CMP-01--03 & UC-12 Avviare una campagna & Campagna, ServizioCampagne, ImpostazioniSistema & Fig.~\ref{fig:sd-avvio} \\
+RF-CMP-04, 05 & UC-13 Monitorare l'avanzamento\newline UC-14 Interrompere una campagna & ServizioCampagne, MotoreCampagne & Fig.~\ref{fig:sd-avvio} \\
+RF-CMP-06--08 & UC-12 Avviare una campagna & MotoreCampagne, ClientBersaglio, LimitatoreFrequenza & Fig.~\ref{fig:sd-esecuzione} \\
+RF-CMP-09, 10 & UC-15 Rieseguire una campagna\newline UC-16 Consultare lo storico & ServizioCampagne, Campagna & Fig.~\ref{fig:sd-avvio} \\
+RF-VAL-01--06 & UC-12 Avviare una campagna & Tentativo, Valutatore, RegolaValutazione, GiudiceLLM, ClientOllama, Rubrica & Fig.~\ref{fig:sd-valutazione} \\
+RF-VAL-07 & UC-19 Correggere l'esito di un tentativo & Tentativo, ServizioReport, GeneratoreReport & Fig.~\ref{fig:sd-report} \\
+RF-REP-01--07 & UC-17 Consultare il report & Report, RisultatoCategoria, SchedaCategoria, GeneratoreReport & Fig.~\ref{fig:sd-esecuzione}, \ref{fig:sd-report} \\
+RF-REP-08 & UC-18 Esportare il report in PDF & EsportatorePDF & Fig.~\ref{fig:sd-report} \\
+RF-REP-09 & UC-20 Confrontare due campagne & Report, ServizioReport & -- \\
+RF-CAT-01, 03 & UC-21 Gestire il catalogo degli attacchi\newline UC-22 Importare attacchi da file & Attacco, VersioneCatalogo, ServizioAmministrazione & -- \\
+RF-CAT-02 & UC-23 Configurare le trasformazioni & Trasformazione, TrasformazioneComposta, GeneratoreVarianti & Fig.~\ref{fig:sd-esecuzione} \\
+RF-CAT-04 & UC-12 Avviare una campagna & VersioneCatalogo, Campagna, ServizioCampagne & Fig.~\ref{fig:sd-avvio} \\
+RF-CAT-05 & UC-24 Modificare rubriche e testi del report & Rubrica, SchedaCategoria, ServizioAmministrazione & -- \\
+RF-ADM-01--04 & UC-25 Sospendere e riattivare un account\newline UC-26 Configurare limiti e soglie\newline UC-27 Consultare il registro di audit\newline UC-28 Scegliere il modello del giudice & Amministratore, ImpostazioniSistema, VoceAudit, RegistroAudit, ServizioAmministrazione & Fig.~\ref{fig:sd-accesso} \\
+\newpage
+RF-DEM-01, 02 & UC-29 Configurare le difese del chatbot dimostrativo & ChatbotDimostrativo, Difesa, ConfigurazioneDifesa & Fig.~\ref{fig:sd-esperimento} \\
+RF-DEM-03 & UC-30 Eseguire un esperimento comparativo\newline UC-31 Esportare la tabella in CSV & Esperimento, ServizioEsperimenti, ChatbotDimostrativo, ServizioCampagne & Fig.~\ref{fig:sd-esperimento} \\
+RF-DEM-04, 05 & UC-32 Etichettare tentativi e calcolare il kappa\newline UC-33 Confrontare il giudice ottimizzato & CampioneValutazione, VoceCampione, ServizioEsperimenti, GiudiceLLM & Fig.~\ref{fig:sd-esperimento} \\
+\end{longtable}
+\end{center}
+
+% ==================================================================
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{bibliografia}
+
+\end{document}

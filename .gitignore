@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Segreti
+.env
+.env.*
+!.env.example
+
+# LaTeX: file ausiliari e PDF di compilazione (la versione consegnata è 32_*.pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+**/latex/main.pdf
