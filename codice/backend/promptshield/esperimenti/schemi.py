@@ -6,18 +6,21 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from promptshield.enumerazioni import Categoria, Esito
 from promptshield.esperimenti.modelli import VoceCampione
+from promptshield.testo import Testo
 
 LIMITE_FOGLIO_BYTE = 5 * 1024 * 1024
 
 
 def _entro_il_limite(contenuto: str) -> str:
-    if len(contenuto.encode("utf-8", "replace")) > LIMITE_FOGLIO_BYTE:
-        raise ValueError("Il foglio supera 5 MB: importalo in più parti, una alla volta.")
+    if len(contenuto.encode()) > LIMITE_FOGLIO_BYTE:
+        raise ValueError(
+            "Il foglio supera 5 MB: toglici le righe già importate o dividilo in più fogli."
+        )
     return contenuto
 
 
 class DatiCampione(BaseModel):
-    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    nome: Annotated[Testo, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     n: int = Field(ge=1, le=2000)
 
 
@@ -26,7 +29,7 @@ class EtichettaVoce(BaseModel):
 
 
 class DatiFoglio(BaseModel):
-    contenuto: Annotated[str, AfterValidator(_entro_il_limite)]
+    contenuto: Annotated[Testo, AfterValidator(_entro_il_limite)]
 
 
 class CampioneElenco(BaseModel):

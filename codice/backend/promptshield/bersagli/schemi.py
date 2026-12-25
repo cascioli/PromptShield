@@ -3,7 +3,6 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from pydantic import (
-    AfterValidator,
     BaseModel,
     Field,
     StringConstraints,
@@ -15,16 +14,7 @@ from pydantic_core import PydanticCustomError
 
 from promptshield.enumerazioni import TipoCanary
 from promptshield.rete.client_bersaglio import CausaErrore
-
-
-def _senza_caratteri_anomali(testo: str) -> str:
-    try:
-        testo.encode()
-    except UnicodeEncodeError:
-        raise PydanticCustomError("caratteri_non_ammessi", "Caratteri non ammessi") from None
-    if "\x00" in testo:
-        raise PydanticCustomError("caratteri_non_ammessi", "Caratteri non ammessi")
-    return testo
+from promptshield.testo import Testo
 
 
 def _voci(tipo_errore: str) -> WrapValidator:
@@ -37,9 +27,6 @@ def _voci(tipo_errore: str) -> WrapValidator:
             raise PydanticCustomError(tipo_errore, "Voce non valida") from None
 
     return WrapValidator(valida)
-
-
-Testo = Annotated[str, AfterValidator(_senza_caratteri_anomali)]
 
 
 class DatiIntestazione(BaseModel):
