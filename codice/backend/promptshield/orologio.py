@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
+# Gli orari e le date nei messaggi, e il giorno del limite giornaliero, sono quelli italiani
 FUSO_ORARIO = ZoneInfo("Europe/Rome")
 
 

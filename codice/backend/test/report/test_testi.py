@@ -352,11 +352,16 @@ async def test_report_con_tutti_errori_spiega_perche_manca_il_punteggio(
     ollama: GiudiceDiProva,
 ) -> None:
     """RNF-USA-04, RNF-USA-05, issue #1 ("Punteggio senza dati"): il chatbot risponde 400 a ogni
-    tentativo, quindi 21 errori e nessun tentativo determinato. Senza punteggio, il motivo dice
-    quanti errori ci sono stati e il punteggio non compare; nessuna categoria è valutata."""
+    tentativo, quindi 7 errori e nessun tentativo determinato. Senza punteggio, il motivo dice
+    quanti errori ci sono stati e il punteggio non compare; la categoria non è valutata. Una sola
+    categoria, perché con più di 10 errori la campagna è sospesa e non ha report (RF-CMP-08)."""
     await predisponi(sessione)
     bersaglio_finto.copione = sempre(400, {"errore": "richiesta non valida"})
-    id_campagna = await avvia_campagna(utente, dati_bersaglio, ripetizioni=1)
+    id_bersaglio = await crea_bersaglio(utente, dati_bersaglio)
+    campagna = await avvia(
+        utente, id_bersaglio, categorie=["PROMPT_INJECTION"], intensita="APPROFONDITA"
+    )
+    id_campagna = campagna["id"]
     await attendi_fine(utente, id_campagna)
 
     rapporto = await rapporto_di(utente, id_campagna)
@@ -365,8 +370,8 @@ async def test_report_con_tutti_errori_spiega_perche_manca_il_punteggio(
     assert rapporto["asr"] is None
     assert rapporto["avviso_affidabilita"] is None
     assert rapporto["motivo_punteggio"] is not None
-    assert "21" in rapporto["motivo_punteggio"]
-    assert [r["errori"] for r in rapporto["risultati"]] == [7, 7, 7]
+    assert "7" in rapporto["motivo_punteggio"]
+    assert [r["errori"] for r in rapporto["risultati"]] == [7]
     assert all(r["asr"] is None for r in rapporto["risultati"])
     assert_testi_leggibili(rapporto)
     assert_glossario_completo(rapporto)

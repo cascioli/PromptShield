@@ -479,4 +479,19 @@ describe("Eliminazione di un bersaglio (RF-TGT-07, UC-11)", () => {
     expect(document.querySelector("img")).toBeNull();
     expect(document.querySelector("[onerror]")).toBeNull();
   });
+
+  it("RF-CMP-09: ogni bersaglio ha il link Storico di NOME verso lo storico delle sue campagne", async () => {
+    simulaRete({
+      [URL_CORRENTE]: sessioneAttiva,
+      [URL_BERSAGLI]: { stato: 200, corpo: [zeta, alfa, media] },
+    });
+    montaApplicazione("/bersagli");
+
+    await screen.findByRole("list", { name: "I tuoi bersagli" });
+    for (const bersaglio of [zeta, alfa, media]) {
+      expect(
+        within(voceDi(bersaglio.nome)).getByRole("link", { name: `Storico di ${bersaglio.nome}` }),
+      ).toHaveAttribute("href", `/bersagli/${bersaglio.id}/campagne`);
+    }
+  });
 });

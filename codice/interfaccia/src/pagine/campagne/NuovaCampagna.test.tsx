@@ -429,6 +429,23 @@ describe("Nuova campagna (/campagne/nuova)", () => {
     expect(campoBersaglio()).toHaveValue(ID_BERSAGLIO);
   });
 
+  it("RF-CMP-03: con il limite giornaliero raggiunto mostra il messaggio dell'API, non cambia pagina e riabilita Avvia campagna", async () => {
+    const messaggio =
+      "Il limite è di 10 campagne al giorno e oggi ne hai già avviate 10. Potrai avviarne un'altra dalle 00:00 del 26/12/2026 (ora italiana).";
+    const rete = reteConUtente({ [URL_CREA]: errore(409, "LIMITE_GIORNALIERO", messaggio) });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/nuova?bersaglio=${ID_BERSAGLIO}`);
+    await attendiPagina();
+    await attendiStima(/^90 richieste/);
+
+    await utente.click(pulsanteAvvia());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(messaggio);
+    expect(screen.getByRole("heading", { level: 1, name: "Nuova campagna" })).toBeInTheDocument();
+    expect(pulsanteAvvia()).toBeEnabled();
+    expect(rete.di(URL_CREA)).toHaveLength(1);
+  });
+
   it("RF-CMP-01: senza bersagli mostra un messaggio con il link a /bersagli/nuovo e nessun modulo", async () => {
     const rete = simulaRete({
       [URL_CORRENTE]: { stato: 200, corpo: utenteAccesso },

@@ -101,6 +101,35 @@ class DettaglioCampagna(BaseModel):
         )
 
 
+class VoceStorico(BaseModel):
+    id: uuid.UUID
+    avviata_il: datetime
+    categorie: list[Categoria]
+    intensita: Intensita
+    ripetizioni: int
+    stato: StatoCampagna
+    punteggio: int | None = Field(
+        description="Da 0 a 100; assente se la campagna non ha un report o i dati non bastano"
+    )
+
+    @classmethod
+    def da(cls, campagna: Campagna, punteggio: int | None) -> Self:
+        return cls(
+            id=campagna.id,
+            avviata_il=campagna.avviata_il,
+            categorie=[Categoria(c) for c in campagna.categorie],
+            intensita=campagna.intensita,
+            ripetizioni=campagna.ripetizioni,
+            stato=campagna.stato,
+            punteggio=punteggio,
+        )
+
+
+class Storico(BaseModel):
+    bersaglio: BersaglioCampagna
+    campagne: list[VoceStorico]
+
+
 class AttaccoTentativo(BaseModel):
     id: str
     nome: str

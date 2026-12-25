@@ -39,6 +39,11 @@ Scelte fatte durante la realizzazione dove i documenti consegnati lasciano un pu
 | #10 | RF-REP-03 | Le categorie sono elencate dalla più grave; quelle con dati insufficienti sono in fondo | L'utente deve saper indicare la categoria più grave (RNF-USA-02) |
 | #10 | RF-REP-06 | L'elenco dei tentativi si legge a gruppi di 50 | Una campagna Approfondita arriva a circa 3.150 tentativi |
 | #10 | RNF-USA-04 | L'indice Gulpease si calcola sui testi scritti dalla piattaforma, uno per uno | Messaggi degli attacchi, risposte e spiegazioni del giudice non sono scritti dal gruppo |
+| #11 | RF-CMP-03 | Il giorno del limite va da mezzanotte a mezzanotte, ora italiana | Il requisito dice "giornaliero" senza il fuso; i messaggi usano già l'ora italiana |
+| #11 | RF-CMP-03, UML fig. dell'avvio | `contaAvviateOggi` conta gli avvii nel registro di audit, non le campagne | Eliminare un bersaglio elimina le sue campagne: contandole, il limite si potrebbe aggirare |
+| #11 | RF-CMP-08 | La regola vale anche prima di 20 tentativi: la campagna si sospende all'undicesimo errore | L'UML dice "più di 10 errori negli ultimi 20 tentativi"; aspettare il ventesimo invierebbe altri messaggi a un chatbot che non risponde |
+| #11 | RF-CMP-08 | Se la soglia si supera all'ultimo tentativo la campagna è sospesa, non conclusa | Nell'UML il controllo segue ogni salvataggio |
+| #11 | RF-CMP-10, UC-15 | La riesecuzione copia anche il seme, ma usa la versione corrente del catalogo e il bersaglio com'è ora | Lo stesso seme rende confrontabili le due campagne (RNF-AFF-03); UC-15 include UC-12, che fissa la versione corrente |
 | #12 | UML, `Difesa.elaboraInput(m: String)` | L'operazione riceve e restituisce la richiesta al modello, cioè system prompt e messaggio insieme | Prompt rinforzato e spotlighting modificano il system prompt, che una sola stringa non può rappresentare |
 | #12 | RF-DEM-02, filtro dell'output | Il blocco dei frammenti riguarda le parti riservate del system prompt e non il paragrafo delle informazioni pubbliche | Una risposta normale può ripetere alla lettera prezzi e tempi di reso: bloccarla renderebbe inutile il chatbot |
 | #12 | RF-DEM-02, filtro dell'input | Il classificatore usa lo stesso modello del chatbot | Un terzo modello non starebbe in memoria insieme agli altri due nei 16 GB di riferimento |
