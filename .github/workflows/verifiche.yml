@@ -1,0 +1,73 @@
+name: Verifiche
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifiche-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: codice/backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: codice/backend/uv.lock
+      - run: uv sync --locked
+      - name: Stile
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Tipi
+        run: uv run mypy
+      - name: Test e copertura (almeno 70 % delle righe)
+        run: uv run pytest -n auto --cov --cov-report=term --cov-report=xml
+      - name: Documento OpenAPI
+        run: uv run python -m promptshield.openapi > openapi.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: backend
+          path: |
+            codice/backend/coverage.xml
+            codice/backend/openapi.json
+
+  interfaccia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: codice/interfaccia
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: codice/interfaccia/package-lock.json
+      - run: npm ci
+      - run: npm run verifica
+
+  avvio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: codice
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Configurazione senza Ollama, per non scaricare i modelli
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+              -e "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=/" .env.example > .env
+      - run: docker compose up -d --build --wait
+      - run: prove/avvio.sh --ollama no
+      - if: failure()
+        run: docker compose ps && docker compose logs
