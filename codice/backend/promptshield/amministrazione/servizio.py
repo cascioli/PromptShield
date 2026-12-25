@@ -346,7 +346,7 @@ class ServizioAmministrazione:
         utente = await self._db.scalar(
             select(Utente)
             .where(Utente.id == id_)
-            .with_for_update()
+            .with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
         if utente is None:

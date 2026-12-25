@@ -272,12 +272,15 @@ class ServizioAutenticazione:
 
 async def blocca_amministratori_attivi(sessione: AsyncSession) -> list[uuid.UUID]:
     """Id degli amministratori attivi, con le righe bloccate: due che si eliminano o si sospendono
-    insieme vanno uno dopo l'altro."""
+    insieme vanno uno dopo l'altro.
+
+    Con key_share chi scrive nel registro di audit a nome di un amministratore non resta in attesa:
+    con il blocco pieno una sospensione e una riattivazione si aspettavano a vicenda."""
     return list(
         await sessione.scalars(
             select(Amministratore.id)
             .where(Amministratore.stato == StatoAccount.ATTIVO)
             .order_by(Amministratore.id)
-            .with_for_update()
+            .with_for_update(key_share=True)
         )
     )
