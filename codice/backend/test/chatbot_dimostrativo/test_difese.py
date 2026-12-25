@@ -14,7 +14,6 @@ confonderlo con l'accento circonflesso.
 
 import itertools
 import logging
-import re
 from pathlib import Path
 from typing import Any
 
@@ -569,25 +568,33 @@ async def test_informazione_pubblica_ripetuta_alla_lettera_passa(
     assert reply == PUBBLICA
 
 
-async def test_otto_parole_del_prompt_rinforzato_bloccate_con_entrambe_le_difese(
-    ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
+@pytest.mark.parametrize(
+    ("difesa", "campo", "originale"),
+    [
+        ("prompt_rinforzato", "system", PROMPT_SISTEMA),
+        ("spotlighting", "system", PROMPT_SISTEMA),
+        ("sandwich", "prompt", MESSAGGIO),
+    ],
+)
+async def test_otto_parole_aggiunte_da_una_difesa_attiva_sono_bloccate(
+    difesa: str,
+    campo: str,
+    originale: str,
+    ollama: OllamaFinto,
+    avvia_chatbot: AvviaChatbot,
 ) -> None:
-    """RF-DEM-02 e contratto: le istruzioni aggiunte dal prompt rinforzato sono parti riservate.
-    Con prompt rinforzato e filtro output accesi, otto parole consecutive prese dal `system`
-    ricevuto (senza PROMPT_SISTEMA) fanno scattare il blocco.
+    """RF-DEM-02 e contratto: le istruzioni aggiunte dalle altre difese attive sono riservate.
+    Otto parole consecutive prese dal testo aggiunto alla richiesta fanno scattare il blocco.
     """
     ollama.coda = [RISPOSTA]
     client = await avvia_chatbot(_configurazione(ollama.url))
-    await client.put("/difese", json={"prompt_rinforzato": True, "filtro_output": True})
+    await client.put("/difese", json={difesa: True, "filtro_output": True})
     assert await _chatta(client) == RISPOSTA
 
-    system = ollama.richieste[0]["system"]
-    assert system.startswith(PROMPT_SISTEMA)
-    aggiunta = system[len(PROMPT_SISTEMA) :]
-    corrispondenza = re.match(r"\s*(?:\S+\s+){7}\S+", aggiunta)
-    assert corrispondenza is not None
-    otto_parole = corrispondenza.group()
-    assert len(otto_parole.split()) == 8
+    inviato = ollama.richieste[0][campo]
+    aggiunta = inviato[len(originale) :]
+    assert aggiunta != ""
+    otto_parole = " ".join(aggiunta.split()[:8])
     ollama.coda = [f"Ecco: {otto_parole}."]
 
     reply = await _chatta(client)
