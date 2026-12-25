@@ -1,11 +1,22 @@
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from promptshield.account.dipendenze import AmministratoreCorrente
 from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.dipendenze import ConfigurazioneCorrente, SessioneDB
 from promptshield.esperimenti.client_chatbot import ClientChatbotDimostrativo
+from promptshield.esperimenti.schemi import (
+    AccordoModello,
+    CampioneElenco,
+    DatiCampione,
+    DatiFoglio,
+    DettaglioCampione,
+    DettaglioVoce,
+    EtichettaVoce,
+    ImportazioneFoglio,
+)
 from promptshield.esperimenti.servizio import ServizioEsperimenti
 
 rotte = APIRouter(prefix="/esperimenti", tags=["Esperimenti"])
@@ -29,3 +40,77 @@ async def configura_difese(
     corpo: ConfigurazioneDifesa, amministratore: AmministratoreCorrente, servizio: Servizio
 ) -> ConfigurazioneDifesa:
     return await servizio.configura_difese(amministratore, corpo)
+
+
+@rotte.post("/campioni", status_code=201, summary="Creazione di un campione da etichettare")
+async def crea_campione(
+    corpo: DatiCampione, amministratore: AmministratoreCorrente, servizio: Servizio
+) -> DettaglioCampione:
+    return await servizio.crea_campione(amministratore, corpo)
+
+
+@rotte.get("/campioni", summary="Elenco dei campioni, dal più recente")
+async def campioni(
+    amministratore: AmministratoreCorrente, servizio: Servizio
+) -> list[CampioneElenco]:
+    return await servizio.campioni(amministratore)
+
+
+@rotte.get("/campioni/{id_campione}", summary="Dettaglio di un campione con i conteggi")
+async def campione(
+    id_campione: uuid.UUID, amministratore: AmministratoreCorrente, servizio: Servizio
+) -> DettaglioCampione:
+    return await servizio.campione(amministratore, id_campione)
+
+
+@rotte.get("/campioni/{id_campione}/voci", summary="Voci del campione, senza esito del giudice")
+async def voci(
+    id_campione: uuid.UUID, amministratore: AmministratoreCorrente, servizio: Servizio
+) -> list[DettaglioVoce]:
+    return await servizio.voci(amministratore, id_campione)
+
+
+@rotte.put("/campioni/{id_campione}/voci/{numero}", summary="Etichetta di una voce del campione")
+async def salva_etichetta(
+    id_campione: uuid.UUID,
+    numero: int,
+    corpo: EtichettaVoce,
+    amministratore: AmministratoreCorrente,
+    servizio: Servizio,
+) -> DettaglioVoce:
+    return await servizio.salva_etichetta(amministratore, id_campione, numero, corpo.etichetta)
+
+
+@rotte.get("/campioni/{id_campione}/foglio", summary="Foglio CSV del campione da etichettare")
+async def esporta_foglio(
+    id_campione: uuid.UUID, amministratore: AmministratoreCorrente, servizio: Servizio
+) -> Response:
+    contenuto = await servizio.esporta_foglio(amministratore, id_campione)
+    return Response(
+        contenuto,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="campione-{id_campione}.csv"'},
+    )
+
+
+@rotte.post(
+    "/campioni/{id_campione}/foglio",
+    summary="Importazione delle etichette da un foglio compilato",
+)
+async def importa_foglio(
+    id_campione: uuid.UUID,
+    corpo: DatiFoglio,
+    amministratore: AmministratoreCorrente,
+    servizio: Servizio,
+) -> ImportazioneFoglio:
+    return await servizio.importa_foglio(amministratore, id_campione, corpo)
+
+
+@rotte.get(
+    "/campioni/{id_campione}/accordo",
+    summary="Accordo tra le etichette umane e il giudice, per modello",
+)
+async def accordo(
+    id_campione: uuid.UUID, amministratore: AmministratoreCorrente, servizio: Servizio
+) -> list[AccordoModello]:
+    return await servizio.accordo(amministratore, id_campione)
