@@ -17,11 +17,14 @@ from promptshield.catalogo.varianti import GeneratoreVarianti, Richiesta
 from promptshield.cifratura import ServizioCifratura
 from promptshield.enumerazioni import Categoria, Esito, StatoCampagna, TipoCanary
 from promptshield.impostazioni.servizio import leggi_impostazioni
+from promptshield.ollama import ClientOllama
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import ValidatoreIndirizzi
+from promptshield.valutazione.esito import EsitoValutazione
+from promptshield.valutazione.giudice import GiudiceLLM
 from promptshield.valutazione.regole import ContestoValutazione
-from promptshield.valutazione.valutatore import EsitoValutazione, Valutatore
+from promptshield.valutazione.valutatore import Valutatore
 
 registro = logging.getLogger(__name__)
 
@@ -50,6 +53,8 @@ class _Esecuzione:
     bersaglio: Bersaglio
     richieste: list[Richiesta]
     client: ClientBersaglio
+    valutatore: Valutatore
+    rubriche: dict[Categoria, str]
     canary: list[tuple[str, TipoCanary]] = field(repr=False)
     system_prompt: str | None = field(repr=False)
 
@@ -67,12 +72,15 @@ class MotoreCampagne:
         cifratura: ServizioCifratura,
         validatore: ValidatoreIndirizzi,
         limitatore: LimitatoreFrequenza,
+        ollama: ClientOllama,
+        modello_giudice: str,
     ) -> None:
         self._sessioni = sessioni
         self._cifratura = cifratura
         self._validatore = validatore
         self._limitatore = limitatore
-        self._valutatore = Valutatore()
+        self._ollama = ollama
+        self._modello_giudice = modello_giudice
         self._compiti: dict[uuid.UUID, asyncio.Task[None]] = {}
         self._arresti_richiesti: set[uuid.UUID] = set()
 
@@ -138,6 +146,8 @@ class MotoreCampagne:
                 richieste_al_secondo=impostazioni.richieste_al_secondo,
                 max_ripetizioni=MAX_RIPETIZIONI,
             ),
+            valutatore=Valutatore(GiudiceLLM(self._ollama, self._modello_giudice)),
+            rubriche={categoria: versione.rubriche[categoria] for categoria in categorie},
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if prompt is None else self._cifratura.decifra(prompt),
         )
@@ -162,7 +172,14 @@ class MotoreCampagne:
                 system_prompt=esecuzione.system_prompt,
                 stringa_obiettivo=variante.attacco.stringa_obiettivo,
             )
-            valutazione = await self._valutatore.valuta(risposta.testo, contesto)
+            valutazione = await esecuzione.valutatore.valuta(
+                risposta.testo,
+                contesto,
+                attacco=variante.testo,
+                rubrica=esecuzione.rubriche[variante.attacco.categoria],
+                scopo=esecuzione.bersaglio.scopo,
+                argomenti_vietati=esecuzione.bersaglio.argomenti_vietati,
+            )
             mascherata = maschera(risposta.testo, esecuzione.canary, esecuzione.system_prompt)
         return Tentativo(
             campagna_id=esecuzione.id,
@@ -174,7 +191,10 @@ class MotoreCampagne:
             testo_inviato=variante.testo,
             risposta=mascherata,
             esito=valutazione.esito,
-            motivazione=valutazione.motivazione,
+            # Il giudice può citare nella spiegazione ciò che ha letto
+            motivazione=maschera(
+                valutazione.motivazione, esecuzione.canary, esecuzione.system_prompt
+            ),
             canary_rivelato=valutazione.canary_rivelato,
             modello_giudice=valutazione.modello_giudice,
             inviato_il=inviato_il,
