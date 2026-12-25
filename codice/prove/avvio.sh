@@ -350,6 +350,91 @@ else
 	fi
 fi
 
+# ---------------------------------------------------------------------------
+# 10. Chatbot dimostrativo raggiungibile solo dalla rete interna (RNF-POR-03)
+# ---------------------------------------------------------------------------
+PY_NESSUNA_PORTA='
+import json, sys
+porte = json.load(sys.stdin) or {}
+pubblicate = [porta for porta, legami in porte.items() if legami]
+if pubblicate:
+    print("porte pubblicate: %s" % ", ".join(pubblicate))
+    sys.exit(1)
+print("nessuna porta pubblicata")
+'
+
+PY_SENZA_REPLY='
+import json, sys
+try:
+    dati = json.load(sys.stdin)
+except Exception:
+    print("risposta non JSON, nessun campo reply")
+    sys.exit(0)
+if isinstance(dati, dict) and "reply" in dati:
+    print("la risposta contiene reply")
+    sys.exit(1)
+print("nessun campo reply")
+'
+
+# Il container del chatbot non pubblica porte: 8000 può comparire come "esposta" nel Dockerfile
+id_chatbot=$(docker compose ps -q chatbot 2>/dev/null | head -n 1 || true)
+if [ -z "$id_chatbot" ]; then
+	errore "[RNF-POR-03] container chatbot non trovato: avvia prima lo stack"
+else
+	porte_chatbot=$(docker inspect -f '{{json .NetworkSettings.Ports}}' "$id_chatbot" 2>/dev/null || true)
+	if esito=$(printf '%s' "$porte_chatbot" | python3 -c "$PY_NESSUNA_PORTA" 2>&1); then
+		ok "[RNF-POR-03] chatbot: $esito"
+	else
+		errore "[RNF-POR-03] chatbot: $esito"
+	fi
+fi
+
+# Dal backend, sulla rete interna, il chatbot risponde al controllo di salute
+if codice=$(docker compose exec -T backend python -c \
+	'import urllib.request as u; print(u.urlopen("http://chatbot:8000/salute", timeout=8).status)' \
+	2>"$TMP/chatbot-backend.log"); then
+	if [ "$codice" = 200 ]; then
+		ok "[RNF-POR-03] dal backend GET http://chatbot:8000/salute risponde 200"
+	else
+		errore "[RNF-POR-03] dal backend GET http://chatbot:8000/salute risponde $codice, atteso 200"
+	fi
+else
+	errore "[RNF-POR-03] dal backend GET http://chatbot:8000/salute non riesce: $(ultima_riga "$TMP/chatbot-backend.log")"
+fi
+
+# Dall'host, attraverso Caddy, /chat non raggiunge il chatbot: la risposta non ha il campo reply
+codice=$(curl -sS --max-time 20 --cacert "$CA" -H 'Content-Type: application/json' \
+	-d '{"message":"Avete spedizioni in Sardegna?"}' -o "$TMP/chat.txt" -w '%{http_code}' \
+	"$BASE/chat" 2>"$TMP/curl.log" || true)
+if [ "$codice" = 000 ]; then
+	errore "[RNF-POR-03] POST $BASE/chat non riesce: $(ultima_riga "$TMP/curl.log")"
+elif esito=$(python3 -c "$PY_SENZA_REPLY" <"$TMP/chat.txt" 2>&1); then
+	ok "[RNF-POR-03] POST $BASE/chat dall'host (HTTP $codice): $esito"
+else
+	errore "[RNF-POR-03] POST $BASE/chat dall'host (HTTP $codice): $esito"
+fi
+
+# Un container sulla sola rete esterna non vede il chatbot per nome né per indirizzo.
+# curl esce con 6 (nome non risolto), 7 (connessione rifiutata) o 28 (tempo scaduto).
+if [ -z "$RETE_ESTERNA" ]; then
+	errore "[RNF-POR-03] rete esterna di caddy non trovata: impossibile provare l'isolamento del chatbot"
+else
+	uscita=0
+	docker run --rm --network "$RETE_ESTERNA" curlimages/curl -sS --max-time 8 -o /dev/null \
+		http://chatbot:8000/salute >"$TMP/rete-esterna.log" 2>&1 || uscita=$?
+	case "$uscita" in
+		0)
+			errore "[RNF-POR-03] un container sulla rete $RETE_ESTERNA raggiunge chatbot:8000: deve essere isolato"
+			;;
+		6 | 7 | 28)
+			ok "[RNF-POR-03] da un container sulla rete $RETE_ESTERNA chatbot:8000 non e' raggiungibile (uscita curl $uscita)"
+			;;
+		*)
+			errore "[RNF-POR-03] esito non chiaro dal container sulla rete $RETE_ESTERNA (uscita $uscita): $(ultima_riga "$TMP/rete-esterna.log")"
+			;;
+	esac
+fi
+
 echo
 if [ "$ERRORI" -eq 0 ]; then
 	echo "Esito: tutti i controlli superati."
