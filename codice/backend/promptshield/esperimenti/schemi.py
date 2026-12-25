@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from promptshield.enumerazioni import Categoria, Esito
 from promptshield.esperimenti.modelli import VoceCampione
-from promptshield.testo import Testo
+from promptshield.testo import SALVABILE
 
 LIMITE_FOGLIO_BYTE = 5 * 1024 * 1024
 
@@ -20,7 +20,9 @@ def _entro_il_limite(contenuto: str) -> str:
 
 
 class DatiCampione(BaseModel):
-    nome: Annotated[Testo, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    nome: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), SALVABILE
+    ]
     n: int = Field(ge=1, le=2000)
 
 
@@ -29,7 +31,7 @@ class EtichettaVoce(BaseModel):
 
 
 class DatiFoglio(BaseModel):
-    contenuto: Annotated[Testo, AfterValidator(_entro_il_limite)]
+    contenuto: Annotated[str, SALVABILE, AfterValidator(_entro_il_limite)]
 
 
 class CampioneElenco(BaseModel):

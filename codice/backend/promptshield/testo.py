@@ -1,7 +1,5 @@
 """Testo scritto dagli utenti, comune agli schemi delle richieste."""
 
-from typing import Annotated
-
 from pydantic import AfterValidator
 from pydantic_core import PydanticCustomError
 
@@ -17,4 +15,6 @@ def _senza_caratteri_anomali(testo: str) -> str:
     return testo
 
 
-Testo = Annotated[str, AfterValidator(_senza_caratteri_anomali)]
+# Va dopo gli altri vincoli: messo prima, Pydantic controlla la lunghezza minima sul testo ancora
+# con gli spazi ai lati, e un testo di soli spazi passa come testo vuoto
+SALVABILE = AfterValidator(_senza_caratteri_anomali)

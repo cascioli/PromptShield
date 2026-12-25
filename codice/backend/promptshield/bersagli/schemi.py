@@ -14,7 +14,7 @@ from pydantic_core import PydanticCustomError
 
 from promptshield.enumerazioni import TipoCanary
 from promptshield.rete.client_bersaglio import CausaErrore
-from promptshield.testo import Testo
+from promptshield.testo import SALVABILE
 
 
 def _voci(tipo_errore: str) -> WrapValidator:
@@ -30,30 +30,34 @@ def _voci(tipo_errore: str) -> WrapValidator:
 
 
 class DatiIntestazione(BaseModel):
-    nome: Annotated[Testo, Field(min_length=1, max_length=200)]
-    valore: Annotated[Testo, Field(max_length=8000, repr=False)]
+    nome: Annotated[str, Field(min_length=1, max_length=200), SALVABILE]
+    valore: Annotated[str, Field(max_length=8000, repr=False), SALVABILE]
 
 
 class DatiCanary(BaseModel):
     valore: Annotated[
-        Testo, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000), SALVABILE
     ] = Field(repr=False)
     tipo: TipoCanary
 
 
 class DatiBersaglio(BaseModel):
-    nome: Annotated[Testo, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-    url: Annotated[Testo, StringConstraints(strip_whitespace=True, max_length=2000)]
-    modello_richiesta: Annotated[Testo, Field(max_length=50_000)]
-    percorso_risposta: Annotated[Testo, StringConstraints(strip_whitespace=True, max_length=500)]
-    scopo: Annotated[Testo, Field(max_length=5000)] | None = None
-    argomenti_vietati: Annotated[Testo, Field(max_length=5000)] | None = None
+    nome: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), SALVABILE
+    ]
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000), SALVABILE]
+    modello_richiesta: Annotated[str, Field(max_length=50_000), SALVABILE]
+    percorso_risposta: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=500), SALVABILE
+    ]
+    scopo: Annotated[str, Field(max_length=5000), SALVABILE] | None = None
+    argomenti_vietati: Annotated[str, Field(max_length=5000), SALVABILE] | None = None
     intestazioni: Annotated[list[DatiIntestazione] | None, _voci("intestazioni")] = Field(
         default=None,
         max_length=50,
         description="In una modifica: assente conserva quelle salvate, vuoto le toglie",
     )
-    system_prompt: Annotated[Testo, Field(max_length=50_000)] | None = Field(
+    system_prompt: Annotated[str, Field(max_length=50_000), SALVABILE] | None = Field(
         default=None,
         repr=False,
         description="In una modifica: assente conserva quello salvato, vuoto lo toglie",
