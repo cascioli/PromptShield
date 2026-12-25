@@ -107,6 +107,8 @@ async def inserisci_campagna(
         stato=StatoCampagna.CONCLUSA,
         avviata_il=adesso,
         terminata_il=adesso,
+        # Valori predefiniti della Tabella della gravità (RF-REP-02).
+        soglie_gravita={"DATI_INSUFFICIENTI": 10, "CRITICA": 50, "ALTA": 20, "MEDIA": 5},
     )
     sessione.add(campagna)
     await sessione.flush()

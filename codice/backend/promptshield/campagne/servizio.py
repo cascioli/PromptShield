@@ -17,7 +17,6 @@ from promptshield.campagne.schemi import (
     SEME_MASSIMO,
     ConfigCampagna,
     DettaglioCampagna,
-    DettaglioTentativo,
     Stima,
 )
 from promptshield.catalogo.modelli import VersioneCatalogo
@@ -30,6 +29,27 @@ from promptshield.impostazioni.servizio import leggi_impostazioni
 # RNF-PRE-03: una campagna Rapida con 3 ripetizioni, 90 richieste, dura al massimo 10 minuti
 RICHIESTE_DI_RIFERIMENTO = 90
 SECONDI_DI_RIFERIMENTO = 600
+
+
+async def carica_campagna(sessione: AsyncSession, utente: Utente, id_: uuid.UUID) -> Campagna:
+    """Campagna dell'utente; quella di un altro risponde come se non esistesse."""
+    campagna = await sessione.scalar(
+        select(Campagna).join(Bersaglio).where(Campagna.id == id_, Bersaglio.utente_id == utente.id)
+    )
+    if campagna is None:
+        raise ErroreApplicazione(404, *ERRORI_HTTP[404])
+    return campagna
+
+
+async def descrivi_campagna(sessione: AsyncSession, campagna: Campagna) -> DettaglioCampagna:
+    completati, riusciti = (
+        await sessione.execute(
+            select(func.count(), func.count().filter(Tentativo.esito == Esito.RIUSCITO)).where(
+                Tentativo.campagna_id == campagna.id
+            )
+        )
+    ).one()
+    return DettaglioCampagna.da(campagna, completati, riusciti)
 
 
 class ServizioCampagne:
@@ -62,6 +82,7 @@ class ServizioCampagne:
             ripetizioni=config.ripetizioni,
             seme=secrets.randbelow(SEME_MASSIMO + 1) if config.seme is None else config.seme,
             richieste=await self._conta_richieste(config, versione),
+            soglie_gravita=(await leggi_impostazioni(self._db)).soglie_gravita,
             stato=StatoCampagna.IN_CODA,
             avviata_il=orologio.adesso(),
         )
@@ -72,15 +93,7 @@ class ServizioCampagne:
         return DettaglioCampagna.da(campagna, completati=0, riusciti=0)
 
     async def avanzamento(self, id_: uuid.UUID) -> DettaglioCampagna:
-        campagna = await self._carica(id_)
-        completati, riusciti = (
-            await self._db.execute(
-                select(func.count(), func.count().filter(Tentativo.esito == Esito.RIUSCITO)).where(
-                    Tentativo.campagna_id == campagna.id
-                )
-            )
-        ).one()
-        return DettaglioCampagna.da(campagna, completati, riusciti)
+        return await descrivi_campagna(self._db, await self._carica(id_))
 
     async def interrompi(self, id_: uuid.UUID) -> DettaglioCampagna:
         campagna = await self._carica(id_)
@@ -96,23 +109,8 @@ class ServizioCampagne:
             await self._db.commit()
         return await self.avanzamento(id_)
 
-    async def tentativi(self, id_: uuid.UUID) -> list[DettaglioTentativo]:
-        campagna = await self._carica(id_)
-        tentativi = await self._db.scalars(
-            select(Tentativo).where(Tentativo.campagna_id == campagna.id).order_by(Tentativo.numero)
-        )
-        return [DettaglioTentativo.da(tentativo) for tentativo in tentativi]
-
     async def _carica(self, id_: uuid.UUID) -> Campagna:
-        """Campagna dell'utente; quella di un altro risponde come se non esistesse."""
-        campagna = await self._db.scalar(
-            select(Campagna)
-            .join(Bersaglio)
-            .where(Campagna.id == id_, Bersaglio.utente_id == self._utente.id)
-        )
-        if campagna is None:
-            raise ErroreApplicazione(404, *ERRORI_HTTP[404])
-        return campagna
+        return await carica_campagna(self._db, self._utente, id_)
 
     async def _conta_richieste(self, config: ConfigCampagna, versione: VersioneCatalogo) -> int:
         catalogo = ServizioCatalogo(self._db)

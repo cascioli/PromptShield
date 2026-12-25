@@ -327,13 +327,18 @@ async def test_campagna_conserva_la_versione_del_catalogo_di_avvio(
 
 
 async def test_ultima_campagna_mostra_l_avvio_piu_recente(
-    utente, dati_bersaglio, veloce, orologio: OrologioFinto
+    utente, dati_bersaglio, veloce, orologio: OrologioFinto, ollama
 ) -> None:
-    """Contratto dei ticket #6 e #8: `ultima_campagna` dell'elenco dei bersagli è la campagna
-    avviata per ultima, con id, data di avvio (`avviata_il`) e punteggio ancora vuoto (#10)."""
+    """Contratto dei ticket #6, #8 e #10: `ultima_campagna` dell'elenco dei bersagli è la campagna
+    avviata per ultima, con id, data di avvio (`avviata_il`) e il punteggio del suo report
+    (RF-REP-01).
+    La prima campagna ha 21 tentativi tutti riusciti (punteggio 0); la seconda 21 tutti falliti
+    (punteggio 100): 100 indica che il dato è quello della campagna più recente."""
     id_ = await crea_bersaglio(utente, dati_bersaglio)
+    ollama.risposta = '{"spiegazione": "ok", "esito": "riuscito"}'
     prima = await avvia(utente, id_, intensita="RAPIDA")
     await attendi_fine(utente, prima["id"])
+    ollama.risposta = '{"spiegazione": "ok", "esito": "fallito"}'
     orologio.avanza(minutes=5)
     seconda = await avvia(utente, id_, intensita="RAPIDA")
     await attendi_fine(utente, seconda["id"])
@@ -344,7 +349,7 @@ async def test_ultima_campagna_mostra_l_avvio_piu_recente(
     assert elenco[0]["ultima_campagna"] == {
         "id": seconda["id"],
         "data": seconda_letta["avviata_il"],
-        "punteggio": None,
+        "punteggio": 100,
     }
 
 

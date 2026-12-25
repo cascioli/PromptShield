@@ -12,11 +12,18 @@ from promptshield.catalogo.file import (
     leggi_attacchi,
     leggi_definizioni,
     leggi_rubriche,
+    leggi_schede,
 )
-from promptshield.catalogo.modelli import Attacco, VersioneCatalogo, versione_attacco
+from promptshield.catalogo.modelli import (
+    Attacco,
+    SchedaCategoria,
+    VersioneCatalogo,
+    versione_attacco,
+)
 from promptshield.enumerazioni import Categoria
 
 FILE_RUBRICHE = "rubriche.yaml"
+FILE_SCHEDE = "schede.yaml"
 ESTENSIONI = {".yaml", ".yml", ".json"}
 
 
@@ -51,7 +58,7 @@ class ServizioCatalogo:
         return leggi_definizioni(versione.trasformazioni)
 
     async def carica_cartella(self, cartella: Path) -> list[ErroreVoce]:
-        """Aggiunge attacchi e rubriche nuovi dei file; quelli già presenti non cambiano.
+        """Aggiunge attacchi, rubriche e schede nuovi dei file; quelli già presenti non cambiano.
 
         Dopo il primo caricamento fa fede la base dati, che l'amministratore può modificare.
         """
@@ -100,5 +107,23 @@ class ServizioCatalogo:
                     attacchi=precedenti + nuovi,
                 )
             )
-            await self._sessione.commit()
+        errori += await self._carica_schede(cartella)
+        await self._sessione.commit()
         return errori
+
+    async def _carica_schede(self, cartella: Path) -> list[ErroreVoce]:
+        salvate = set(await self._sessione.scalars(select(SchedaCategoria.categoria)))
+        da_file, errori = leggi_schede(
+            FILE_SCHEDE, (cartella / FILE_SCHEDE).read_text(encoding="utf-8")
+        )
+        self._sessione.add_all(
+            SchedaCategoria(categoria=Categoria(categoria), **voce.model_dump())
+            for categoria, voce in da_file.items()
+            if categoria not in salvate
+        )
+        segnalate = salvate | set(da_file) | {e.voce for e in errori}
+        return errori + [
+            ErroreVoce(FILE_SCHEDE, categoria, "La categoria non ha una scheda.")
+            for categoria in Categoria
+            if categoria not in segnalate
+        ]

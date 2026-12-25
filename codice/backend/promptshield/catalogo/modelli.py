@@ -49,6 +49,22 @@ class Attacco(Base):
         return "regola" if self.stringa_obiettivo else "rubrica"
 
 
+class SchedaCategoria(Base):
+    """Testi del report per una categoria, uguali per tutte le campagne."""
+
+    __tablename__ = "scheda_categoria"
+
+    categoria: Mapped[Categoria] = mapped_column(
+        Enum(Categoria, native_enum=False, length=40), primary_key=True
+    )
+    spiegazione: Mapped[str]
+    esempio_conseguenza: Mapped[str]
+    # In ordine di priorità
+    azioni_correttive: Mapped[list[str]] = mapped_column(JSONB)
+    rif_owasp_2025: Mapped[str]
+    rif_owasp_2026: Mapped[str]
+
+
 class VersioneCatalogo(Base):
     __tablename__ = "versione_catalogo"
 

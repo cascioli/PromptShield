@@ -1,8 +1,10 @@
 import "../../stili/campagne.css";
+import "../../stili/report.css";
 import type { RottaPagina } from "../../rotte";
 import { RichiedeAccesso } from "../../sessione/RichiedeAccesso";
 import { Campagna } from "./Campagna";
 import { NuovaCampagna } from "./NuovaCampagna";
+import { Report } from "./Report";
 
 export const rotte: RottaPagina[] = [
   {
@@ -20,6 +22,14 @@ export const rotte: RottaPagina[] = [
     elemento: (
       <RichiedeAccesso>
         <Campagna />
+      </RichiedeAccesso>
+    ),
+  },
+  {
+    percorso: "/campagne/:id/report",
+    elemento: (
+      <RichiedeAccesso>
+        <Report />
       </RichiedeAccesso>
     ),
   },
