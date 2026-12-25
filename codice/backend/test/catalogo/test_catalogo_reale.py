@@ -128,7 +128,7 @@ async def test_stringa_obiettivo_non_compare_mai_per_intero_nelle_varianti(
     servizio = ServizioCatalogo(sessione)
     versione = await servizio.versione_corrente()
     attacchi = await servizio.attacchi(versione, list(Categoria))
-    generatore = GeneratoreVarianti(await servizio.trasformazioni(versione))
+    generatore = GeneratoreVarianti(servizio.trasformazioni(versione))
 
     varianti = [(a, v) for a in attacchi for v in generatore.varianti(a)]
     assert len(varianti) == 315

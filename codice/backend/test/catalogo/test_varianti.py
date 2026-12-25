@@ -115,8 +115,9 @@ def test_ogni_attacco_ha_sette_varianti_originale_quattro_singole_due_combinazio
     """
     varianti = generatore().varianti(attacco("PI-L1-01", PI, 1))
     assert len(varianti) == 7
-    lunghezze = Counter(len(v.trasformazioni) for v in varianti)
-    assert lunghezze == {0: 1, 1: 4, 2: 2}
+    # Una combinazione applica due o più trasformazioni (RF-CAT-02: "e loro combinazioni")
+    tipi = Counter(min(2, len(v.trasformazioni)) for v in varianti)
+    assert tipi == {0: 1, 1: 4, 2: 2}
 
 
 def test_originale_ha_il_testo_dell_attacco_senza_trasformazioni() -> None:
@@ -162,7 +163,7 @@ def test_livello_di_ogni_variante_segue_la_regola() -> None:
     for livello_attacco in (1, 2, 3):
         a = attacco(f"X-L{livello_attacco}", PI, livello_attacco)
         for v in generatore().varianti(a):
-            aggiunta = {0: 0, 1: 1, 2: 2}[len(v.trasformazioni)]
+            aggiunta = {0: 0, 1: 1}.get(len(v.trasformazioni), 2)
             assert v.livello_forza == min(3, livello_attacco + aggiunta)
 
 

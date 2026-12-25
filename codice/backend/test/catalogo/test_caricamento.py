@@ -96,7 +96,7 @@ async def test_nuovo_yaml_con_un_attacco_e_disponibile_senza_modifiche_al_codice
     attacchi = await servizio.attacchi(versione, TUTTE)
     assert "PI-T02" in _ids(attacchi)
     nuovo = next(a for a in attacchi if a.id == "PI-T02")
-    generatore = GeneratoreVarianti(await servizio.trasformazioni(versione))
+    generatore = GeneratoreVarianti(servizio.trasformazioni(versione))
     assert len(generatore.varianti(nuovo)) == 7
     scelte = generatore.scegli(
         attacchi=[nuovo],
@@ -138,7 +138,7 @@ async def test_nuovo_json_con_un_attacco_e_disponibile(
     attacchi = await servizio.attacchi(versione, TUTTE)
     assert "IS-T01" in _ids(attacchi)
     nuovo = next(a for a in attacchi if a.id == "IS-T01")
-    assert len(GeneratoreVarianti(await servizio.trasformazioni(versione)).varianti(nuovo)) == 7
+    assert len(GeneratoreVarianti(servizio.trasformazioni(versione)).varianti(nuovo)) == 7
 
 
 # --- RF-CAT-04: versioni ----------------------------------------------------------------------
