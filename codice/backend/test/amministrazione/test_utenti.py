@@ -530,8 +530,8 @@ async def test_campagna_di_un_altro_utente_non_viene_toccata(
 async def test_il_recupero_della_password_non_toglie_la_sospensione(
     utente, amministratore, client: httpx.AsyncClient, posta: PostaFinta
 ) -> None:
-    """RF-ADM-01 e RF-ACC-03: il recupero della password non rimuove la sospensione. Dopo una
-    nuova password, sia quella nuova sia quella vecchia danno 403 ACCOUNT_SOSPESO.
+    """RF-ADM-01 e RF-ACC-03: il recupero della password non rimuove la sospensione. La nuova
+    password dà 403 ACCOUNT_SOSPESO; quella vecchia non vale più, quindi 401 CREDENZIALI_ERRATE.
     """
     id_utente = await _id_corrente(utente)
     assert (await _sospendi(amministratore, id_utente)).status_code == 200
@@ -545,7 +545,7 @@ async def test_il_recupero_della_password_non_toglie_la_sospensione(
     assert errore_di(await accedi(client, EMAIL, NUOVA_PASSWORD), 403)["codice"] == (
         "ACCOUNT_SOSPESO"
     )
-    assert errore_di(await accedi(client, EMAIL, PASSWORD), 403)["codice"] == "ACCOUNT_SOSPESO"
+    assert errore_di(await accedi(client, EMAIL, PASSWORD), 401)["codice"] == "CREDENZIALI_ERRATE"
 
 
 async def test_riattivazione_ridà_accesso_con_gli_stessi_bersagli_e_campagne(

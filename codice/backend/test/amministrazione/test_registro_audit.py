@@ -283,7 +283,7 @@ async def test_filtro_autore_ignora_le_maiuscole_e_tratta_percento_e_underscore_
 
 
 async def test_dal_e_al_contano_i_giorni_italiani_intorno_alla_mezzanotte(
-    utente, amministratore, sessione: AsyncSession
+    orologio: OrologioFinto, utente, amministratore, sessione: AsyncSession
 ) -> None:
     """RF-ADM-03 e contratto #16 (Registro di audit): `dal` e `al` sono giorni in ora italiana,
     estremi compresi. Le voci alle 23:59:59 e alle 00:00:00 di Europe/Rome cadono nei giorni
@@ -347,7 +347,7 @@ async def test_primo_e_ultimo_giorno_del_calendario_sono_filtri_validi(
 
 
 async def test_filtri_combinati_azione_autore_e_giorno(
-    utente, amministratore, dati_bersaglio
+    orologio: OrologioFinto, utente, amministratore, dati_bersaglio
 ) -> None:
     """RF-ADM-03 e contratto #16 (Registro di audit): i filtri si combinano e ciascuno restringe
     il risultato, anche quando uno esclude tutto.
