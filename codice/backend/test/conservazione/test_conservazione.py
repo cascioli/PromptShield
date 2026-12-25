@@ -473,6 +473,8 @@ async def test_errore_in_un_giro_viene_annotato_e_il_giro_successivo_elimina(
     async def giro_con_guasto(sessione_del_giro: AsyncSession) -> int:
         if guasto_da_fare["attivo"]:
             guasto_da_fare["attivo"] = False
+            # La scadenza arriva nel giro che fallisce: uno già in corso non può anticiparlo
+            orologio.avanza(days=90)
             raise OperationalError(
                 "SELECT count(*) FROM campagna", {}, Exception("la base dati non risponde")
             )
@@ -486,7 +488,6 @@ async def test_errore_in_un_giro_viene_annotato_e_il_giro_successivo_elimina(
         assert (await accedi(client, EMAIL)).status_code == 200
         _, id_campagna = await _campagna_conclusa(client, sessione, dati_bersaglio)
 
-        orologio.avanza(days=90)
         guasto_da_fare["attivo"] = True
 
         await _attendi_finche(lambda: _eliminata(sessione, id_campagna))
