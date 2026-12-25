@@ -3,6 +3,8 @@
 	# Il certificato è emesso dall'autorità locale di Caddy: il README spiega come renderla attendibile
 	local_certs
 	skip_install_trust
+	# Alcuni programmi (Java, quindi anche ZAP) non dicono il nome del sito se è senza punti
+	default_sni {$NOME_HOST}
 }
 
 (tls) {

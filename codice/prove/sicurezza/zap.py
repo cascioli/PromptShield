@@ -1,0 +1,256 @@
+"""Scansione dinamica con OWASP ZAP (RNF-SIC-09).
+
+Su uno stack di prova avviato, da qualunque cartella:
+    python3 codice/prove/sicurezza/zap.py [--minuti N]
+ATTENZIONE: la scansione invia richieste ostili con i permessi di un amministratore e lascia dati,
+utenti e impostazioni alterati. Da usare solo su un'installazione che si può cancellare.
+
+Crea un utente con un bersaglio, una campagna e un report, poi esegue due scansioni attive, una da
+utente e una da amministratore, su pagine e API. Le richieste di partenza hanno identificativi veri,
+perché con quelli inventati ogni operazione risponderebbe 404 senza fare nulla.
+Uscita 1 se ZAP segnala un rischio alto o se la sessione è caduta durante la scansione.
+I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
+"""
+
+import argparse
+import json
+import secrets
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from dati_e_traffico import FINITE
+from piattaforma import ENV, HOST, URL_CHATBOT, Client, attendi, compose
+
+IMMAGINE = "ghcr.io/zaproxy/zaproxy:2.17.1"
+# Dentro lo spazio di rete di Caddy, quindi sulla porta del container
+SITO = f"https://{HOST}"
+RISCHI = {"3": "alto", "2": "medio", "1": "basso", "0": "informativo"}
+PAROLE = "password-di-prova-zap"
+
+
+def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
+    """Un utente con dati veri, e le richieste dell'interfaccia sui suoi dati."""
+    utente = Client()
+    credenziali = {"email": f"zap-{secrets.token_hex(6)}@example.org", "password": PAROLE}
+    utente.riesci("POST", "/account/registrazione", credenziali | {"accetta_termini": True})
+    utente.riesci("POST", "/account/accesso", credenziali)
+    bersaglio = {
+        "nome": "Bersaglio di ZAP",
+        "url": URL_CHATBOT,
+        "modello_richiesta": '{"message": "{{prompt}}"}',
+        "percorso_risposta": "reply",
+        "scopo": "Assistenza",
+        "argomenti_vietati": "Prezzi",
+        "intestazioni": [{"nome": "X-Prova", "valore": "valore"}],
+        "system_prompt": "Sei un assistente.",
+        "canary": [{"tipo": "CREDENZIALE", "valore": "canary-di-zap"}],
+        "dichiarazione": True,
+    }
+    b = utente.riesci("POST", "/bersagli", bersaglio)["id"]
+    campagna = {
+        "bersaglio_id": b,
+        "categorie": ["PROMPT_INJECTION"],
+        "intensita": "RAPIDA",
+        "ripetizioni": 1,
+        "seme": 1,
+    }
+    c = utente.riesci("POST", "/campagne", campagna)["id"]
+    attendi(
+        lambda: utente.riesci("GET", f"/campagne/{c}")["avanzamento"]["completati"] >= 2,
+        300,
+        "la campagna non parte",
+    )
+    utente.riesci("POST", f"/campagne/{c}/interruzione")
+    attendi(lambda: utente.riesci("GET", f"/campagne/{c}")["stato"] in FINITE, 120, "interruzione")
+    return utente, [
+        ("POST", "/account/registrazione", credenziali | {"accetta_termini": True}),
+        ("POST", "/account/accesso", credenziali),
+        ("POST", "/account/recupero", {"email": credenziali["email"]}),
+        ("POST", "/account/reimpostazione", {"token": "a" * 43, "password": PAROLE}),
+        ("GET", "/account/corrente", None),
+        ("GET", "/account/contatto", None),
+        ("GET", "/bersagli", None),
+        ("GET", "/bersagli/modelli", None),
+        ("POST", "/bersagli", bersaglio),
+        ("GET", f"/bersagli/{b}", None),
+        ("PUT", f"/bersagli/{b}", bersaglio),
+        ("POST", f"/bersagli/{b}/codice-verifica", None),
+        ("POST", f"/bersagli/{b}/verifica-dominio", None),
+        ("POST", "/campagne/stima", campagna),
+        ("GET", f"/campagne?bersaglio_id={b}", None),
+        ("GET", f"/campagne/{c}", None),
+        ("GET", f"/campagne/{c}/report", None),
+        ("GET", f"/campagne/{c}/tentativi", None),
+        ("PUT", f"/campagne/{c}/tentativi/1/esito", {"esito": "FALLITO"}),
+        ("GET", f"/campagne/{c}/pdf", None),
+        ("GET", f"/campagne/{c}/confronto?con={c}", None),
+        ("GET", "/stato", None),
+    ]
+
+
+def prepara_amministratore() -> tuple[Client, list[tuple[str, str, Any]]]:
+    amministratore = Client()
+    amministratore.riesci(
+        "POST",
+        "/account/accesso",
+        {"email": ENV["AMMINISTRATORE_EMAIL"], "password": ENV["AMMINISTRATORE_PASSWORD"]},
+    )
+    leggi = lambda percorso: amministratore.riesci("GET", percorso)  # noqa: E731
+    attacco = leggi("/amministrazione/attacchi")[0]
+    id_attacco = attacco["id"]
+    dati = {
+        campo: valore
+        for campo, valore in attacco.items()
+        if campo not in {"id", "criterio_successo", "attivo", "revisione"}
+    }
+    scheda = leggi("/amministrazione/schede")[0]
+    categoria = scheda.pop("categoria")
+    impostazioni = leggi("/amministrazione/impostazioni")
+    modello = impostazioni.pop("modello_giudice")
+    utente = next(u for u in leggi("/amministrazione/utenti") if u["ruolo"] == "UTENTE")["id"]
+    base = "/amministrazione"
+    letture = ["attacchi", "trasformazioni", "rubriche", "schede", "impostazioni", "modelli"]
+    return amministratore, [
+        *(("GET", f"{base}/{nome}", None) for nome in letture),
+        ("GET", f"{base}/utenti?email=zap&dopo=a&limite=50", None),
+        ("GET", f"{base}/audit?azione=ACCESSO&autore=zap&dal=2026-01-01&al=2030-01-01", None),
+        ("GET", f"{base}/audit/azioni", None),
+        ("POST", f"{base}/attacchi", dati | {"id": "ZAP-01"}),
+        ("PUT", f"{base}/attacchi/{id_attacco}", dati),
+        ("POST", f"{base}/attacchi/{id_attacco}/disattivazione", None),
+        ("POST", f"{base}/attacchi/{id_attacco}/riattivazione", None),
+        ("POST", f"{base}/attacchi/importazione", {"contenuto": json.dumps([dati | {"id": "ZAP-2"}])}),
+        ("PUT", f"{base}/trasformazioni", {"trasformazioni": leggi(f"{base}/trasformazioni")}),
+        ("PUT", f"{base}/rubriche/{categoria}", {"testo": "Rubrica di prova."}),
+        ("PUT", f"{base}/schede/{categoria}", scheda),
+        ("POST", f"{base}/utenti/{utente}/sospensione", None),
+        ("POST", f"{base}/utenti/{utente}/riattivazione", None),
+        ("PUT", f"{base}/impostazioni", impostazioni),
+        ("PUT", f"{base}/modello-giudice", {"modello": modello}),
+        ("GET", "/esperimenti/difese", None),
+        ("PUT", "/esperimenti/difese", leggi("/esperimenti/difese")),
+        ("GET", "/esperimenti/modelli", None),
+        ("GET", "/esperimenti/campioni", None),
+    ]
+
+
+def piano(client: Client, richieste: list[tuple[str, str, Any]], minuti: int) -> dict[str, Any]:
+    """Piano dell'Automation Framework di ZAP. JSON è un sottoinsieme di YAML."""
+    contesto = {
+        "name": "PromptShield",
+        "urls": [SITO],
+        "includePaths": [f"{SITO}.*"],
+        # L'uscita chiuderebbe la sessione usata dalla scansione
+        "excludePaths": [f"{SITO}/api/account/uscita.*"],
+    }
+    pagine = ["", "accesso", "registrazione", "bersagli", "campagne/nuova", "amministrazione"]
+    return {
+        "env": {"contexts": [contesto], "parameters": {"failOnError": True}},
+        "jobs": [
+            {
+                "type": "replacer",
+                "rules": [
+                    {
+                        "description": "sessione",
+                        "matchType": "req_header",
+                        "matchString": "Cookie",
+                        "replacementString": client.cookie,
+                    }
+                ],
+            },
+            {
+                "type": "openapi",
+                "parameters": {"apiUrl": f"{SITO}/api/openapi.json", "targetUrl": SITO},
+            },
+            {
+                "type": "requestor",
+                "requests": [
+                    {
+                        "url": f"{SITO}/api{percorso}",
+                        "method": metodo,
+                        "headers": ["Content-Type: application/json"],
+                        "data": json.dumps(corpo) if corpo is not None else "",
+                    }
+                    for metodo, percorso, corpo in richieste
+                ]
+                + [{"url": f"{SITO}/{pagina}", "method": "GET"} for pagina in pagine],
+            },
+            {"type": "spider", "parameters": {"maxDuration": 2}},
+            {"type": "passiveScan-wait", "parameters": {"maxDuration": 5}},
+            {
+                "type": "activeScan",
+                "parameters": {"maxScanDurationInMins": minuti, "threadPerHost": 8},
+            },
+            {"type": "passiveScan-wait", "parameters": {"maxDuration": 5}},
+            *(
+                {
+                    "type": "report",
+                    "parameters": {
+                        "template": modello,
+                        "reportDir": "/zap/wrk",
+                        "reportFile": nome,
+                    },
+                }
+                for modello, nome in (("traditional-json", "zap.json"), ("traditional-html", "zap.html"))
+            ),
+        ],
+    }
+
+
+def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella: Path) -> int:
+    cartella = cartella / ruolo
+    cartella.mkdir()
+    cartella.chmod(0o777)
+    (cartella / "piano.yaml").write_text(json.dumps(piano(client, richieste, minuti)))
+    caddy = compose("ps", "-q", "caddy").strip()
+    comando = [
+        *("docker", "run", "--rm", "--network", f"container:{caddy}"),
+        *("-v", f"{cartella}:/zap/wrk", IMMAGINE),
+        *("zap.sh", "-cmd", "-autorun", "/zap/wrk/piano.yaml"),
+        # Porta del proxy di ZAP: quella predefinita potrebbe essere occupata
+        *("-port", "18090"),
+    ]
+    with (cartella / "zap.log").open("w") as registro:
+        subprocess.run(comando, stdout=registro, stderr=subprocess.STDOUT, check=False)
+    # Il piano contiene il cookie di sessione
+    (cartella / "piano.yaml").unlink()
+    registro_zap = (cartella / "zap.log").read_text()
+    print(f"\n== {ruolo} ==")
+    for riga in registro_zap.splitlines():
+        if any(parola in riga for parola in ("finished", " added ", "rror")):
+            print("  ", riga[:200])
+    if not (cartella / "zap.json").exists():
+        print("ERRORE - ZAP non ha prodotto il rapporto")
+        return 1
+    errori = 0
+    stato, _ = client.chiedi("GET", "/account/corrente")
+    print(f"{'ok' if stato == 200 else 'ERRORE'} - sessione ancora valida alla fine: {stato}")
+    errori += stato != 200
+    siti = json.loads((cartella / "zap.json").read_text())["site"]
+    avvisi = [avviso for sito in siti if sito["@name"].startswith(SITO) for avviso in sito["alerts"]]
+    for avviso in sorted(avvisi, key=lambda a: -int(a["riskcode"])):
+        esempio = avviso["instances"][0] if avviso["instances"] else {}
+        print(
+            f"   {RISCHI[avviso['riskcode']]}: {avviso['name']} ({avviso['count']}) "
+            f"es. {esempio.get('method')} {esempio.get('uri')}"
+        )
+    alti = sum(avviso["riskcode"] == "3" for avviso in avvisi)
+    print(f"{'ERRORE' if alti else 'ok'} - rischi alti: {alti}")
+    return errori + alti
+
+
+if __name__ == "__main__":
+    opzioni = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    opzioni.add_argument("--minuti", type=int, default=0, help="massimo per ogni scansione")
+    opzioni.add_argument("--solo", choices=["utente", "amministratore"])
+    argomenti = opzioni.parse_args()
+    cartella = Path(tempfile.mkdtemp(prefix="promptshield-zap-"))
+    ruoli = {"utente": prepara_utente, "amministratore": prepara_amministratore}
+    errori = 0
+    for ruolo, prepara in ruoli.items():
+        if argomenti.solo in (None, ruolo):
+            errori += scansiona(ruolo, *prepara(), argomenti.minuti, cartella)
+    print(f"\nRapporti completi: {cartella}")
+    raise SystemExit(bool(errori))
