@@ -279,7 +279,8 @@ async def test_eliminazione_risponde_204_senza_corpo_e_toglie_il_cookie(utente) 
 
     assert risposta.status_code == 204
     assert risposta.content == b""
-    assert valore_cookie(risposta) == ""
+    # Un valore vuoto si scrive anche tra virgolette (RFC 6265, sezione 4.1.1)
+    assert valore_cookie(risposta).strip('"') == ""
     assert attributi_cookie(risposta)["max-age"] == "0"
 
 
@@ -469,7 +470,14 @@ async def test_altri_utenti_non_cambiano_nelle_risposte_e_nell_audit(
     assert await _istantanea(secondo_utente, dati_secondo) == prima_api
     voci_dopo = await righe(sessione, SQL_VOCI)
     altre_prima = [voce for voce in voci_prima if voce["autore"] != dati_primo.id_utente]
-    altre_dopo = [voce for voce in voci_dopo if voce["azione"] != "ELIMINAZIONE_ACCOUNT"]
+    # Le voci dell'utente eliminato cambiano per contratto: qui contano tutte le altre
+    del_primo = {voce["id"] for voce in voci_prima if voce["autore"] == dati_primo.id_utente}
+    altre_dopo = [
+        voce
+        for voce in voci_dopo
+        if voce["id"] not in del_primo and voce["azione"] != "ELIMINAZIONE_ACCOUNT"
+    ]
+    assert any(voce["autore"] == dati_secondo.id_utente for voce in altre_prima)
     assert altre_dopo == altre_prima
     assert await _conta_per_dati(sessione, dati_secondo) == {
         "utente": 1,
