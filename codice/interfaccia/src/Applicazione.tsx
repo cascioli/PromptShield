@@ -1,13 +1,10 @@
 import { NavLink, Route, Routes } from "react-router";
+import { MenuPrincipale } from "./componenti/MenuPrincipale";
 import { PaginaNonTrovata } from "./componenti/PaginaNonTrovata";
 import { Piede } from "./componenti/Piede";
 import { rotte } from "./rotte";
 import { AzioniSessione } from "./sessione/AzioniSessione";
 import { ProviderSessione } from "./sessione/SessioneUtente";
-
-const menu = rotte
-  .filter((rotta) => rotta.voceMenu)
-  .sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
 
 export function Applicazione() {
   return (
@@ -19,15 +16,7 @@ export function Applicazione() {
         <NavLink className="testata-marchio" to="/">
           PromptShield
         </NavLink>
-        <nav aria-label="Menu principale">
-          <ul className="testata-menu">
-            {menu.map((rotta) => (
-              <li key={rotta.percorso}>
-                <NavLink to={rotta.percorso}>{rotta.voceMenu}</NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <MenuPrincipale />
         <AzioniSessione />
       </header>
       <main id="contenuto" tabIndex={-1}>
