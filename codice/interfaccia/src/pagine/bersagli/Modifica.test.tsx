@@ -77,6 +77,7 @@ const bersaglioSalvato = {
     { id: ID_CANARY_1, tipo: "CREDENZIALE" },
     { id: ID_CANARY_2, tipo: "DATO_INTERNO" },
   ],
+  verifica_dominio: null,
   creato_il: "2026-12-24T10:00:00Z",
   dichiarato_il: "2026-12-24T10:00:00Z",
 };

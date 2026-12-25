@@ -34,6 +34,7 @@ const dettaglio = {
     { id: "33333333-3333-4333-8333-333333333333", tipo: "CREDENZIALE" },
     { id: "44444444-4444-4444-8444-444444444444", tipo: "DATO_INTERNO" },
   ],
+  verifica_dominio: null,
   creato_il: "2026-12-24T10:00:00Z",
   dichiarato_il: "2026-12-24T10:00:00Z",
 };

@@ -24,6 +24,14 @@ export type Bersaglio = {
   numero_intestazioni: number;
   system_prompt_presente: boolean;
   canary: { id: string; tipo: TipoCanary }[];
+  verifica_dominio: VerificaDominio | null;
+};
+
+export type VerificaDominio = {
+  dominio: string;
+  url: string;
+  codice: string;
+  verificata_il: string | null;
 };
 
 export type ModelloPredefinito = {
@@ -36,3 +44,9 @@ export type ModelloPredefinito = {
 };
 
 export type EsitoProva = { riuscita: boolean; testo: string | null; messaggio: string };
+
+export type EsitoVerificaDominio = {
+  riuscita: boolean;
+  messaggio: string;
+  verificata_il: string | null;
+};
