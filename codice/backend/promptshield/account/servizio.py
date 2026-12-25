@@ -2,6 +2,7 @@ import asyncio
 import math
 import secrets
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from functools import cache
 from hashlib import sha256
@@ -208,6 +209,36 @@ class ServizioAutenticazione:
         await self._db.commit()
 
     async def elimina_account(self, utente: Utente, password: str) -> None:
+        async def conferma(bloccato: Utente) -> None:
+            if bloccato.e_bloccato():
+                raise _account_bloccato(bloccato)
+            if not await asyncio.to_thread(bloccato.verifica_password, password):
+                # Conta come accesso fallito: una sessione lasciata aperta non dà tentativi infiniti
+                bloccato.registra_accesso_fallito()
+                await self._db.commit()
+                raise ErroreApplicazione(
+                    403,
+                    "PASSWORD_ERRATA",
+                    "La password non è corretta. Controllala e riprova.",
+                    campo="password",
+                )
+
+        if not await self._elimina(utente, "eliminato dall'utente", conferma):
+            raise ErroreApplicazione(401, *ERRORI_HTTP[401])
+
+    async def cancella_su_richiesta(self, email: str) -> bool:
+        """Eliminazione decisa da chi gestisce l'installazione. Falso se l'account non esiste."""
+        utente = await self._db.scalar(
+            select(Utente).where(Utente.email == normalizza_email(email))
+        )
+        return utente is not None and await self._elimina(utente, "eliminato su richiesta")
+
+    async def _elimina(
+        self,
+        utente: Utente,
+        dettagli: str,
+        conferma: Callable[[Utente], Awaitable[None]] | None = None,
+    ) -> bool:
         """Con l'utente la base dati elimina anche sessioni, bersagli e campagne (CASCADE)."""
         amministratori = await self._blocca_amministratori(utente)
         bloccato = await self._db.scalar(
@@ -217,34 +248,25 @@ class ServizioAutenticazione:
             .execution_options(populate_existing=True)
         )
         if bloccato is None:
-            raise ErroreApplicazione(401, *ERRORI_HTTP[401])
-        if bloccato.e_bloccato():
-            raise _account_bloccato(bloccato)
-        if not await asyncio.to_thread(bloccato.verifica_password, password):
-            # Conta come accesso fallito: una sessione lasciata aperta non dà tentativi infiniti
-            bloccato.registra_accesso_fallito()
-            await self._db.commit()
-            raise ErroreApplicazione(
-                403,
-                "PASSWORD_ERRATA",
-                "La password non è corretta. Controllala e riprova.",
-                campo="password",
-            )
+            return False
+        if conferma is not None:
+            await conferma(bloccato)
         if amministratori == [bloccato.id]:
             raise ErroreApplicazione(
                 409,
                 "ULTIMO_AMMINISTRATORE",
-                "Sei l'unico amministratore attivo: senza di te nessuno potrebbe gestire la "
-                "piattaforma, quindi l'account non si può eliminare.",
+                "È l'unico amministratore attivo: senza, nessuno potrebbe gestire la piattaforma. "
+                "L'account non si può eliminare.",
             )
         await self._audit.rendi_anonime(bloccato)
-        self._audit.registra(None, AzioneAudit.ELIMINAZIONE_ACCOUNT, "eliminato dall'utente")
+        self._audit.registra(None, AzioneAudit.ELIMINAZIONE_ACCOUNT, dettagli)
         await self._db.execute(
             delete(Utente)
             .where(Utente.id == bloccato.id)
             .execution_options(synchronize_session=False)
         )
         await self._db.commit()
+        return True
 
     async def _blocca_amministratori(self, utente: Utente) -> list[uuid.UUID]:
         """Amministratori attivi, bloccati: due che si eliminano insieme vanno uno dopo l'altro."""
