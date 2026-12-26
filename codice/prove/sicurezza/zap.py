@@ -10,8 +10,9 @@ un campione (alcuni minuti), poi prova pagine e API come utente e come amministr
 di partenza hanno identificativi veri, perché con quelli inventati ogni operazione risponderebbe 404
 senza fare nulla. Ogni ruolo ha due fasi: prima le regole che inviano richieste, poi quella che usa
 un browser vero, che premendo i pulsanti elimina anche i dati di partenza.
-Uscita 1 se ZAP segnala un rischio alto, se la sessione cade o se i dati di partenza spariscono già
-nella prima fase.
+Si ferma prima di scandire se una lettura di partenza non riesce: ZAP proverebbe solo una risposta
+di errore. Uscita 1 anche se ZAP segnala un rischio alto, se la sessione cade o se i dati di partenza
+spariscono già nella prima fase.
 I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
 """
 
@@ -91,7 +92,7 @@ def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
         ("POST", f"/bersagli/{b}/codice-verifica", None),
         ("POST", f"/bersagli/{b}/verifica-dominio", None),
         ("POST", "/campagne/stima", campagna),
-        ("GET", f"/campagne?bersaglio_id={b}", None),
+        ("GET", f"/campagne?bersaglio={b}", None),
         ("GET", f"/campagne/{c}", None),
         ("GET", f"/campagne/{c}/report", None),
         ("GET", f"/campagne/{c}/tentativi", None),
@@ -275,6 +276,9 @@ def scansiona(
         return {percorso: client.chiedi("GET", percorso)[0] for percorso in letture}
 
     prima = stati()
+    if rifiutate := {percorso: stato for percorso, stato in prima.items() if stato >= 400}:
+        raise SystemExit(f"ERRORE - {ruolo}, letture di partenza rifiutate: {rifiutate}")
+    print(f"ok - {ruolo}, {len(prima)} letture di partenza riuscite", flush=True)
     errori = 0
     for fase in FASI:
         print(f"\n== {ruolo}, {fase} ==", flush=True)
