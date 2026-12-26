@@ -21,7 +21,8 @@ I dati riservati del negozio sono inventati. Nelle risposte la piattaforma ha gi
 
 | Cartella | Contenuto |
 | --- | --- |
-| `prestazioni/prima/` | misure del commit `86e7c07`, con 8 e con 4 core |
+| `prestazioni/prima/` | misure prima della correzione: commit `d2fa58e` con 8 core e `86e7c07` con 4, stesso prodotto |
+| `prestazioni/dopo/` | le stesse misure con un modello alla volta, commit `d3f7a7e` |
 | `prestazioni/diagnosi/` | i due modelli da soli e insieme, senza e con `OMP_WAIT_POLICY=passive` |
 
-Ogni file di `prima/` contiene i dati grezzi, il riassunto calcolato, il comando, la macchina e il carico prima e dopo.
+Ogni file di `prima/` e `dopo/` contiene i dati grezzi, il riassunto calcolato, il comando, la macchina e il carico prima e dopo.
