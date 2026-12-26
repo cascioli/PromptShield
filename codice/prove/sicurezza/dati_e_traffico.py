@@ -77,7 +77,9 @@ class Registrazione:
                 porte = (tcp or udp).split(",")
                 if nome:
                     nomi[servizio].update(nome.split(","))
-                for indirizzo, porta in zip(estremi, porte if len(porte) == 2 else "??"):
+                for indirizzo, porta in zip(
+                    estremi, porte if len(porte) == 2 else "??", strict=True
+                ):
                     if indirizzo and self.indirizzi.get(indirizzo) != servizio:
                         pacchetti[servizio][f"{indirizzo} {porta}"] += 1
         return pacchetti, nomi

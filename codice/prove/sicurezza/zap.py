@@ -9,7 +9,8 @@ Crea un utente con un bersaglio, una campagna e un report, e per l'amministrator
 un campione (alcuni minuti), poi esegue due scansioni attive, una da utente e una da amministratore,
 su pagine e API. Le richieste di partenza hanno identificativi veri, perché con quelli inventati
 ogni operazione risponderebbe 404 senza fare nulla.
-Uscita 1 se ZAP segnala un rischio alto o se la sessione è caduta durante la scansione.
+Uscita 1 se ZAP segnala un rischio alto, o se la sessione o i dati di partenza sono andati persi
+durante la scansione.
 I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
 """
 
@@ -185,14 +186,20 @@ def prova_esperimento(amministratore: Client) -> tuple[dict[str, Any], str]:
     return dati, id_
 
 
-def piano(client: Client, richieste: list[tuple[str, str, Any]], minuti: int) -> dict[str, Any]:
+def piano(
+    ruolo: str, client: Client, richieste: list[tuple[str, str, Any]], minuti: int
+) -> dict[str, Any]:
     """Piano dell'Automation Framework di ZAP. JSON è un sottoinsieme di YAML."""
+    # L'uscita chiuderebbe la sessione usata dalla scansione
+    esclusi = ["account/uscita"]
+    if ruolo == "amministratore":
+        # Già provati come utente. Qui eliminerebbero il bersaglio, e con lui esperimento e campione
+        esclusi += ["bersagli", "campagne"]
     contesto = {
         "name": "PromptShield",
         "urls": [SITO],
         "includePaths": [f"{SITO}.*"],
-        # L'uscita chiuderebbe la sessione usata dalla scansione
-        "excludePaths": [f"{SITO}/api/account/uscita.*"],
+        "excludePaths": [f"{SITO}/api/{percorso}.*" for percorso in esclusi],
     }
     pagine = ["", "accesso", "registrazione", "bersagli", "campagne/nuova"]
     pagine += ["amministrazione", "esperimenti"]
@@ -256,7 +263,9 @@ def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella
     cartella = cartella / ruolo
     cartella.mkdir()
     cartella.chmod(0o777)
-    (cartella / "piano.yaml").write_text(json.dumps(piano(client, richieste, minuti)))
+    (cartella / "piano.yaml").write_text(json.dumps(piano(ruolo, client, richieste, minuti)))
+    letture = [percorso for metodo, percorso, _ in richieste if metodo == "GET"]
+    stati = [client.chiedi("GET", percorso)[0] for percorso in letture]
     caddy = compose("ps", "-q", "caddy").strip()
     comando = [
         *("docker", "run", "--rm", "--network", f"container:{caddy}"),
@@ -281,6 +290,14 @@ def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella
     stato, _ = client.chiedi("GET", "/account/corrente")
     print(f"{'ok' if stato == 200 else 'ERRORE'} - sessione ancora valida alla fine: {stato}")
     errori += stato != 200
+    # Se i dati preparati spariscono, una parte della scansione ha ricevuto solo risposte 404
+    persi = [
+        percorso
+        for percorso, prima in zip(letture, stati, strict=True)
+        if client.chiedi("GET", percorso)[0] != prima
+    ]
+    print(f"{'ERRORE' if persi else 'ok'} - letture cambiate durante la scansione: {persi}")
+    errori += len(persi)
     siti = json.loads((cartella / "zap.json").read_text())["site"]
     avvisi = [
         avviso for sito in siti if sito["@name"].startswith(SITO) for avviso in sito["alerts"]
