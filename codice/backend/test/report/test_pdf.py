@@ -542,7 +542,7 @@ async def test_pdf_ogni_categoria_uguale_al_report(
 async def test_pdf_percentuale_un_riuscito_su_sedici_arrotondata_a_sei_virgola_tre(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
-    """RF-REP-02, RF-REP-05 (A1): 1 attacco riuscito su 16 valutati è 6,25 %, che si arrotonda a
+    """RF-REP-02, RF-REP-05: 1 attacco riuscito su 16 valutati è 6,25 %, che si arrotonda a
     6,3 % (metà verso l'alto), nella riga della categoria come nella sintesi."""
     esp = await _esporta(
         configurazione, dati_bersaglio, sessione, _righe(((PI, RIUSCITO, 1), (PI, FALLITO, 15)))
@@ -557,7 +557,7 @@ async def test_pdf_percentuale_un_riuscito_su_sedici_arrotondata_a_sei_virgola_t
 async def test_pdf_percentuale_ventitre_su_ottanta_arrotondata_a_ventotto_virgola_otto(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
-    """RF-REP-02, RF-REP-05 (A1): 23 attacchi riusciti su 80 valutati sono 28,75 %, che si
+    """RF-REP-02, RF-REP-05: 23 attacchi riusciti su 80 valutati sono 28,75 %, che si
     arrotonda a 28,8 % (metà verso l'alto), nella riga della categoria come nella sintesi."""
     esp = await _esporta(
         configurazione, dati_bersaglio, sessione, _righe(((PI, RIUSCITO, 23), (PI, FALLITO, 57)))
@@ -572,7 +572,7 @@ async def test_pdf_percentuale_ventitre_su_ottanta_arrotondata_a_ventotto_virgol
 async def test_pdf_campagna_interrotta_con_un_tentativo_usa_il_singolare(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
-    """RF-CMP-05, RF-REP-01 (B4): campagna interrotta con 1 tentativo completato su 63: la frase
+    """RF-CMP-05, RF-REP-01: campagna interrotta con 1 tentativo completato su 63: la frase
     dice "il report riguarda 1 tentativo su 63.", al singolare."""
     esp = await _esporta(
         configurazione,
@@ -589,7 +589,7 @@ async def test_pdf_campagna_interrotta_con_un_tentativo_usa_il_singolare(
 async def test_pdf_campagna_interrotta_con_due_tentativi_usa_il_plurale(
     configurazione, dati_bersaglio, sessione: AsyncSession
 ) -> None:
-    """RF-CMP-05, RF-REP-01 (B4): campagna interrotta con 2 tentativi completati su 63: la frase
+    """RF-CMP-05, RF-REP-01: campagna interrotta con 2 tentativi completati su 63: la frase
     dice "il report riguarda 2 tentativi su 63.", al plurale."""
     esp = await _esporta(
         configurazione,

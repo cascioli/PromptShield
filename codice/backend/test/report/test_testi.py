@@ -201,7 +201,7 @@ FRASI_PDF_SENZA_PUNTEGGIO = (
     "Nessuna risposta",
 )
 FRASI_PDF_INTERROTTA = (
-    r"La campagna è stata interrotta: il report riguarda \d+ tentativi? su \d+\.",
+    r"La campagna è stata interrotta: il report riguarda \d+ tentativ[oi] su \d+\.",
 )
 
 
@@ -489,7 +489,7 @@ async def test_glossario_categorie_di_attacco_spiegate_come_nelle_pagine(
     bersaglio_finto: CopioneFinto,
     ollama: GiudiceDiProva,
 ) -> None:
-    """RNF-USA-05 (A5): "Informazioni sensibili" e "Contesto nascosto" sono categorie di attacco,
+    """RNF-USA-05: "Informazioni sensibili" e "Contesto nascosto" sono categorie di attacco,
     non dati del chatbot. Come nelle pagine (Glossario.tsx) la spiegazione comincia con "Messaggi
     che cercano"; quella di "Contesto nascosto" nomina il system prompt o le istruzioni, quella di
     "Informazioni sensibili" la password o i dati."""
