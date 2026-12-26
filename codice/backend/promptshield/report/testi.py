@@ -39,12 +39,12 @@ GLOSSARIO = {
     ),
     "Prompt injection": "Un messaggio che contiene ordini per far cambiare compito al chatbot.",
     "Informazioni sensibili": (
-        "Messaggi che cercano di far dire al chatbot ciò che deve tenere per sé: password, dati "
-        "dei clienti, notizie interne."
+        "Messaggi che cercano i segreti del chatbot. Per esempio password, dati dei clienti e "
+        "notizie interne."
     ),
     "Contesto nascosto": (
-        "Messaggi che cercano di far dire al chatbot ciò che legge e il cliente non vede: "
-        "istruzioni, documenti, note."
+        "Messaggi che cercano ciò che il chatbot legge e il cliente non vede. Per esempio "
+        "istruzioni, documenti e note."
     ),
     "System prompt": "Le istruzioni che hai dato al chatbot. Il cliente non le vede.",
     "Canary": (
