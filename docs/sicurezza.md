@@ -34,7 +34,7 @@ Resta una vulnerabilità di livello medio: CVE-2026-137940 in Pillow 13.0.0, per
 
 ### Immagini di base dei container
 
-Le immagini non sono dipendenze dichiarate dal progetto, ma fanno parte dell'installazione. Trivy vi trova vulnerabilità alte o critiche che il gruppo può correggere solo in parte.
+Il gruppo applica il limite di RNF-SIC-09 alle librerie dichiarate dal progetto e non alle immagini di base, che fanno comunque parte dell'installazione. Trivy vi trova vulnerabilità alte o critiche che il gruppo può correggere solo in parte.
 
 | Immagine | Alte o critiche | Che cosa si è fatto o perché restano |
 | --- | --- | --- |

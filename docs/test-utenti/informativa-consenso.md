@@ -2,7 +2,7 @@
 
 **Titolare del trattamento:** Gruppo 32, progetto didattico, Corso di Ingegneria del Software, A.A. 2026/2027.
 
-**Contatto:** ______________________________
+**Contatto:** Simone Cascioli, simone@casciolistudio.it
 
 ## Che cosa facciamo
 
@@ -42,7 +42,7 @@ I fogli dati contengono solo il codice e non conserviamo l'elenco che collega no
 
 I moduli firmati sono conservati separatamente dai fogli dati e non portano il codice P.
 
-Periodo di conservazione dei dati: ______________________ (da compilare dal gruppo).
+Periodo di conservazione dei dati: 1 anno dalla data della sessione.
 
 ## I tuoi diritti
 
