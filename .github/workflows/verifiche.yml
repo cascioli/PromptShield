@@ -36,6 +36,11 @@ jobs:
           uv run ruff check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
           uv run ruff format --check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
           uv run pytest -c ../confronto-modelli/pyproject.toml ../confronto-modelli/tests -n auto
+      - name: Misure di prestazione, stile e test dei calcoli
+        run: |
+          uv run ruff check --config ../prove/prestazioni/pyproject.toml ../prove/prestazioni
+          uv run ruff format --check --config ../prove/prestazioni/pyproject.toml ../prove/prestazioni
+          uv run pytest -c ../prove/prestazioni/pyproject.toml ../prove/prestazioni
       - name: Test a tempo, senza copertura
         run: uv run pytest "$TEST_A_TEMPO"
       - name: Documento OpenAPI
