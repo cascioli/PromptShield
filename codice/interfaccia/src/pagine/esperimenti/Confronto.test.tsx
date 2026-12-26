@@ -273,7 +273,8 @@ describe("Pagina dell'esperimento: intestazione e dati (UC-30, RF-DEM-03)", () =
     montaPagina();
 
     await attendiPagina();
-    expect(document.title).toBe(`${NOME_ESPERIMENTO} - PromptShield`);
+    // Il titolo cambia dopo il disegno della pagina: si aspetta, non si legge subito
+    await waitFor(() => expect(document.title).toBe(`${NOME_ESPERIMENTO} - PromptShield`));
   });
 
   it("UC-30, RF-DEM-03: la lista dell'esperimento mostra stato, categorie, intensità, ripetizioni e seme", async () => {
