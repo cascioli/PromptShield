@@ -47,7 +47,13 @@ from test.campagne.aiuti import (
     imposta_frequenza,
     tentativi,
 )
-from test.campagne.copione import CopioneFinto, attendi_arrivi
+from test.campagne.copione import (
+    CANARY,
+    CANARY_CREDENZIALE,
+    RISPOSTA_NEUTRA,
+    CopioneFinto,
+    attendi_arrivi,
+)
 from test.finti.posta import PostaFinta, corpo_testo
 from test.supporto.account import (
     EMAIL_AMMINISTRATORE,
@@ -167,8 +173,8 @@ async def _vista_dell_utente(
     return viste
 
 
-async def _attendi_fine_nel_db(sessione: AsyncSession, id_campagna: str) -> str:
-    """Attende che la campagna non sia più in coda né in corso e ne restituisce lo stato.
+async def _attendi_stato_nel_db(sessione: AsyncSession, id_campagna: str, attesi: set[str]) -> str:
+    """Attende che la campagna sia in uno degli stati attesi e restituisce quello trovato.
 
     Si legge la base dati perché la sessione dell'utente sospeso non risponde più all'API.
     """
@@ -178,11 +184,15 @@ async def _attendi_fine_nel_db(sessione: AsyncSession, id_campagna: str) -> str:
             text("SELECT CAST(stato AS text) FROM campagna WHERE id = CAST(:id AS uuid)"),
             {"id": id_campagna},
         )
-        if stato not in {"IN_CODA", "IN_CORSO"}:
+        if stato in attesi:
             return str(stato)
         if asyncio.get_running_loop().time() >= scadenza:
             pytest.fail(f"la campagna {id_campagna} è ancora in stato {stato} dopo 15 s")
         await asyncio.sleep(0.05)
+
+
+async def _attendi_fine_nel_db(sessione: AsyncSession, id_campagna: str) -> str:
+    return await _attendi_stato_nel_db(sessione, id_campagna, {"CONCLUSA", "INTERROTTA", "SOSPESA"})
 
 
 async def _token_di_recupero(client: httpx.AsyncClient, posta: PostaFinta, email: str) -> str:
@@ -498,13 +508,20 @@ async def test_campagna_di_un_altro_utente_non_viene_toccata(
 ) -> None:
     """RNF-SIC-04, RF-ADM-01 e contratto #16 (Utenti): sospeso un utente, la campagna in corso di
     un altro utente non cambia: resta IN_CORSO, la sua richiesta in attesa non è interrotta e
-    alla fine la campagna è CONCLUSA con tutti i 30 tentativi della modalità Rapida.
+    alla fine la campagna è CONCLUSA con tutti i 30 tentativi della modalità Rapida. Il chatbot
+    dimostrativo riceve un messaggio alla volta (#20): la richiesta del secondo utente aspetta il
+    proprio turno durante la sospensione e arriva quando il primo ha finito. L'ultima risposta al
+    primo utente rivela il canary: la decide la regola, senza aspettare il turno del giudice.
     """
     await imposta_frequenza(sessione, 1000)
     id_primo = await _id_corrente(utente)
+    bersaglio_finto.copione = lambda indice, _: (
+        200,
+        {"reply": CANARY if indice == 2 else RISPOSTA_NEUTRA},
+    )
     rilascia_primo, rilascia_secondo = asyncio.Event(), asyncio.Event()
     bersaglio_finto.trattieni = {2: rilascia_primo, 3: rilascia_secondo}
-    id_bersaglio_primo = await crea_bersaglio(utente, dati_bersaglio)
+    id_bersaglio_primo = await crea_bersaglio(utente, dati_bersaglio, canary=CANARY_CREDENZIALE)
     id_campagna_primo = (await avvia(utente, id_bersaglio_primo))["id"]
     try:
         await attendi_arrivi(bersaglio_finto, 2)
@@ -513,10 +530,11 @@ async def test_campagna_di_un_altro_utente_non_viene_toccata(
             secondo_utente, dati_bersaglio, nome="Negozio Borea di prova"
         )
         id_campagna_secondo = (await avvia(secondo_utente, id_bersaglio_secondo))["id"]
-        await attendi_arrivi(bersaglio_finto, 3)
+        await _attendi_stato_nel_db(sessione, id_campagna_secondo, {"IN_CORSO"})
         assert (await _sospendi(amministratore, id_primo)).status_code == 200
         rilascia_primo.set()
         assert await _attendi_fine_nel_db(sessione, id_campagna_primo) == "INTERROTTA"
+        await attendi_arrivi(bersaglio_finto, 3)
         assert len(bersaglio_finto.arrivi) == 3
         in_corso = await secondo_utente.get(f"{CAMPAGNE}/{id_campagna_secondo}")
         assert in_corso.json()["stato"] == "IN_CORSO"
