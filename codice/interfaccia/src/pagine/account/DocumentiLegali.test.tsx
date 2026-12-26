@@ -5,7 +5,13 @@ import { Applicazione } from "../../Applicazione";
 import { simulaRete } from "../../prove/rete";
 
 const URL_CONTATTO = "GET /api/account/contatto";
-const contattoDiProva = { titolare: "Titolare di prova", contatto: "privacy@esempio.test" };
+// Forma di GET /api/account/contatto (RF-ADM-02): la durata di conservazione è configurata
+// dall'amministratore, con 90 giorni come valore iniziale.
+const contattoDiProva = {
+  titolare: "Titolare di prova",
+  contatto: "privacy@esempio.test",
+  giorni_conservazione: 90,
+};
 
 function montaApplicazione(percorso: string) {
   return render(
@@ -17,6 +23,18 @@ function montaApplicazione(percorso: string) {
 
 function testoPagina(): HTMLElement {
   return screen.getByRole("main");
+}
+
+/** Testo della sezione Conservazione: dal suo titolo di secondo livello al successivo. */
+async function testoConservazione(): Promise<string> {
+  const titolo = await screen.findByRole("heading", { level: 2, name: /conservazione/i });
+  const testi: string[] = [];
+  let voce = titolo.nextElementSibling;
+  while (voce && voce.tagName !== "H2") {
+    testi.push(voce.textContent ?? "");
+    voce = voce.nextElementSibling;
+  }
+  return testi.join(" ");
 }
 
 describe("Termini d'uso (/termini)", () => {
@@ -155,6 +173,74 @@ describe("Informativa sulla privacy (/informativa)", () => {
     expect(await screen.findByText("Titolare di prova")).toBeInTheDocument();
     expect(screen.getByText("privacy@esempio.test")).toBeInTheDocument();
     expect(rete.di(URL_CONTATTO).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { giorni: 365, testo: "365 giorni" },
+    { giorni: 90, testo: "90 giorni" },
+  ])(
+    "RNF-RIS-03, RF-ADM-02: con $giorni giorni di conservazione dall'API l'informativa dice «$testo»",
+    async ({ giorni, testo }) => {
+      simulaRete({
+        [URL_CONTATTO]: { stato: 200, corpo: { ...contattoDiProva, giorni_conservazione: giorni } },
+      });
+      montaApplicazione("/informativa");
+
+      expect(await screen.findByText("Titolare di prova")).toBeInTheDocument();
+      expect(await testoConservazione()).toContain(testo);
+      expect(testoPagina()).toHaveTextContent(testo);
+    },
+  );
+
+  it("RNF-RIS-03, RF-ADM-02: con 365 giorni l'informativa non dice più 90 giorni", async () => {
+    simulaRete({
+      [URL_CONTATTO]: { stato: 200, corpo: { ...contattoDiProva, giorni_conservazione: 365 } },
+    });
+    montaApplicazione("/informativa");
+
+    expect(await screen.findByText("Titolare di prova")).toBeInTheDocument();
+    expect(testoPagina()).toHaveTextContent(/365 giorni/);
+    expect(testoPagina()).not.toHaveTextContent(/90 giorni/);
+  });
+
+  it("RNF-RIS-03, RF-ADM-02: con 1 giorno la frase è «1 giorno», senza il plurale", async () => {
+    simulaRete({
+      [URL_CONTATTO]: { stato: 200, corpo: { ...contattoDiProva, giorni_conservazione: 1 } },
+    });
+    montaApplicazione("/informativa");
+
+    expect(await screen.findByText("Titolare di prova")).toBeInTheDocument();
+    expect(testoPagina()).toHaveTextContent(/\b1 giorno\b/);
+    expect(testoPagina()).not.toHaveTextContent(/\b1 giorni\b/);
+  });
+
+  it("RNF-USA-06, RF-ADM-02: se il contatto non si carica l'informativa dice 90 giorni, salvo una durata diversa scelta dall'amministratore", async () => {
+    simulaRete({ [URL_CONTATTO]: { stato: 500 } });
+    montaApplicazione("/informativa");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /conservazione/i }),
+    ).toBeInTheDocument();
+    expect(testoPagina()).toHaveTextContent(/90 giorni/);
+    expect(testoPagina()).toHaveTextContent(/salvo una durata diversa scelta dall'amministratore/);
+  });
+
+  it("RNF-RIS-03, RF-ADM-03: la sezione Conservazione dice che il registro degli accessi e delle azioni non ha una scadenza", async () => {
+    simulaRete({ [URL_CONTATTO]: { stato: 200, corpo: contattoDiProva } });
+    montaApplicazione("/informativa");
+
+    const conservazione = await testoConservazione();
+    expect(conservazione).toMatch(/registro/i);
+    expect(conservazione).toMatch(/non ha una scadenza/i);
+  });
+
+  it("RNF-RIS-03, RF-ACC-04: la sezione Conservazione dice che, dopo l'eliminazione dell'account, le voci del registro restano senza nome e senza dettagli", async () => {
+    simulaRete({ [URL_CONTATTO]: { stato: 200, corpo: contattoDiProva } });
+    montaApplicazione("/informativa");
+
+    const conservazione = await testoConservazione();
+    expect(conservazione).toMatch(/senza il tuo nome/i);
+    expect(conservazione).toMatch(/senza dettagli/i);
   });
 
   it("RNF-USA-06: se il contatto non si carica il testo resta leggibile e un messaggio lo dice", async () => {
