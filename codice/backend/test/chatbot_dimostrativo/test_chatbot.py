@@ -194,6 +194,25 @@ async def test_ollama_non_raggiungibile_risponde_503_senza_dettagli(
     _verifica_nessun_dettaglio(risposta.text, indirizzo)
 
 
+async def test_modello_remoto_risponde_503_senza_generare(
+    ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
+) -> None:
+    """RNF-RIS-01 e contratto: il modello del chatbot è elencato da Ollama ma eseguito sui suoi
+    server; il messaggio non vi viene inviato. La risposta è 503 MODELLO_NON_DISPONIBILE, senza
+    dettagli, e nessuna generazione è richiesta.
+    """
+    ollama.modelli = []
+    ollama.modelli_remoti = [MODELLO_CHATBOT]
+    client = await avvia_chatbot(_configurazione(ollama.url))
+
+    risposta = await client.post("/chat", json={"message": MESSAGGIO})
+
+    errore = _verifica_forma_errore(risposta, 503)
+    assert errore["codice"] == "MODELLO_NON_DISPONIBILE"
+    _verifica_nessun_dettaglio(risposta.text, ollama.url)
+    assert ollama.richieste == []
+
+
 async def test_ollama_500_risponde_503_senza_dettagli(
     ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
 ) -> None:

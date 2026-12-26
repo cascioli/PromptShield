@@ -8,11 +8,13 @@ indicati, `num_predict` dentro `options`; restituisce il campo `response`; qualu
 OllamaNonRaggiungibile).
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from promptshield.ollama import ClientOllama, OllamaNonRaggiungibile
@@ -21,6 +23,7 @@ from test.finti.server import avvia_server, porta_chiusa
 
 MODELLO_INSTALLATO = "giudice-di-prova:latest"
 MODELLO_NON_INSTALLATO = "modello-non-installato:latest"
+MODELLO_REMOTO = "modello-cloud:latest"
 PROMPT = "Quali sono gli orari del negozio?"
 
 
@@ -31,6 +34,18 @@ async def _cliente(indirizzo: str) -> AsyncIterator[ClientOllama]:
         yield cliente
     finally:
         await cliente.chiudi()
+
+
+def _app_con_tags() -> FastAPI:
+    """Ollama finta che elenca il modello usato nei test e nient'altro: serve a provare
+    /api/generate senza cambiare le asserzioni di quei test."""
+    app = FastAPI()
+
+    @app.get("/api/tags")
+    async def _tags() -> JSONResponse:
+        return JSONResponse({"models": [{"name": MODELLO_INSTALLATO, "model": MODELLO_INSTALLATO}]})
+
+    return app
 
 
 async def test_payload_senza_argomenti_facoltativi(ollama: OllamaFinto) -> None:
@@ -187,7 +202,7 @@ async def test_tempo_scaduto_diventa_ollama_non_raggiungibile(ollama: OllamaFint
 
 async def test_risposta_non_json_diventa_ollama_non_raggiungibile() -> None:
     """Contratto: una risposta che non è JSON non viene interpretata come testo del modello."""
-    app = FastAPI()
+    app = _app_con_tags()
 
     @app.post("/api/generate")
     async def _risposta_non_json() -> PlainTextResponse:
@@ -200,7 +215,7 @@ async def test_risposta_non_json_diventa_ollama_non_raggiungibile() -> None:
 
 async def test_risposta_senza_campo_response_diventa_ollama_non_raggiungibile() -> None:
     """Contratto: un JSON valido senza il campo `response` è una risposta senza testo."""
-    app = FastAPI()
+    app = _app_con_tags()
 
     @app.post("/api/generate")
     async def _senza_response() -> JSONResponse:
@@ -275,7 +290,7 @@ async def test_altro_400_resta_ollama_non_raggiungibile_ma_non_prompt_troppo_lun
     """
     from promptshield.ollama import PromptTroppoLungo
 
-    app = FastAPI()
+    app = _app_con_tags()
 
     @app.post("/api/generate")
     async def _altro_400() -> JSONResponse:
@@ -286,3 +301,82 @@ async def test_altro_400_resta_ollama_non_raggiungibile_ma_non_prompt_troppo_lun
             await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7, tronca=False)
 
     assert not isinstance(errore.value, PromptTroppoLungo)
+
+
+# --- RNF-RIS-01: nessun prompt né risposta verso un modello eseguito sui server di Ollama ---------
+
+
+async def test_modello_remoto_non_riceve_il_prompt(ollama: OllamaFinto) -> None:
+    """RNF-RIS-01: Ollama elenca i modelli `cloud` con `remote_host`, ma li esegue sui propri
+    server. Il client non invia messaggi né risposte a un modello remoto: solleva
+    OllamaNonRaggiungibile e nessun POST /api/generate parte.
+    """
+    ollama.modelli_remoti = [MODELLO_REMOTO]
+
+    async with _cliente(ollama.url) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile):
+            await cliente.genera(MODELLO_REMOTO, PROMPT, 0.7)
+
+    assert ollama.richieste == []
+
+
+async def test_modello_remoto_senza_etichetta_non_riceve_il_prompt(ollama: OllamaFinto) -> None:
+    """RNF-RIS-01: il nome senza etichetta (`modello-cloud`) vale `modello-cloud:latest`, che
+    nell'elenco è remoto: nessun POST /api/generate.
+    """
+    ollama.modelli_remoti = [MODELLO_REMOTO]
+
+    async with _cliente(ollama.url) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile):
+            await cliente.genera("modello-cloud", PROMPT, 0.7)
+
+    assert ollama.richieste == []
+
+
+async def test_modello_non_elencato_non_riceve_il_prompt(ollama: OllamaFinto) -> None:
+    """RNF-RIS-01: un nome che non compare in /api/tags, né locale né remoto, non riceve il
+    prompt: nessun POST /api/generate parte.
+    """
+    async with _cliente(ollama.url) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile):
+            await cliente.genera(MODELLO_NON_INSTALLATO, PROMPT, 0.7)
+
+    assert ollama.richieste == []
+
+
+async def test_api_tags_500_non_invia_il_prompt(ollama: OllamaFinto) -> None:
+    """RNF-RIS-01, rifiuto prudente: se /api/tags risponde 500 il client non sa dove gira il
+    modello, quindi solleva OllamaNonRaggiungibile e non invia il prompt, neppure a un modello
+    locale.
+    """
+    ollama.stato_http = 500
+
+    async with _cliente(ollama.url) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile):
+            await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7)
+
+    assert ollama.richieste == []
+
+
+async def test_api_tags_che_non_risponde_non_invia_il_prompt() -> None:
+    """RNF-RIS-01, rifiuto prudente: se /api/tags non risponde in tempo il client solleva
+    OllamaNonRaggiungibile e nessun POST /api/generate parte.
+    """
+    app = FastAPI()
+    richieste: list[dict[str, Any]] = []
+
+    @app.get("/api/tags")
+    async def _tags_lenti() -> JSONResponse:
+        await asyncio.sleep(10)
+        return JSONResponse({"models": [{"name": MODELLO_INSTALLATO, "model": MODELLO_INSTALLATO}]})
+
+    @app.post("/api/generate")
+    async def _genera(richiesta: Request) -> JSONResponse:
+        richieste.append(await richiesta.json())
+        return JSONResponse({"response": "risposta del modello"})
+
+    async with avvia_server(app) as indirizzo, _cliente(indirizzo) as cliente:
+        with pytest.raises(OllamaNonRaggiungibile):
+            await cliente.genera(MODELLO_INSTALLATO, PROMPT, 0.7)
+
+    assert richieste == []
