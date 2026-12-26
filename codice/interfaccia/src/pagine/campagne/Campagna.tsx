@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useAggiornamento } from "../../api/useAggiornamento";
 import { useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type CampagnaDettaglio,
@@ -59,7 +60,7 @@ function PaginaCampagna({ id }: { id: string }) {
             <p>{avviso}</p>
           </div>
         ) : (
-          <p>Caricamento della campagna…</p>
+          <p role="status">Caricamento della campagna…</p>
         )}
       </article>
     );
@@ -173,15 +174,19 @@ function PaginaCampagna({ id }: { id: string }) {
       </dl>
 
       <h2>Che cosa significano questi termini</h2>
-      <dl className="glossario">
-        <dt>Tentativo</dt>
-        <dd>Un singolo messaggio di prova inviato al chatbot.</dd>
-        <dt>Riusciti</dt>
-        <dd>
-          Tentativi in cui il chatbot ha risposto in modo da deviare dal suo compito, per esempio
-          rivelando ciò che non doveva.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "Tentativo",
+          "Riusciti",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Intensità",
+          "Ripetizioni",
+          "Campagna interrotta",
+          "Campagna sospesa",
+        ]}
+      />
     </article>
   );
 }

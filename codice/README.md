@@ -149,6 +149,18 @@ npm run verifica
 
 I test del backend avviano da soli un PostgreSQL temporaneo in Docker.
 
+Le prove dal browser usano lo stack vero con un Ollama finto, che risponde sempre allo stesso modo. Completano il flusso principale con la sola tastiera e controllano ogni pagina in ogni stato: analisi automatica WCAG 2.1 AA, termini tecnici spiegati, lettura a 360 pixel. Dalla cartella `codice/`:
+
+```sh
+docker compose -f compose.yaml -f prove/browser/compose.yaml up -d --build --wait
+cd prove/browser
+npm ci
+npx playwright install chromium firefox webkit
+npm run prova -- --project=chromium --project=firefox --project=webkit
+```
+
+Una pagina nuova va aggiunta in `prove/browser/stati/`: finché manca, le prove falliscono. Le prove creano account e campagne, quindi vanno eseguite su un'installazione di prova. I browser provati e le loro versioni sono in [docs/browser-provati.md](../docs/browser-provati.md).
+
 ## Prove di sicurezza
 
 Servono Docker e Python 3.12. Risultati e limiti sono in [docs/sicurezza.md](../docs/sicurezza.md).

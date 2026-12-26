@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
 import { useInvio, vaiAlPrimoErrore } from "./useInvio";
@@ -124,6 +125,7 @@ export function Impostazioni() {
           <ModuloModello modelloAttuale={limiti.dati.modello_giudice} />
         </>
       )}
+      <Glossario termini={["Giudice", "Ollama", "Gravità"]} />
     </Sottopagina>
   );
 }

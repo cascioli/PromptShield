@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoArea, CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { GruppoCanary, type RigaCanary } from "./CampiCanary";
 import { DatiSalvati } from "./DatiSalvati";
@@ -280,6 +281,7 @@ function ModuloBersaglio({ salvato }: { salvato?: Bersaglio }) {
             setSostituisce={setSostituisceSystemPrompt}
           />
         )}
+        {conservaSystemPrompt && <Glossario termini={["System prompt"]} />}
         {!conservaSystemPrompt && (
           <CampoArea
             name="system_prompt"

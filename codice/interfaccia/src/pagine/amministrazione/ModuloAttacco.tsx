@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoArea, CampoScelta, CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { CATEGORIE, ETICHETTA_CATEGORIA } from "../campagne/comune";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
@@ -52,6 +53,15 @@ export function ModuloAttacco() {
       }
     >
       {id ? <ModificaAttacco id={id} /> : <Modulo />}
+      <Glossario
+        termini={[
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Livello di forza",
+          "OWASP",
+        ]}
+      />
     </Sottopagina>
   );
 }

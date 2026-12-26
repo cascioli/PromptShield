@@ -1,6 +1,7 @@
 import { type FormEvent, useRef, useState } from "react";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoArea, CampoScelta, CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
 import { useInvio } from "./useInvio";
@@ -90,6 +91,7 @@ export function Trasformazioni() {
       )}
 
       {elenco.fase === "pronto" && <ModuloTrasformazioni iniziali={elenco.dati} />}
+      <Glossario termini={["Trasformazione", "Base64"]} />
     </Sottopagina>
   );
 }

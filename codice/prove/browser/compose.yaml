@@ -1,0 +1,44 @@
+# Da aggiungere allo stack per le prove dal browser: un Ollama finto, con risposte sempre uguali.
+# Uso, dalla cartella codice/:
+#   docker compose -f compose.yaml -f prove/browser/compose.yaml up -d --build --wait
+services:
+  ollama-finto:
+    build: backend
+    image: ${COMPOSE_PROJECT_NAME:-promptshield}-backend
+    command:
+      [
+        "uvicorn",
+        "ollama_finto:app",
+        "--app-dir",
+        "/finto",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "11434",
+        "--no-access-log",
+      ]
+    environment:
+      MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
+      MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+    volumes:
+      - ./prove/browser/ollama_finto.py:/finto/ollama_finto.py:ro
+    networks: [esterna, modelli]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/tags', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_interval: 1s
+      start_period: 20s
+
+  backend: &con_ollama_finto
+    environment:
+      OLLAMA_URL: http://ollama-finto:11434
+
+  chatbot: *con_ollama_finto

@@ -89,7 +89,7 @@ def leggi_foglio(contenuto: str, codici: Collection[uuid.UUID]) -> FoglioLetto:
     if mancanti:
         elenco = ", ".join(f"«{c}»" for c in mancanti)
         raise FoglioNonValido(
-            f"Nell'intestazione manca la colonna {elenco}: il foglio deve avere le colonne "
+            f"Nella prima riga manca la colonna {elenco}: il foglio deve avere le colonne "
             "codice, etichetta e autore, come nel foglio esportato."
         )
 

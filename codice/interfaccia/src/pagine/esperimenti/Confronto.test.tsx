@@ -273,7 +273,7 @@ describe("Pagina dell'esperimento: intestazione e dati (UC-30, RF-DEM-03)", () =
     montaPagina();
 
     await attendiPagina();
-    // Il titolo della scheda cambia subito dopo la comparsa dell'intestazione
+    // Il titolo cambia dopo il disegno della pagina: si aspetta, non si legge subito
     await waitFor(() => expect(document.title).toBe(`${NOME_ESPERIMENTO} - PromptShield`));
   });
 

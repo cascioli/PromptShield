@@ -26,7 +26,9 @@ body {
   margin: 0;
 }
 
-:focus-visible {
+/* In un campo data il fuoco va anche sul pulsante del calendario, che è dentro il campo. */
+:focus-visible,
+input[type="date"]:focus-within {
   outline: 3px solid var(--accento);
   outline-offset: 2px;
 }
@@ -260,6 +262,8 @@ button.pericolo:hover {
 
 /* Le tabelle sono in un contenitore a scorrimento: a 360 px le colonne vanno a capo, non si perde nulla. */
 .tabella-scorrevole {
+  /* Contiene anche il testo per i lettori di schermo, che altrimenti allargherebbe la pagina. */
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
 }

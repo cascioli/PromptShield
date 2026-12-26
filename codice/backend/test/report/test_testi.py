@@ -64,6 +64,10 @@ GLOSSARIO_RICHIESTO = {
     "prompt injection": ("prompt injection",),
     "canary o l'etichetta che lo sostituisce": ("canary", "rivelat"),
     "system prompt": ("system prompt",),
+    "informazioni sensibili": ("informazioni sensibili",),
+    "contesto nascosto": ("contesto nascosto",),
+    "ripetizioni": ("ripetizion",),
+    "campagna interrotta": ("interrotta",),
 }
 
 

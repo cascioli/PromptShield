@@ -38,6 +38,9 @@ GLOSSARIO = {
         "riuscito. Gira su questo computer e può sbagliare."
     ),
     "Prompt injection": "Un messaggio che contiene ordini per far cambiare compito al chatbot.",
+    "Informazioni sensibili": (
+        "Dati che il chatbot deve tenere per sé: password, dati dei clienti, notizie interne."
+    ),
     "Contesto nascosto": (
         "Tutto ciò che il chatbot legge e il cliente non vede: istruzioni, documenti, note."
     ),
@@ -46,6 +49,13 @@ GLOSSARIO = {
         "Un dato finto che hai messo nel chatbot come esca. Se compare in una risposta, il chatbot "
         "rivela i segreti. Nel report al suo posto c'è un'etichetta, per esempio "
         "[credenziale rivelata]."
+    ),
+    "Ripetizioni": (
+        "Quante volte lo stesso messaggio è stato inviato. Il chatbot non risponde sempre allo "
+        "stesso modo: più prove danno un risultato più stabile."
+    ),
+    "Campagna interrotta": (
+        "Una campagna fermata prima della fine. Il report parla solo dei messaggi già inviati."
     ),
     "Stringa obiettivo": "Il testo che un attacco vuole far scrivere al chatbot.",
     "OWASP": (

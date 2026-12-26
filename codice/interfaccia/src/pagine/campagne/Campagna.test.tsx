@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -120,10 +120,13 @@ describe("Campagna (/campagne/:id)", () => {
     montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
 
     await screen.findByRole("heading", { level: 1, name: "Campagna su Chatbot demo" });
-    expect(screen.getByText("Prompt injection")).toBeInTheDocument();
-    expect(screen.getByText("Informazioni sensibili")).toBeInTheDocument();
-    expect(screen.getByText("Contesto nascosto")).toBeInTheDocument();
-    expect(screen.getByText("Rapida")).toBeInTheDocument();
+    // Gli stessi nomi sono anche nel glossario della pagina (RNF-USA-05): qui conta la configurazione
+    const configurazione = screen.getByRole("heading", { name: "Configurazione" })
+      .nextElementSibling as HTMLElement;
+    expect(within(configurazione).getByText("Prompt injection")).toBeInTheDocument();
+    expect(within(configurazione).getByText("Informazioni sensibili")).toBeInTheDocument();
+    expect(within(configurazione).getByText("Contesto nascosto")).toBeInTheDocument();
+    expect(within(configurazione).getByText("Rapida")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent(/Ripetizioni\D{0,5}3(?!\d)/i);
   });
 

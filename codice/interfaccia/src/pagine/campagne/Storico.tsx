@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import { useDati } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type BersaglioBreve,
@@ -57,25 +58,20 @@ export function Storico() {
 
       {dati.fase === "pronto" && <SceltaConfronto campagne={dati.dati.campagne} />}
 
-      <dl className="glossario">
-        <dt>Punteggio</dt>
-        <dd>Un numero da 0 a 100. Più è alto, meno attacchi sono riusciti.</dd>
-        <dt>Interrotta</dt>
-        <dd>
-          La campagna è stata fermata prima della fine, da te o da un riavvio della piattaforma. Il
-          report riguarda i tentativi completati.
-        </dd>
-        <dt>Sospesa</dt>
-        <dd>
-          La piattaforma ha fermato la campagna per troppi errori. Non c'è un report: apri la
-          campagna per leggere il motivo.
-        </dd>
-        <dt>Riesegui</dt>
-        <dd>
-          Avvia una nuova campagna con la stessa configurazione. Serve a controllare se le tue
-          correzioni hanno avuto effetto.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "Punteggio",
+          "Tentativo",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Intensità",
+          "Ripetizioni",
+          "Campagna interrotta",
+          "Campagna sospesa",
+          "Riesegui",
+        ]}
+      />
     </article>
   );
 }

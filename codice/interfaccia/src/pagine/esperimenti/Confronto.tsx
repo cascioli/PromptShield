@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import { useAggiornamento } from "../../api/useAggiornamento";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   CATEGORIE,
@@ -87,6 +88,30 @@ export function Confronto() {
           )}
         </>
       )}
+      <Glossario
+        termini={[
+          "Configurazione di difesa",
+          "Prompt rinforzato",
+          "Sandwich",
+          "Spotlighting",
+          "Filtro dell'input",
+          "Filtro dell'output",
+          "System prompt",
+          "Canary",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Livello di forza",
+          "Intensità",
+          "Ripetizioni",
+          "Seme",
+          "Tentativo",
+          "Non determinato",
+          "Campagna interrotta",
+          "Campagna sospesa",
+          "CSV",
+        ]}
+      />
     </article>
   );
 }
@@ -142,7 +167,8 @@ function TabellaAsr({ righe }: { righe: RigaTabella[] }) {
   );
 
   return (
-    <div className="tabella-scorrevole">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
+    <section className="tabella-scorrevole" aria-label="Tabella dei risultati" tabIndex={0}>
       <table
         className="tabella tabella-asr"
         aria-label="ASR per configurazione, categoria e livello di forza"
@@ -192,7 +218,7 @@ function TabellaAsr({ righe }: { righe: RigaTabella[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 

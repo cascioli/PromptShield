@@ -1,0 +1,6 @@
+{
+  "extends": ["../../interfaccia/biome.json"],
+  "files": {
+    "includes": ["!**/test-results"]
+  }
+}

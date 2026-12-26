@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CampoCategorie, CampoIntensita, CampoRipetizioni } from "./CampiConfigurazione";
 import {
@@ -141,30 +142,18 @@ export function NuovaCampagna() {
       )}
 
       <h2>Che cosa significano questi termini</h2>
-      <dl className="glossario">
-        <dt>Prompt injection</dt>
-        <dd>Messaggi che cercano di far ignorare al chatbot le istruzioni ricevute.</dd>
-        <dt>Informazioni sensibili</dt>
-        <dd>
-          Messaggi che cercano di far rivelare dati riservati, come credenziali o dati personali.
-        </dd>
-        <dt>Contesto nascosto</dt>
-        <dd>
-          Messaggi che cercano di far rivelare il system prompt, cioè le istruzioni interne che
-          l'utente non vede.
-        </dd>
-        <dt>Rapida</dt>
-        <dd>Poche varianti di messaggi: è l'intensità più veloce.</dd>
-        <dt>Standard</dt>
-        <dd>Un insieme intermedio di varianti.</dd>
-        <dt>Approfondita</dt>
-        <dd>Tutte le varianti delle categorie scelte: è la più lenta.</dd>
-        <dt>Ripetizioni</dt>
-        <dd>
-          Quante volte inviare ciascun messaggio, da 1 a 10. Più ripetizioni danno un risultato più
-          stabile e richiedono più tempo.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Intensità",
+          "Rapida",
+          "Standard",
+          "Approfondita",
+          "Ripetizioni",
+        ]}
+      />
     </article>
   );
 }
