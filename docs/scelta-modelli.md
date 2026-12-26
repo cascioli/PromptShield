@@ -87,7 +87,7 @@ Le informazioni sensibili partono da un ASR basso, 18 %: su questa categoria l'e
 
 ## Durata dell'esperimento completo
 
-Sono 2.100 tentativi: 7 configurazioni, 100 varianti, 3 ripetizioni.
+Sono 2.100 tentativi: 7 configurazioni, 100 varianti, 3 ripetizioni. Queste sono le stime fatte prima; su GPU l'esecuzione vera è durata [34 minuti e 38 secondi](esperimento.md).
 
 | Macchina | Stima | Da dove viene |
 | --- | --- | --- |

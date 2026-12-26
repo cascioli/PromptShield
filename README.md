@@ -20,6 +20,7 @@ Serve Docker con Compose. Dopo aver compilato un file di configurazione, un solo
 | `diagrammi-uml/` | Casi d'uso, classi e diagrammi di sequenza |
 | `relazione/` | Relazione finale (in redazione) |
 | `docs/` | Indicazioni di consegna, indice delle fonti e materiali per il test con gli utenti |
+| `dati/` | [Dati dell'esperimento sulle difese](dati/README.md), con i [risultati](docs/esperimento.md) |
 | `codice/` | Codice sorgente, con le [istruzioni di avvio](codice/README.md) |
 
 I documenti dell'analisi e della progettazione sono stati prodotti tra novembre e dicembre 2026 e importati in questo repository il 25 dicembre 2026.

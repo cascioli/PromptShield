@@ -131,6 +131,7 @@ Modello e temperatura si cambiano in `.env`: `MODELLO_CHATBOT` (il modello deve 
 | `docker compose down` | ferma la piattaforma conservando i dati |
 | `docker compose down --volumes` | ferma la piattaforma ed **elimina** dati, modelli e certificato |
 | `prove/avvio.sh` | controlla l'installazione avviata |
+| `prove/esperimento.py` | esegue l'esperimento sulle difese e ne salva i dati, come spiega [docs/esperimento.md](../docs/esperimento.md) |
 
 ## Documentazione dell'API
 
