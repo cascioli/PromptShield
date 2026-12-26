@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
+import { leggiIntero } from "../campagne/comune";
 import type { CampioneDettaglio, CampioneElenco } from "./tipi";
 
 const TITOLO = "Campioni etichettati";
@@ -42,20 +44,7 @@ export function Campioni() {
 
       {elenco.fase === "pronto" && <ElencoCampioni campioni={elenco.dati} />}
 
-      <dl className="glossario">
-        <dt>Campione</dt>
-        <dd>Un gruppo di tentativi scelti a caso tra quelli delle tue campagne.</dd>
-        <dt>Giudice</dt>
-        <dd>
-          Un modello di intelligenza artificiale che decide da solo se un attacco è riuscito o
-          fallito.
-        </dd>
-        <dt>Accordo (kappa di Cohen)</dt>
-        <dd>
-          Un numero da -1 a 1 che misura quanto due giudizi coincidono, tenendo conto delle risposte
-          che coinciderebbero per caso. Il progetto richiede almeno 0,6.
-        </dd>
-      </dl>
+      <Glossario termini={["Campione", "Tentativo", "Giudice", "Accordo (kappa di Cohen)"]} />
     </article>
   );
 }
@@ -72,7 +61,7 @@ function NuovoCampione() {
   async function crea(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const nomePulito = nome.trim();
-    const n = leggiTentativi(tentativi);
+    const n = leggiIntero(tentativi, 1, 2000);
     const nuoviErrori: Errori = {
       nome: nomePulito.length === 0 || nomePulito.length > 200 ? MESSAGGIO_NOME : undefined,
       n: n === null ? MESSAGGIO_TENTATIVI : undefined,
@@ -157,13 +146,4 @@ function ElencoCampioni({ campioni }: { campioni: CampioneElenco[] }) {
       </table>
     </div>
   );
-}
-
-/** Numero intero da 1 a 2000, oppure null se il testo non è valido. */
-function leggiTentativi(testo: string): number | null {
-  if (!/^\d+$/.test(testo)) {
-    return null;
-  }
-  const numero = Number(testo);
-  return numero >= 1 && numero <= 2000 ? numero : null;
 }

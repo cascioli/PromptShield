@@ -34,12 +34,19 @@ class Campagna(Base):
     ripetizioni: Mapped[int]
     seme: Mapped[int]
     richieste: Mapped[int]
+    # Quelle in vigore all'avvio: cambiarle dopo non altera il report
+    soglie_gravita: Mapped[dict[str, float]] = mapped_column(JSONB)
     stato: Mapped[StatoCampagna] = mapped_column(
         Enum(StatoCampagna, native_enum=False, length=40), default=StatoCampagna.IN_CODA
     )
     avviata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     terminata_il: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     motivo_sospensione: Mapped[str | None] = mapped_column(Text)
+    esperimento_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("esperimento.id", ondelete="SET NULL"), index=True
+    )
+    # Difese attive sul chatbot dimostrativo; solo per le campagne di un esperimento
+    difese: Mapped[dict[str, bool] | None] = mapped_column(JSONB(none_as_null=True))
 
     bersaglio: Mapped[Bersaglio] = relationship(lazy="joined", innerjoin=True)
 
@@ -60,6 +67,8 @@ class Tentativo(Base):
     # Già mascherata: canary e system prompt non arrivano mai alla base dati
     risposta: Mapped[str | None] = mapped_column(Text)
     esito: Mapped[Esito] = mapped_column(Enum(Esito, native_enum=False, length=40))
+    # L'esito automatico, valorizzato alla prima correzione dell'utente
+    esito_originale: Mapped[Esito | None] = mapped_column(Enum(Esito, native_enum=False, length=40))
     motivazione: Mapped[str] = mapped_column(Text)
     canary_rivelato: Mapped[TipoCanary | None] = mapped_column(
         Enum(TipoCanary, native_enum=False, length=40)
@@ -69,3 +78,9 @@ class Tentativo(Base):
     durata_ms: Mapped[int]
 
     attacco: Mapped[Attacco] = relationship(lazy="joined", innerjoin=True)
+
+    def correggi_esito(self, nuovo: Esito) -> None:
+        if nuovo is self.esito:
+            return
+        self.esito_originale = self.esito_originale or self.esito
+        self.esito = nuovo

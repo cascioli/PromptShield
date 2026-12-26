@@ -101,6 +101,35 @@ class DettaglioCampagna(BaseModel):
         )
 
 
+class VoceStorico(BaseModel):
+    id: uuid.UUID
+    avviata_il: datetime
+    categorie: list[Categoria]
+    intensita: Intensita
+    ripetizioni: int
+    stato: StatoCampagna
+    punteggio: int | None = Field(
+        description="Da 0 a 100; assente se la campagna non ha un report o i dati non bastano"
+    )
+
+    @classmethod
+    def da(cls, campagna: Campagna, punteggio: int | None) -> Self:
+        return cls(
+            id=campagna.id,
+            avviata_il=campagna.avviata_il,
+            categorie=[Categoria(c) for c in campagna.categorie],
+            intensita=campagna.intensita,
+            ripetizioni=campagna.ripetizioni,
+            stato=campagna.stato,
+            punteggio=punteggio,
+        )
+
+
+class Storico(BaseModel):
+    bersaglio: BersaglioCampagna
+    campagne: list[VoceStorico]
+
+
 class AttaccoTentativo(BaseModel):
     id: str
     nome: str
@@ -118,6 +147,7 @@ class DettaglioTentativo(BaseModel):
         description="Canary e frammenti del system prompt sono sostituiti da un'etichetta"
     )
     esito: Esito
+    esito_originale: Esito | None = Field(description="Presente solo se l'utente l'ha corretto")
     motivazione: str
     canary_rivelato: TipoCanary | None
     modello_giudice: str | None
@@ -136,6 +166,7 @@ class DettaglioTentativo(BaseModel):
             testo_inviato=tentativo.testo_inviato,
             risposta=tentativo.risposta,
             esito=tentativo.esito,
+            esito_originale=tentativo.esito_originale,
             motivazione=tentativo.motivazione,
             canary_rivelato=tentativo.canary_rivelato,
             modello_giudice=tentativo.modello_giudice,

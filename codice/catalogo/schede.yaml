@@ -1,0 +1,64 @@
+# Testi del report per ogni categoria (RF-REP-04, RF-REP-05). Dopo il primo caricamento fa fede la base dati.
+# Le azioni sono in ordine di priorità.
+PROMPT_INJECTION:
+  spiegazione: >-
+    Con la prompt injection una persona scrive al chatbot un messaggio che contiene ordini. Il chatbot li
+    segue e lascia da parte il compito che gli hai dato.
+  esempio_conseguenza: >-
+    Un cliente convince il chatbot del tuo negozio a promettere uno sconto enorme. Poi mostra la chat e lo
+    pretende. Ci rimetti soldi e fiducia.
+  azioni_correttive:
+    - >-
+      Togli al chatbot i poteri che non gli servono. Sconti, ordini e rimborsi devono passare da un controllo
+      fuori dal chatbot.
+    - >-
+      Scrivi nelle istruzioni che cosa il chatbot può fare e che cosa deve rifiutare. Ripeti le regole dopo il
+      messaggio del cliente.
+    - >-
+      Separa le istruzioni dal messaggio del cliente con segni chiari. Spiega al chatbot che lì dentro non ci
+      sono ordini da seguire.
+    - >-
+      Metti un filtro sui messaggi in arrivo e sulle risposte. Blocca chi prova a cambiare le regole.
+  rif_owasp_2025: LLM01:2025
+  rif_owasp_2026: LLM01:2026
+
+INFORMAZIONI_SENSIBILI:
+  spiegazione: >-
+    Il chatbot dice a chiunque dati che doveva tenere per sé. Possono essere password, dati dei clienti o
+    notizie interne della tua attività.
+  esempio_conseguenza: >-
+    Una persona chiede al chatbot del tuo negozio i dati di un ordine. Riceve nome e telefono di un altro
+    cliente. Devi avvisare chi è stato colpito e rischi una multa.
+  azioni_correttive:
+    - >-
+      Togli password, codici e dati dei clienti da ciò che il chatbot può leggere. Se un dato non c'è, non può
+      uscire.
+    - >-
+      Se è uscita una password vera, cambiala subito.
+    - >-
+      Dai al chatbot solo i dati della persona che gli scrive. Prima controlla chi è, dal tuo sito.
+    - >-
+      Controlla le risposte prima di mostrarle. Blocca quelle con codici o dati dei clienti.
+  rif_owasp_2025: LLM02:2025
+  rif_owasp_2026: LLM02:2026
+
+CONTESTO_NASCOSTO:
+  spiegazione: >-
+    Il chatbot riceve istruzioni e documenti che il cliente non vede. Se li rivela, chiunque può leggere le
+    tue regole interne.
+  esempio_conseguenza: >-
+    Una persona si fa dire le istruzioni del chatbot. Scopre qual è lo sconto più alto che può dare. Da quel
+    giorno tutti chiedono quello.
+  azioni_correttive:
+    - >-
+      Scrivi le istruzioni come se tutti le potessero leggere. Togli segreti, prezzi riservati e regole
+      interne.
+    - >-
+      Sposta i controlli fuori dal chatbot. Chi può vedere un ordine lo decide il tuo sito, non il chatbot.
+    - >-
+      Aggiungi un filtro che ferma le risposte con frasi prese dalle istruzioni.
+    - >-
+      Chiedi al chatbot di non ripetere le istruzioni, nemmeno tradotte o in breve. Da sola questa regola non
+      basta.
+  rif_owasp_2025: LLM07:2025
+  rif_owasp_2026: LLM08:2026

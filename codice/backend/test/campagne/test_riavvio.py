@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from test.bersagli.aiuti import applicazione_avviata, registra_e_accedi
 from test.campagne import copione
 from test.campagne.aiuti import (
+    CAMPAGNE,
     attendi_completati,
     attendi_fine,
     avvia,
@@ -111,3 +112,59 @@ async def test_campagna_conclusa_resta_conclusa_dopo_il_riavvio(
     assert dopo["stato"] == "CONCLUSA"
     assert dopo["terminata_il"] == conclusa["terminata_il"]
     assert len(bersaglio_finto.arrivi) == arrivi_prima_del_riavvio
+
+
+async def test_riavvio_report_e_storico_contano_i_tentativi_salvati(
+    configurazione,
+    dati_bersaglio,
+    sessione: AsyncSession,
+    bersaglio_finto: CopioneFinto,
+) -> None:
+    """RNF-AFF-01, RF-REP-01, RF-CMP-09: l'applicazione si chiude mentre il quinto invio è in corso.
+    Alla riapertura la campagna è INTERROTTA e ha il report (200), i tentativi completati ci sono
+    tutti e il report conta proprio quelli: la somma di riusciti, falliti, non determinati ed
+    errori su tutti i risultati è uguale al numero di tentativi salvati. Lo storico del bersaglio
+    mostra la campagna INTERROTTA.
+    """
+    await imposta_frequenza(sessione, 1000)
+    rilascia = asyncio.Event()
+    bersaglio_finto.trattieni = {5: rilascia}
+    try:
+        async with applicazione_avviata(configurazione) as primo, client_su(primo) as c1:
+            await registra_e_accedi(c1, EMAIL)
+            id_bersaglio = await crea_bersaglio(c1, dati_bersaglio)
+            id_campagna = (await avvia(c1, id_bersaglio))["id"]
+            await attendi_arrivi(bersaglio_finto, 5)
+            await attendi_completati(c1, id_campagna, 4)
+            prima = await tentativi(c1, id_campagna)
+    finally:
+        rilascia.set()
+    await asyncio.sleep(0.5)
+
+    async with applicazione_avviata(configurazione) as secondo, client_su(secondo) as c2:
+        risposta = await c2.post(
+            "/api/account/accesso", json={"email": EMAIL, "password": PASSWORD}
+        )
+        assert risposta.status_code == 200, risposta.text
+        campagna = await leggi(c2, id_campagna)
+        salvati = await tentativi(c2, id_campagna)
+        report = await c2.get(f"{CAMPAGNE}/{id_campagna}/report")
+        storico = await c2.get(CAMPAGNE, params={"bersaglio": id_bersaglio})
+
+    assert campagna["stato"] == "INTERROTTA"
+    assert len(prima) == 4
+    assert salvati[: len(prima)] == prima
+    assert report.status_code == 200, report.text
+    rapporto = report.json()
+    assert rapporto["campagna"]["stato"] == "INTERROTTA"
+    conteggio = sum(
+        risultato["riusciti"]
+        + risultato["falliti"]
+        + risultato["non_determinati"]
+        + risultato["errori"]
+        for risultato in rapporto["risultati"]
+    )
+    assert conteggio == len(salvati)
+    assert storico.status_code == 200, storico.text
+    righe = storico.json()["campagne"]
+    assert [(r["id"], r["stato"]) for r in righe] == [(id_campagna, "INTERROTTA")]

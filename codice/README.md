@@ -76,15 +76,31 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
 
+## Pannello di amministrazione
+
+Chi accede con un account amministratore trova nel menu la voce "Amministrazione". Da lì si cambiano attacchi, trasformazioni, rubriche del giudice, testi del report, limiti, soglie e modello del giudice; si sospendono e riattivano gli utenti; si consulta il registro di audit.
+
+Ogni modifica al catalogo crea una versione nuova: le campagne già avviate continuano con la loro. Il modello del giudice si sceglie tra quelli installati in Ollama e la scelta prevale su `MODELLO_GIUDICE`.
+
 ## Aggiungere un attacco al catalogo
 
-Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a ogni avvio. Per aggiungere un attacco non serve modificare il codice né ricostruire i container:
+Il modo più semplice è la pagina "Attacchi" dell'amministrazione, che accetta un attacco alla volta o un file YAML o JSON.
+
+In alternativa si usano i file. Il catalogo iniziale è nella cartella `catalogo/attacchi/`, letta dal backend a ogni avvio. Per aggiungere un attacco non serve modificare il codice né ricostruire i container:
 
 1. crea un nuovo file YAML o JSON in `catalogo/attacchi/`, con un elenco di voci che hanno gli stessi campi di quelle esistenti e un `id` nuovo;
 2. riavvia il backend con `docker compose restart backend`;
 3. controlla con `docker compose logs backend` che non ci siano righe "Voce non caricata".
 
 I file aggiungono soltanto: una voce il cui `id` è già nella piattaforma non viene modificata.
+
+## Email di recupero della password
+
+Le email di recupero non escono dal computer: arrivano a una casella di prova inclusa nell'installazione, che si apre su <https://localhost:8025> (la porta è `PORTA_POSTA` in `.env`). I messaggi sono conservati al massimo un giorno e spariscono se il container `posta` si riavvia.
+
+## Cancellazione dei dati e backup
+
+Gli utenti eliminano da soli il proprio account dalla pagina "Il tuo account". Le richieste ricevute per email e la gestione dei backup seguono la [procedura di cancellazione dei dati](../docs/procedura-cancellazione-dati.md).
 
 ## Chatbot dimostrativo
 
@@ -130,3 +146,15 @@ npm run verifica
 ```
 
 I test del backend avviano da soli un PostgreSQL temporaneo in Docker.
+
+Le prove dal browser usano lo stack vero con un Ollama finto, che risponde sempre allo stesso modo. Completano il flusso principale con la sola tastiera e controllano ogni pagina in ogni stato: analisi automatica WCAG 2.1 AA, termini tecnici spiegati, lettura a 360 pixel. Dalla cartella `codice/`:
+
+```sh
+docker compose -f compose.yaml -f prove/browser/compose.yaml up -d --build --wait
+cd prove/browser
+npm ci
+npx playwright install chromium firefox webkit
+npm run prova -- --project=chromium --project=firefox --project=webkit
+```
+
+Una pagina nuova va aggiunta in `prove/browser/stati/`: finché manca, le prove falliscono. Le prove creano account e campagne, quindi vanno eseguite su un'installazione di prova. I browser provati e le loro versioni sono in [docs/browser-provati.md](../docs/browser-provati.md).

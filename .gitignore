@@ -30,4 +30,9 @@ coverage.xml
 
 # Node
 node_modules/
+*.tsbuildinfo
 dist/
+
+# Prove dal browser
+test-results/
+codice/prove/browser/.dati/

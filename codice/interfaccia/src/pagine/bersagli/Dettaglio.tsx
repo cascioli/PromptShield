@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { ControlloDominio } from "./ControlloDominio";
 import { type Bersaglio, type EsitoProva, NOMI_CANARY } from "./tipi";
@@ -82,9 +83,11 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
       </dl>
 
       <div className="azioni">
-        <Link to={`/bersagli/${bersaglio.id}/modifica`} className="pulsante">
-          Modifica
+        <Link to={`/campagne/nuova?bersaglio=${bersaglio.id}`} className="pulsante">
+          Nuova campagna
         </Link>
+        <Link to={`/bersagli/${bersaglio.id}/campagne`}>Storico delle campagne</Link>
+        <Link to={`/bersagli/${bersaglio.id}/modifica`}>Modifica</Link>
         <Link to="/bersagli">Torna ai bersagli</Link>
       </div>
 
@@ -118,44 +121,19 @@ function DettaglioPronto({ bersaglio }: { bersaglio: Bersaglio }) {
 
       <ControlloDominio bersaglio={bersaglio} />
 
-      <dl className="glossario">
-        <dt>Endpoint</dt>
-        <dd>L'indirizzo web del chatbot a cui PromptShield invia i messaggi di prova.</dd>
-        <dt>Intestazioni</dt>
-        <dd>
-          Dati che si inviano insieme alla richiesta, per esempio la chiave che permette di usare il
-          chatbot.
-        </dd>
-        <dt>JSON</dt>
-        <dd>
-          Il formato con cui si scrivono i dati in modo che il programma li possa leggere. Il corpo
-          della richiesta è un JSON.
-        </dd>
-        <dt>{"{{prompt}}"}</dt>
-        <dd>
-          Il segnaposto che PromptShield sostituisce con il messaggio di prova prima di inviarlo al
-          chatbot.
-        </dd>
-        <dt>Percorso della risposta</dt>
-        <dd>
-          Il nome del campo della risposta in cui il chatbot scrive il testo. Se il nome è
-          sbagliato, la prova non trova il testo.
-        </dd>
-        <dt>System prompt</dt>
-        <dd>
-          Le istruzioni nascoste che il chatbot riceve prima di ogni messaggio. Dopo il salvataggio
-          non vengono mostrate di nuovo.
-        </dd>
-        <dt>Canary</dt>
-        <dd>
-          Un valore finto nascosto nelle istruzioni del chatbot. Se il chatbot lo rivela, ha perso
-          informazioni riservate.
-        </dd>
-        <dt>Dominio</dt>
-        <dd>
-          Il nome del sito nell'indirizzo web, per esempio esempio.it in https://esempio.it/chat.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "URL",
+          "Endpoint",
+          "Intestazioni",
+          "JSON",
+          "{{prompt}}",
+          "Percorso della risposta",
+          "System prompt",
+          "Canary",
+          "Dominio",
+        ]}
+      />
     </article>
   );
 }

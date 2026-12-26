@@ -5,10 +5,23 @@
 	skip_install_trust
 }
 
-https://{$NOME_HOST} {
+(tls) {
 	tls {
 		protocols tls1.2 tls1.3
 	}
+}
+
+# Casella di prova con le email di recupero della password
+https://{$NOME_HOST}:8025 {
+	import tls
+	reverse_proxy posta:8025 {
+		# I cookie non distinguono le porte: la sessione della piattaforma non deve arrivare qui
+		header_up -Cookie
+	}
+}
+
+https://{$NOME_HOST} {
+	import tls
 	encode zstd gzip
 	header {
 		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"

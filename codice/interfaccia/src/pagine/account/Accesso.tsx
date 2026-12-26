@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ErroreApi, richiesta } from "../../api/richiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
 import { useTitolo } from "../../componenti/useTitolo";
@@ -56,6 +56,9 @@ export function Accesso() {
           value={password}
           onChange={(evento) => setPassword(evento.target.value)}
         />
+        <p>
+          <Link to="/recupera-password">Password dimenticata?</Link>
+        </p>
         <button type="submit" disabled={inCorso}>
           Accedi
         </button>

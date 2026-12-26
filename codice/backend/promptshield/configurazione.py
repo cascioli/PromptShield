@@ -35,6 +35,12 @@ class Configurazione(BaseSettings):
     amministratore_password: SecretStr | None = None
     contatto_informativa: str = ""
 
+    # Email di recupero della password: nell'installazione arrivano alla casella di prova locale
+    indirizzo_pubblico: str = "https://localhost"
+    smtp_host: str = "posta"
+    smtp_porta: int = 1025
+    email_mittente: str = "promptshield@localhost"
+
     # Bersagli: chiave AES-256, 32 byte in base64
     chiave_cifratura: str = Field(default="", repr=False)
 

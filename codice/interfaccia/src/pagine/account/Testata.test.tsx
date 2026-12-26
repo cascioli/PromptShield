@@ -89,6 +89,20 @@ describe("Testata", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Accedi" })).toBeInTheDocument();
   });
 
+  it("RF-ACC-04: con sessione l'email in testata è un link alla pagina dell'account", async () => {
+    simulaRete({ [URL_CORRENTE]: { stato: 200, corpo: utenteAccesso } });
+    const utente = userEvent.setup();
+    montaApplicazione("/");
+
+    const collegamento = await within(testata()).findByRole("link", { name: utenteAccesso.email });
+    expect(collegamento).toHaveAttribute("href", "/account");
+
+    await utente.click(collegamento);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Il tuo account" }),
+    ).toBeInTheDocument();
+  });
+
   it("RF-ACC-02: Esci invia POST uscita, toglie l'email dalla testata e porta alla pagina di accesso", async () => {
     const rete = simulaRete({
       [URL_CORRENTE]: [{ stato: 200, corpo: utenteAccesso }, { stato: 401 }],

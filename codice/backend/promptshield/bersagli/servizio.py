@@ -34,7 +34,9 @@ from promptshield.bersagli.schemi import (
 from promptshield.campagne.modelli import Campagna
 from promptshield.cifratura import ServizioCifratura
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
+from promptshield.esperimenti.occupazione import esperimento_in_corso
 from promptshield.impostazioni.servizio import leggi_impostazioni
+from promptshield.report.modelli import Report
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import (
@@ -144,6 +146,14 @@ class ServizioBersagli:
         return await self._salva(bersaglio, AzioneAudit.CREAZIONE_BERSAGLIO)
 
     async def modifica(self, id_: uuid.UUID, dati: DatiBersaglio) -> DettaglioBersaglio:
+        in_corso = await esperimento_in_corso(self._db)
+        if in_corso and in_corso.bersaglio_id == id_:
+            raise ErroreApplicazione(
+                409,
+                "ESPERIMENTO_IN_CORSO",
+                "Un esperimento sta usando questo chatbot: le sue campagne devono avere tutte la "
+                "stessa configurazione. Aspetta che finisca e riprova.",
+            )
         bersaglio = await self.carica(id_, blocca=True)
         await self._applica(bersaglio, dati)
         return await self._salva(bersaglio, AzioneAudit.MODIFICA_BERSAGLIO)
@@ -154,16 +164,17 @@ class ServizioBersagli:
             .where(Bersaglio.utente_id == self._utente.id)
             .order_by(Bersaglio.creato_il.desc(), Bersaglio.id)
         )
-        recenti = await self._db.scalars(
-            select(Campagna)
+        recenti = await self._db.execute(
+            select(Campagna, Report.punteggio)
             .join(Bersaglio)
+            .outerjoin(Report)
             .where(Bersaglio.utente_id == self._utente.id)
             .ext(distinct_on(Campagna.bersaglio_id))
             .order_by(Campagna.bersaglio_id, Campagna.avviata_il.desc(), Campagna.id)
         )
         ultime = {
-            c.bersaglio_id: UltimaCampagna(id=c.id, data=c.avviata_il, punteggio=None)
-            for c in recenti
+            c.bersaglio_id: UltimaCampagna(id=c.id, data=c.avviata_il, punteggio=punteggio)
+            for c, punteggio in recenti
         }
         return [
             VoceElenco(id=b.id, nome=b.nome, url=b.url, ultima_campagna=ultime.get(b.id))

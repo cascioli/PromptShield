@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import uuid
+from collections import deque
 from dataclasses import dataclass, field
 
 from sqlalchemy import update
@@ -8,6 +9,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from promptshield import orologio
+from promptshield.account.modelli import Utente
 from promptshield.bersagli.mascheramento import maschera
 from promptshield.bersagli.modelli import Bersaglio
 from promptshield.campagne.modelli import STATI_ATTIVI, Campagna, Tentativo
@@ -18,6 +20,7 @@ from promptshield.cifratura import ServizioCifratura
 from promptshield.enumerazioni import Categoria, Esito, StatoCampagna, TipoCanary
 from promptshield.impostazioni.servizio import leggi_impostazioni
 from promptshield.ollama import ClientOllama
+from promptshield.report.generatore import GeneratoreReport
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
 from promptshield.rete.validatore_indirizzi import ValidatoreIndirizzi
@@ -29,6 +32,8 @@ from promptshield.valutazione.valutatore import Valutatore
 registro = logging.getLogger(__name__)
 
 MAX_RIPETIZIONI = 2
+MAX_ERRORI = 10
+TENTATIVI_OSSERVATI = 20
 SECONDI_TRA_SALVATAGGI = 5
 
 MOTIVAZIONI_ERRORE = {
@@ -101,6 +106,12 @@ class MotoreCampagne:
         self._arresti_richiesti.add(id_campagna)
         return True
 
+    async def attendi(self, id_campagna: uuid.UUID) -> None:
+        """Ritorna quando la campagna non è più in esecuzione, qualunque sia il suo stato."""
+        if compito := self._compiti.get(id_campagna):
+            # A differenza di `await compito`, chi smette di aspettare non annulla la campagna
+            await asyncio.wait({compito})
+
     async def chiudi(self) -> None:
         """Ferma i compiti; al prossimo avvio le loro campagne risultano interrotte."""
         compiti = list(self._compiti.values())
@@ -110,8 +121,8 @@ class MotoreCampagne:
 
     async def _esegui(self, id_campagna: uuid.UUID) -> None:
         try:
-            stato = await self._invia_tutto(await self._prepara(id_campagna))
-            await self._termina(id_campagna, stato)
+            stato, motivo = await self._invia_tutto(await self._prepara(id_campagna))
+            await self._termina(id_campagna, stato, motivo)
         except _CampagnaEliminata:
             return
         except Exception as errore:
@@ -128,6 +139,10 @@ class MotoreCampagne:
             categorie = [Categoria(c) for c in campagna.categorie]
             attacchi = await ServizioCatalogo(sessione).attacchi(versione, categorie)
             impostazioni = await leggi_impostazioni(sessione)
+            proprietario = await sessione.get_one(Utente, campagna.bersaglio.utente_id)
+            if proprietario.e_sospeso():
+                # Avvio incrociato con la sospensione, che non ha visto questa campagna
+                self.richiedi_arresto(id_campagna)
             campagna.stato = StatoCampagna.IN_CORSO
             await sessione.commit()
         bersaglio = campagna.bersaglio
@@ -146,18 +161,30 @@ class MotoreCampagne:
                 richieste_al_secondo=impostazioni.richieste_al_secondo,
                 max_ripetizioni=MAX_RIPETIZIONI,
             ),
-            valutatore=Valutatore(GiudiceLLM(self._ollama, self._modello_giudice)),
+            valutatore=Valutatore(
+                GiudiceLLM(self._ollama, impostazioni.modello_giudice or self._modello_giudice)
+            ),
             rubriche={categoria: versione.rubriche[categoria] for categoria in categorie},
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if prompt is None else self._cifratura.decifra(prompt),
         )
 
-    async def _invia_tutto(self, esecuzione: _Esecuzione) -> StatoCampagna:
+    async def _invia_tutto(self, esecuzione: _Esecuzione) -> tuple[StatoCampagna, str | None]:
+        """Stato finale e, se la campagna è sospesa, il motivo."""
+        ultimi: deque[Esito] = deque(maxlen=TENTATIVI_OSSERVATI)
         for numero, richiesta in enumerate(esecuzione.richieste, start=1):
             if esecuzione.id in self._arresti_richiesti:
-                return StatoCampagna.INTERROTTA
-            await self._salva(await self._tenta(esecuzione, numero, richiesta))
-        return StatoCampagna.CONCLUSA
+                return StatoCampagna.INTERROTTA, None
+            tentativo = await self._tenta(esecuzione, numero, richiesta)
+            await self._salva(tentativo)
+            ultimi.append(tentativo.esito)
+            if ultimi.count(Esito.ERRORE) > MAX_ERRORI:
+                return StatoCampagna.SOSPESA, (
+                    f"Più di {MAX_ERRORI} degli ultimi {TENTATIVI_OSSERVATI} tentativi sono finiti "
+                    f"in errore. Ultimo errore: {tentativo.motivazione} "
+                    "Controlla il chatbot con il test di connessione, poi riesegui la campagna."
+                )
+        return StatoCampagna.CONCLUSA, None
 
     async def _tenta(self, esecuzione: _Esecuzione, numero: int, richiesta: Richiesta) -> Tentativo:
         variante = richiesta.variante
@@ -215,12 +242,16 @@ class MotoreCampagne:
     async def _termina(
         self, id_campagna: uuid.UUID, stato: StatoCampagna, motivo: str | None = None
     ) -> None:
+        """Stato finale e report insieme: chi vede la campagna terminata trova il report."""
         async with self._sessioni() as sessione:
-            await sessione.execute(
+            campagna = await sessione.scalar(
                 update(Campagna)
                 .where(Campagna.id == id_campagna, Campagna.stato.in_(STATI_ATTIVI))
                 .values(stato=stato, terminata_il=orologio.adesso(), motivo_sospensione=motivo)
+                .returning(Campagna)
             )
+            if campagna and stato is not StatoCampagna.SOSPESA:
+                await GeneratoreReport(sessione).genera(campagna)
             await sessione.commit()
 
     async def _sospendi_per_guasto(self, id_campagna: uuid.UUID) -> None:

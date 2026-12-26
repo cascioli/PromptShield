@@ -62,3 +62,67 @@
 .interruzione button {
   justify-self: start;
 }
+
+.storico {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storico > li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  background: var(--carta);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+}
+
+.storico > li > p {
+  margin: 0;
+}
+
+.storico-data {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.dati-campagna + .azioni {
+  margin-top: 1rem;
+}
+
+.azioni > .avviso {
+  flex-basis: 100%;
+}
+
+/* Colonne larghe almeno quanto la parola più lunga: le parole brevi non si spezzano. */
+.tabella.tabella-confronto th,
+.tabella.tabella-confronto td {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 40rem) {
+  .tabella.tabella-confronto th,
+  .tabella.tabella-confronto td {
+    padding-inline: 0.35rem;
+  }
+}
+
+.scelta-confronto {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+}
+
+.scelta-confronto button {
+  justify-self: start;
+}
+
+@media (min-width: 40rem) {
+  .scelta-confronto {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

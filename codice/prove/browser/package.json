@@ -1,0 +1,18 @@
+{
+  "name": "promptshield-prove-browser",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "stile": "biome check .",
+    "tipi": "tsc --noEmit",
+    "prova": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.0",
+    "typescript": "7.1.2"
+  }
+}

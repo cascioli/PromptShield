@@ -47,6 +47,21 @@ describe("Accesso (/accesso)", () => {
     expect(pulsanteAccedi()).toBeInTheDocument();
   });
 
+  it("RF-ACC-03: il link Password dimenticata? porta alla pagina per recuperare la password", async () => {
+    simulaRete();
+    const utente = userEvent.setup();
+    montaApplicazione("/accesso");
+
+    await attendiPagina();
+    const link = screen.getByRole("link", { name: "Password dimenticata?" });
+    expect(link).toHaveAttribute("href", "/recupera-password");
+
+    await utente.click(link);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Recupera la password" }),
+    ).toBeInTheDocument();
+  });
+
   it("RF-ACC-02: il campo Password è di tipo password con autocomplete current-password", async () => {
     simulaRete();
     montaApplicazione("/accesso");

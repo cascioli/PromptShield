@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import type { VoceElenco } from "./tipi";
 
@@ -59,18 +60,7 @@ export function Elenco() {
         />
       )}
 
-      <dl className="glossario">
-        <dt>Campagna</dt>
-        <dd>
-          Una prova completa: PromptShield invia al bersaglio una serie di attacchi, secondo le
-          impostazioni che scegli, e calcola il punteggio.
-        </dd>
-        <dt>Punteggio</dt>
-        <dd>
-          Un numero da 0 a 100 che riassume la prova. Più il numero è alto, meno attacchi sono
-          riusciti.
-        </dd>
-      </dl>
+      <Glossario termini={["Campagna", "Punteggio"]} />
     </article>
   );
 }
@@ -138,6 +128,9 @@ function VoceBersaglio({
       <p className="bersagli-url">{voce.url}</p>
       <p>{ultimaCampagna(voce)}</p>
       <div className="azioni">
+        <Link to={`/bersagli/${voce.id}/campagne`} aria-label={`Storico di ${voce.nome}`}>
+          Storico
+        </Link>
         <Link to={`/bersagli/${voce.id}/modifica`} aria-label={`Modifica ${voce.nome}`}>
           Modifica
         </Link>

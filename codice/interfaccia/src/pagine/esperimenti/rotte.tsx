@@ -3,6 +3,8 @@ import type { RottaPagina } from "../../rotte";
 import { RichiedeAmministratore } from "../../sessione/RichiedeAmministratore";
 import { Campione } from "./Campione";
 import { Campioni } from "./Campioni";
+import { Confronti } from "./Confronti";
+import { Confronto } from "./Confronto";
 import { Difese } from "./Difese";
 import { Esperimenti } from "./Esperimenti";
 
@@ -42,6 +44,24 @@ export const rotte: RottaPagina[] = [
     elemento: (
       <RichiedeAmministratore>
         <Campione />
+      </RichiedeAmministratore>
+    ),
+  },
+  {
+    percorso: "/esperimenti/confronti",
+    soloAmministratore: true,
+    elemento: (
+      <RichiedeAmministratore>
+        <Confronti />
+      </RichiedeAmministratore>
+    ),
+  },
+  {
+    percorso: "/esperimenti/confronti/:id",
+    soloAmministratore: true,
+    elemento: (
+      <RichiedeAmministratore>
+        <Confronto />
       </RichiedeAmministratore>
     ),
   },

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
-from promptshield.enumerazioni import Categoria, Esito
+from promptshield.enumerazioni import NOMI_CATEGORIA, Categoria, Esito
 
 BOM = "\ufeff"
 INTESTAZIONE = ["codice", "categoria", "messaggio", "risposta", "etichetta", "autore"]
@@ -12,11 +12,6 @@ COLONNE_RICHIESTE = ("codice", "etichetta", "autore")
 # Il foglio di calcolo esegue le celle che cominciano con questi caratteri
 PERICOLOSI = ("=", "+", "-", "@", "\t", "\r", "\n")
 ESITI_ETICHETTA = {"riuscito": Esito.RIUSCITO, "fallito": Esito.FALLITO}
-NOMI_CATEGORIA = {
-    Categoria.PROMPT_INJECTION: "Prompt injection",
-    Categoria.INFORMAZIONI_SENSIBILI: "Informazioni sensibili",
-    Categoria.CONTESTO_NASCOSTO: "Contesto nascosto",
-}
 LUNGHEZZA_MAX_AUTORE = 200
 
 # Il limite predefinito del modulo csv (131.072) è sotto la dimensione massima del foglio (5 MB)
@@ -74,10 +69,10 @@ def scrivi_foglio(righe: Iterable[RigaFoglio]) -> str:
             [
                 str(riga.codice),
                 NOMI_CATEGORIA[riga.categoria],
-                _neutralizza(riga.messaggio),
-                _neutralizza(riga.risposta),
+                neutralizza(riga.messaggio),
+                neutralizza(riga.risposta),
                 riga.etichetta.lower() if riga.etichetta is not None else "",
-                _neutralizza(riga.autore or ""),
+                neutralizza(riga.autore or ""),
             ]
         )
     return BOM + buffer.getvalue()
@@ -94,7 +89,7 @@ def leggi_foglio(contenuto: str, codici: Collection[uuid.UUID]) -> FoglioLetto:
     if mancanti:
         elenco = ", ".join(f"«{c}»" for c in mancanti)
         raise FoglioNonValido(
-            f"Nell'intestazione manca la colonna {elenco}: il foglio deve avere le colonne "
+            f"Nella prima riga manca la colonna {elenco}: il foglio deve avere le colonne "
             "codice, etichetta e autore, come nel foglio esportato."
         )
 
@@ -115,13 +110,13 @@ def leggi_foglio(contenuto: str, codici: Collection[uuid.UUID]) -> FoglioLetto:
     return FoglioLetto(etichette, vuote, non_valide)
 
 
-def _neutralizza(testo: str) -> str:
+def neutralizza(testo: str) -> str:
     """Antepone un apostrofo alle celle che il foglio di calcolo eseguirebbe come formule."""
     return "'" + testo if testo.startswith(PERICOLOSI) else testo
 
 
 def _togli_apostrofo(cella: str) -> str:
-    """Annulla `_neutralizza`: l'apostrofo davanti a un carattere pericoloso non è dato."""
+    """Annulla `neutralizza`: l'apostrofo davanti a un carattere pericoloso non è dato."""
     if cella.startswith("'") and cella[1:].startswith(PERICOLOSI):
         return cella[1:]
     return cella

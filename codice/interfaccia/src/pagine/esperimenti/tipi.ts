@@ -1,4 +1,5 @@
-import type { Categoria } from "../campagne/comune";
+import type { Categoria, Intensita, StatoCampagna } from "../campagne/comune";
+import type { ConfigurazioneDifese } from "./Difese";
 
 /** Esito di un tentativo: come lo etichetta una persona o come lo decide il giudice (RF-DEM-04). */
 export type Esito = "RIUSCITO" | "FALLITO";
@@ -57,4 +58,61 @@ export type EsitoImportazione = {
   importate: number;
   vuote: number;
   non_valide: RigaNonValida[];
+};
+
+export type StatoEsperimento = "IN_CORSO" | "CONCLUSO" | "FERMATO";
+
+export const ETICHETTA_STATO_ESPERIMENTO: Record<StatoEsperimento, string> = {
+  IN_CORSO: "In corso",
+  CONCLUSO: "Concluso",
+  FERMATO: "Fermato",
+};
+
+/** Riga dell'elenco degli esperimenti (GET /api/esperimenti/esperimenti). */
+export type EsperimentoElenco = {
+  id: string;
+  nome: string;
+  creato_il: string;
+  stato: StatoEsperimento;
+  configurazioni: number;
+  concluse: number;
+};
+
+export type CampagnaEsperimento = {
+  difese: ConfigurazioneDifese;
+  nome: string;
+  campagna_id: string | null;
+  stato: StatoCampagna | null;
+  completati: number;
+  totale: number;
+};
+
+/** Conteggi degli esiti; `asr` va da 0 a 1 ed è null se non ci sono riusciti né falliti. */
+export type Contatori = {
+  riusciti: number;
+  falliti: number;
+  non_determinati: number;
+  errori: number;
+  asr: number | null;
+};
+
+export type RigaTabella = {
+  nome: string;
+  celle: (Contatori & { categoria: Categoria; livello: number })[];
+  totale: Contatori;
+};
+
+/** Dettaglio di un esperimento (GET /api/esperimenti/esperimenti/{id}). */
+export type EsperimentoDettaglio = {
+  id: string;
+  nome: string;
+  creato_il: string;
+  stato: StatoEsperimento;
+  motivo: string | null;
+  categorie: Categoria[];
+  intensita: Intensita;
+  ripetizioni: number;
+  seme: number;
+  campagne: CampagnaEsperimento[];
+  tabella: RigaTabella[];
 };

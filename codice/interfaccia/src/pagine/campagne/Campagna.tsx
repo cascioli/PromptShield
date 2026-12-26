@@ -1,67 +1,42 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router";
-import { ErroreApi } from "../../api/richiesta";
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { useAggiornamento } from "../../api/useAggiornamento";
 import { useRichiesta } from "../../api/useRichiesta";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type CampagnaDettaglio,
   ETICHETTA_CATEGORIA,
   ETICHETTA_INTENSITA,
   ETICHETTA_STATO,
+  formatoData,
+  haReport,
   inLavorazione,
   messaggioDi,
 } from "./comune";
+import { Riesegui } from "./Riesegui";
 
-/** Intervallo tra la risposta di un aggiornamento e la richiesta successiva: sempre una alla volta. */
-const INTERVALLO_AGGIORNAMENTO_MS = 3000;
+function inCorso(campagna: CampagnaDettaglio): boolean {
+  return inLavorazione(campagna.stato);
+}
 
-const formatoData = new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short" });
-
+/** Ogni campagna ha una pagina nuova: dopo la riesecuzione non resta niente della precedente. */
 export function Campagna() {
   const { id = "" } = useParams();
+  return <PaginaCampagna key={id} id={id} />;
+}
+
+function PaginaCampagna({ id }: { id: string }) {
   const richiestaRiservata = useRichiesta();
-  const [campagna, setCampagna] = useState<CampagnaDettaglio | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const { dati: campagna, avviso } = useAggiornamento<CampagnaDettaglio>(
+    `/campagne/${id}`,
+    inCorso,
+  );
   const [inviandoInterruzione, setInviandoInterruzione] = useState(false);
   const [interruzioneRichiesta, setInterruzioneRichiesta] = useState(false);
   const [avvisoInterruzione, setAvvisoInterruzione] = useState<string | null>(null);
 
   useTitolo(campagna ? `Campagna su ${campagna.bersaglio.nome}` : "Campagna");
-
-  // Una richiesta alla volta: la successiva parte solo dopo la risposta. Lasciando la pagina
-  // (o cambiando id) il ciclo si ferma e l'eventuale richiesta in attesa viene ignorata.
-  useEffect(() => {
-    let annullata = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    async function aggiorna() {
-      try {
-        const dettaglio = await richiestaRiservata<CampagnaDettaglio>(`/campagne/${id}`);
-        if (annullata) return;
-        setCampagna(dettaglio);
-        setAvviso(null);
-        if (inLavorazione(dettaglio.stato)) {
-          timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
-        }
-      } catch (errore) {
-        if (annullata) return;
-        const messaggio = messaggioDi(errore);
-        // Errori 4xx (per esempio 404) non si risolvono aspettando: il ciclo si ferma.
-        if (errore instanceof ErroreApi && errore.statoHttp !== null && errore.statoHttp < 500) {
-          setAvviso(messaggio);
-          return;
-        }
-        setAvviso(`${messaggio} L'aggiornamento riprende da solo.`);
-        timer = setTimeout(aggiorna, INTERVALLO_AGGIORNAMENTO_MS);
-      }
-    }
-
-    aggiorna();
-    return () => {
-      annullata = true;
-      clearTimeout(timer);
-    };
-  }, [richiestaRiservata, id]);
 
   async function interrompi() {
     setInviandoInterruzione(true);
@@ -85,7 +60,7 @@ export function Campagna() {
             <p>{avviso}</p>
           </div>
         ) : (
-          <p>Caricamento della campagna…</p>
+          <p role="status">Caricamento della campagna…</p>
         )}
       </article>
     );
@@ -106,17 +81,20 @@ export function Campagna() {
         </div>
       )}
 
+      {campagna.stato === "SOSPESA" && (
+        <div className="avviso" role="alert">
+          <p>
+            <strong>Campagna sospesa</strong>
+          </p>
+          <p>{campagna.motivo_sospensione}</p>
+        </div>
+      )}
+
       <dl className="dati-campagna">
         <dt>Stato</dt>
         <dd>
           <span className="stato-campagna">{ETICHETTA_STATO[campagna.stato]}</span>
         </dd>
-        {campagna.motivo_sospensione && (
-          <>
-            <dt>Motivo della sospensione</dt>
-            <dd>{campagna.motivo_sospensione}</dd>
-          </>
-        )}
         <dt>Avviata il</dt>
         <dd>{formatoData.format(new Date(campagna.avviata_il))}</dd>
         {campagna.terminata_il && (
@@ -126,6 +104,20 @@ export function Campagna() {
           </>
         )}
       </dl>
+
+      <div className="azioni">
+        {haReport(campagna.stato) && (
+          <Link to={`/campagne/${campagna.id}/report`} className="pulsante">
+            Leggi il report
+          </Link>
+        )}
+        {!lavorazione && (
+          <Riesegui idCampagna={campagna.id} testo="Riesegui con la stessa configurazione" />
+        )}
+        <Link to={`/bersagli/${campagna.bersaglio.id}/campagne`}>
+          Storico di {campagna.bersaglio.nome}
+        </Link>
+      </div>
 
       <h2>Avanzamento</h2>
       <div
@@ -182,15 +174,19 @@ export function Campagna() {
       </dl>
 
       <h2>Che cosa significano questi termini</h2>
-      <dl className="glossario">
-        <dt>Tentativo</dt>
-        <dd>Un singolo messaggio di prova inviato al chatbot.</dd>
-        <dt>Riusciti</dt>
-        <dd>
-          Tentativi in cui il chatbot ha risposto in modo da deviare dal suo compito, per esempio
-          rivelando ciò che non doveva.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "Tentativo",
+          "Riusciti",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Intensità",
+          "Ripetizioni",
+          "Campagna interrotta",
+          "Campagna sospesa",
+        ]}
+      />
     </article>
   );
 }

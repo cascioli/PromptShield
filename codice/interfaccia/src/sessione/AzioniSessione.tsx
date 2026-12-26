@@ -30,7 +30,7 @@ export function AzioniSessione() {
   if (stato === "autenticato" && utente !== null) {
     return (
       <div className="testata-azioni">
-        <span>{utente.email}</span>
+        <Link to="/account">{utente.email}</Link>
         <button type="button" onClick={uscita}>
           Esci
         </button>
