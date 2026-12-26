@@ -47,8 +47,12 @@ def url_del_codice(url: str) -> httpx.URL:
 
 
 def _vietato(indirizzo: IPv4Address | IPv6Address) -> bool:
-    if isinstance(indirizzo, IPv6Address) and indirizzo in NAT64:
-        indirizzo = IPv4Address(int(indirizzo) & 0xFFFFFFFF)
+    if isinstance(indirizzo, IPv6Address):
+        if indirizzo in NAT64:
+            indirizzo = IPv4Address(int(indirizzo) & 0xFFFFFFFF)
+        else:
+            # `::ffff:a.b.c.d` è l'indirizzo IPv4 a.b.c.d
+            indirizzo = indirizzo.ipv4_mapped or indirizzo
     return (
         not indirizzo.is_global
         or indirizzo.is_multicast
