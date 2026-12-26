@@ -143,14 +143,16 @@ class ClientBersaglio:
 
                 async def al_passo(passo: str, _: object) -> None:
                     # Il turno si prende a connessione già aperta: aprirla richiede un tempo
-                    # variabile, che avvicinerebbe due invii. L'attesa non consuma il tempo
-                    # massimo di risposta.
+                    # variabile, che avvicinerebbe due invii. L'attesa del turno non consuma il
+                    # tempo massimo, che comprende invece risoluzione del nome e connessione.
                     nonlocal inizio
                     if passo != "http11.send_request_headers.started":
                         return
+                    orologio = asyncio.get_running_loop().time
+                    residuo = (scadenza.when() or orologio()) - orologio()
                     scadenza.reschedule(None)
                     await self._limitatore.attendi_turno(url, self._richieste_al_secondo)
-                    scadenza.reschedule(asyncio.get_running_loop().time() + self._timeout)
+                    scadenza.reschedule(orologio() + residuo)
                     inizio = time.perf_counter()
 
                 codice_http, contenuto = await self._scambia(
