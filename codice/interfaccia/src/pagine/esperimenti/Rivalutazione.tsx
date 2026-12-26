@@ -9,7 +9,7 @@ const INTERVALLO_AGGIORNAMENTO_MS = 2000;
 
 type Props = {
   id: string;
-  /** Rivalutazione conosciuta all'apertura della pagina: può essere ancora in corso. */
+  /** Rivalutazione conosciuta all'apertura della pagina: può essere in corso o fallita. */
   iniziale: StatoRivalutazione | null;
   onFine: () => void;
 };
@@ -19,7 +19,7 @@ export function Rivalutazione({ id, iniziale, onFine }: Props) {
   const richiestaRiservata = useRichiesta();
   const modelli = useDati<string[]>("/esperimenti/modelli");
   const [scelto, setScelto] = useState("");
-  const [stato, setStato] = useState(iniziale !== null && inCorso(iniziale) ? iniziale : null);
+  const [stato, setStato] = useState(iniziale !== null && !riuscita(iniziale) ? iniziale : null);
   const [errore, setErrore] = useState<string | null>(null);
   const [erroreCampo, setErroreCampo] = useState<string | null>(null);
   const [inviando, setInviando] = useState(false);
@@ -35,6 +35,7 @@ export function Rivalutazione({ id, iniziale, onFine }: Props) {
       try {
         const { rivalutazione } = await richiestaRiservata<CampioneDettaglio>(
           `/esperimenti/campioni/${id}`,
+          { automatica: true },
         );
         if (annullata) return;
         setErrore(null);
@@ -164,6 +165,10 @@ function Avanzamento({ stato }: { stato: StatoRivalutazione }) {
       </p>
     </>
   );
+}
+
+function riuscita(stato: StatoRivalutazione): boolean {
+  return stato.errore === null && stato.completate === stato.totale;
 }
 
 function inCorso(stato: StatoRivalutazione): boolean {

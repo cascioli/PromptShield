@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRichiesta } from "../../api/useRichiesta";
 import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
-import { messaggioDi } from "../campagne/comune";
+import { inPercentuale, messaggioDi } from "../campagne/comune";
 import { Rivalutazione } from "./Rivalutazione";
 import type { Accordo, Esito, StatoRivalutazione } from "./tipi";
 
@@ -25,14 +25,21 @@ export function AccordoGiudice({ id, revisione, rivalutazione }: Props) {
   const [accordi, setAccordi] = useState<Accordo[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const [rivalutazioni, setRivalutazioni] = useState(0);
-  const ricalcola = useCallback(() => setRivalutazioni((numero) => numero + 1), []);
+  // Vero quando l'accordo si rilegge perché una rivalutazione è finita, senza un'azione dell'utente
+  const automatica = useRef(false);
+  const ricalcola = useCallback(() => {
+    automatica.current = true;
+    setRivalutazioni((numero) => numero + 1);
+  }, []);
 
   // `revisione` e `rivalutazioni` non sono lette qui: etichette o esiti nuovi ricalcolano l'accordo già aperto.
   // biome-ignore lint/correctness/useExhaustiveDependencies: vedi commento sopra
   useEffect(() => {
     if (!mostrato) return;
     let attuale = true;
-    richiestaRiservata<Accordo[]>(`/esperimenti/campioni/${id}/accordo`).then(
+    const opzioni = { automatica: automatica.current };
+    automatica.current = false;
+    richiestaRiservata<Accordo[]>(`/esperimenti/campioni/${id}/accordo`, opzioni).then(
       (risposta) => {
         if (attuale) {
           setAccordi(risposta);
@@ -65,6 +72,11 @@ export function AccordoGiudice({ id, revisione, rivalutazione }: Props) {
         </button>
       )}
 
+      {!mostrato && rivalutazione?.errore && (
+        <div className="avviso" role="alert">
+          <p>{rivalutazione.errore}</p>
+        </div>
+      )}
       {errore && (
         <div className="avviso" role="alert">
           <p>{errore}</p>
@@ -166,7 +178,7 @@ function testoKappa(kappa: number | null): string {
 }
 
 function testoPercentuale(quota: number | null): string {
-  return quota === null ? "non disponibile" : `${UN_DECIMALE.format(quota * 100)} %`;
+  return quota === null ? "non disponibile" : `${UN_DECIMALE.format(inPercentuale(quota))} %`;
 }
 
 function testoRequisito(accordo: Accordo): string {
