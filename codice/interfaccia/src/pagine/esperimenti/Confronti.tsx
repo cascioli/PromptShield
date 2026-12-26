@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
+import { Glossario } from "../../componenti/Glossario";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CampoCategorie, CampoIntensita, CampoRipetizioni } from "../campagne/CampiConfigurazione";
 import {
@@ -77,21 +78,27 @@ export function Confronti() {
       {elenco.fase === "pronto" && <ElencoEsperimenti esperimenti={elenco.dati} />}
 
       <h2>Che cosa significano questi termini</h2>
-      <dl className="glossario">
-        <dt>Esperimento comparativo</dt>
-        <dd>La stessa campagna ripetuta più volte: cambiano solo le difese del chatbot.</dd>
-        <dt>Configurazione</dt>
-        <dd>Le difese attive durante una campagna dell'esperimento.</dd>
-        <dt>ASR (tasso di successo degli attacchi)</dt>
-        <dd>
-          La parte di attacchi riusciti su quelli valutati. Più è bassa, più la difesa funziona.
-        </dd>
-        <dt>Seme</dt>
-        <dd>
-          Un numero che decide quali messaggi inviare. Con lo stesso seme i messaggi sono gli
-          stessi.
-        </dd>
-      </dl>
+      <Glossario
+        termini={[
+          "Esperimento comparativo",
+          "Configurazione di difesa",
+          "Prompt injection",
+          "Informazioni sensibili",
+          "Contesto nascosto",
+          "Tentativo",
+          "Intensità",
+          "Ripetizioni",
+          "ASR (tasso di successo degli attacchi)",
+          "Seme",
+          "Prompt rinforzato",
+          "Sandwich",
+          "Spotlighting",
+          "Filtro dell'input",
+          "Filtro dell'output",
+          "System prompt",
+          "Canary",
+        ]}
+      />
     </article>
   );
 }

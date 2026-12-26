@@ -147,7 +147,7 @@ export function NuovaCampagna() {
           "Prompt injection",
           "Informazioni sensibili",
           "Contesto nascosto",
-          "Variante",
+          "Intensità",
           "Rapida",
           "Standard",
           "Approfondita",
