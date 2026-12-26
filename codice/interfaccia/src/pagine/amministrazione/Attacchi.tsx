@@ -4,6 +4,7 @@ import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta } from "../../componenti/CampoTesto";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CATEGORIE, type Categoria, ETICHETTA_CATEGORIA } from "../campagne/comune";
 import { Avviso } from "./Avviso";
@@ -142,8 +143,7 @@ function TabellaAttacchi({ attacchi, categoria, stato, occupati, onCambia }: Tab
   );
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
-    <section className="tabella-scorrevole" aria-label="Elenco degli attacchi" tabIndex={0}>
+    <TabellaScorrevole nome="Elenco degli attacchi">
       <table className="tabella tabella-larga">
         <thead>
           <tr>
@@ -190,6 +190,6 @@ function TabellaAttacchi({ attacchi, categoria, stato, occupati, onCambia }: Tab
           })}
         </tbody>
       </table>
-    </section>
+    </TabellaScorrevole>
   );
 }

@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { ErroreApi } from "../../api/richiesta";
 import { useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import type { EsitoImportazione } from "./tipi";
 
 type Props = { id: string; onImportato: () => Promise<void> };
@@ -97,7 +98,7 @@ export function FoglioCampione({ id, onImportato }: Props) {
             {`Etichette importate: ${esito.importate}. Righe senza etichetta: ${esito.vuote}. Righe non valide: ${esito.non_valide.length}.`}
           </p>
           {esito.non_valide.length > 0 && (
-            <div className="tabella-scorrevole">
+            <TabellaScorrevole nome="Righe da correggere">
               <table className="tabella">
                 <caption>Righe da correggere nel foglio e reimportare</caption>
                 <thead>
@@ -115,7 +116,7 @@ export function FoglioCampione({ id, onImportato }: Props) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabellaScorrevole>
           )}
         </>
       )}

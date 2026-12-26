@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useDati } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto } from "../../componenti/CampoTesto";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
 import { usePagine } from "./usePagine";
@@ -124,8 +125,7 @@ export function RegistroAudit() {
         <p>Nessuna voce con questi filtri.</p>
       )}
       {pagine.elementi.length > 0 && (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
-        <section className="tabella-scorrevole" aria-label="Voci del registro" tabIndex={0}>
+        <TabellaScorrevole nome="Voci del registro">
           <table className="tabella tabella-larga">
             <thead>
               <tr>
@@ -153,7 +153,7 @@ export function RegistroAudit() {
               })}
             </tbody>
           </table>
-        </section>
+        </TabellaScorrevole>
       )}
 
       {pagine.altri && (
