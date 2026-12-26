@@ -3,7 +3,7 @@
 import math
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from confronto_modelli.punteggio import percentile
@@ -120,6 +120,25 @@ def _durata_s(campagna: dict[str, Any]) -> float:
     if terminata is None:
         raise ValueError("Campagna senza data di fine")
     return (terminata - _avviata(campagna)).total_seconds()
+
+
+def tempi_giudice(tentativi: list[dict[str, Any]], terminata_il: str) -> list[float]:
+    """Secondi di lavoro del giudice per ogni tentativo valutato (RNF-PRE-02).
+
+    Il tempo va dalla risposta del chatbot al tentativo successivo, o alla fine della
+    campagna per l'ultimo. Il valore include anche il salvataggio del tentativo, quindi
+    sovrastima di poco il giudice.
+    """
+    fine = datetime.fromisoformat(terminata_il)
+    inizi = [datetime.fromisoformat(tentativo["inviato_il"]) for tentativo in tentativi]
+    tempi: list[float] = []
+    for indice, tentativo in enumerate(tentativi):
+        if tentativo["modello_giudice"] is None:
+            continue
+        risposta = inizi[indice] + timedelta(milliseconds=tentativo["durata_ms"])
+        successivo = inizi[indice + 1] if indice + 1 < len(tentativi) else fine
+        tempi.append((successivo - risposta).total_seconds())
+    return tempi
 
 
 def in_byte(testo: str) -> int:
