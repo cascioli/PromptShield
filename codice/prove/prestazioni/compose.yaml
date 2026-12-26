@@ -1,0 +1,38 @@
+# Da aggiungere allo stack per misurarlo su una macchina limitata a CORE processori e 16 GB in tutto.
+# Uso, dalla cartella codice/:
+#   python3 prove/prestazioni/cpuinfo.py 8 > prove/prestazioni/cpuinfo.txt
+#   CORE=8 docker compose -f compose.yaml -f prove/prestazioni/compose.yaml up -d --build --wait
+#
+# `cpuset` vale per tutti i container insieme: si dividono gli stessi processori, come su una macchina
+# vera. I limiti di memoria sommano 16 GB. Ollama conta i processori in /proc/cpuinfo, che in un
+# container elenca quelli dell'intera macchina: il file generato elenca solo quelli disponibili.
+x-limiti: &limiti
+  cpuset: 0-${ULTIMO_CORE:?indica ULTIMO_CORE, ad esempio 7 per otto core}
+
+services:
+  ollama:
+    <<: *limiti
+    mem_limit: 12g
+    memswap_limit: 12g
+    volumes:
+      - ./prove/prestazioni/cpuinfo.txt:/proc/cpuinfo:ro
+  backend:
+    <<: *limiti
+    mem_limit: 2g
+    memswap_limit: 2g
+  db:
+    <<: *limiti
+    mem_limit: 1g
+    memswap_limit: 1g
+  chatbot:
+    <<: *limiti
+    mem_limit: 512m
+    memswap_limit: 512m
+  caddy:
+    <<: *limiti
+    mem_limit: 256m
+    memswap_limit: 256m
+  posta:
+    <<: *limiti
+    mem_limit: 256m
+    memswap_limit: 256m
