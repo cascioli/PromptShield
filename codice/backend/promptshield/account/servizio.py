@@ -161,12 +161,14 @@ class ServizioAutenticazione:
         )
         return token
 
-    async def riprendi(self, token: str) -> Sessione | None:
-        """Sessione ancora valida del token, con l'attività aggiornata."""
+    async def riprendi(self, token: str, *, automatica: bool = False) -> Sessione | None:
+        """Sessione ancora valida del token. Una richiesta automatica, partita dalla pagina, non
+        conta come attività: una pagina lasciata aperta non tiene viva la sessione (RNF-SIC-02)."""
         sessione = await self._db.get(Sessione, _hash_token(token))
         if sessione is None or sessione.e_scaduta() or sessione.utente.e_sospeso():
             return None
-        sessione.ultima_attivita_il = orologio.adesso()
+        if not automatica:
+            sessione.ultima_attivita_il = orologio.adesso()
         await self._db.commit()
         return sessione
 

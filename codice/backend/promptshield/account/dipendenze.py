@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import APIKeyCookie
 
 from promptshield.account.modelli import Amministratore, Sessione, Utente
@@ -16,9 +16,20 @@ _cookie_sessione = APIKeyCookie(
 
 
 async def _sessione_corrente(
-    db: SessioneDB, token: Annotated[str | None, Depends(_cookie_sessione)]
+    db: SessioneDB,
+    token: Annotated[str | None, Depends(_cookie_sessione)],
+    automatica: Annotated[
+        bool,
+        Header(
+            alias="X-Aggiornamento-Automatico",
+            description="Vero se la richiesta parte dalla pagina e non dall'utente: non rinnova "
+            "la sessione",
+        ),
+    ] = False,
 ) -> Sessione:
-    sessione = await ServizioAutenticazione(db).riprendi(token) if token else None
+    sessione = (
+        await ServizioAutenticazione(db).riprendi(token, automatica=automatica) if token else None
+    )
     if sessione is None:
         raise HTTPException(401)
     return sessione
