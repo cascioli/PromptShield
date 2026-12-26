@@ -1,0 +1,12 @@
+# Usa l'ambiente Python del backend: i comandi sono in docs/prestazioni.md
+[tool.pytest.ini_options]
+testpaths = ["."]
+pythonpath = [".", "..", "../../backend", "../../confronto-modelli"]
+addopts = "--strict-markers --strict-config"
+
+[tool.ruff]
+extend = "../../backend/pyproject.toml"
+src = [".", "..", "../../backend", "../../confronto-modelli"]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S101"]
