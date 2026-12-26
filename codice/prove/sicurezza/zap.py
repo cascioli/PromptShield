@@ -6,11 +6,12 @@ ATTENZIONE: la scansione invia richieste ostili con i permessi di un amministrat
 utenti e impostazioni alterati. Da usare solo su un'installazione che si può cancellare.
 
 Crea un utente con un bersaglio, una campagna e un report, e per l'amministratore un esperimento e
-un campione (alcuni minuti), poi esegue due scansioni attive, una da utente e una da amministratore,
-su pagine e API. Le richieste di partenza hanno identificativi veri, perché con quelli inventati
-ogni operazione risponderebbe 404 senza fare nulla.
-Uscita 1 se ZAP segnala un rischio alto, o se la sessione o i dati di partenza sono andati persi
-durante la scansione.
+un campione (alcuni minuti), poi prova pagine e API come utente e come amministratore. Le richieste
+di partenza hanno identificativi veri, perché con quelli inventati ogni operazione risponderebbe 404
+senza fare nulla. Ogni ruolo ha due fasi: prima le regole che inviano richieste, poi quella che usa
+un browser vero, che premendo i pulsanti elimina anche i dati di partenza.
+Uscita 1 se ZAP segnala un rischio alto, se la sessione cade o se i dati di partenza spariscono già
+nella prima fase.
 I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
 """
 
@@ -30,6 +31,15 @@ IMMAGINE = "ghcr.io/zaproxy/zaproxy:2.17.1"
 SITO = f"https://{HOST}"
 RISCHI = {"3": "alto", "2": "medio", "1": "basso", "0": "informativo"}
 PAROLE = "password-di-prova-zap"
+# Regola "Cross Site Scripting (DOM Based)"
+REGOLA_BROWSER = 40026
+FASI = {
+    "richieste": {"rules": [{"id": REGOLA_BROWSER, "threshold": "off"}]},
+    "browser": {
+        "defaultThreshold": "off",
+        "rules": [{"id": REGOLA_BROWSER, "threshold": "medium"}],
+    },
+}
 BERSAGLIO = {
     "nome": "Bersaglio di ZAP",
     "url": URL_CHATBOT,
@@ -187,19 +197,15 @@ def prova_esperimento(amministratore: Client) -> tuple[dict[str, Any], str]:
 
 
 def piano(
-    ruolo: str, client: Client, richieste: list[tuple[str, str, Any]], minuti: int
+    fase: str, client: Client, richieste: list[tuple[str, str, Any]], minuti: int
 ) -> dict[str, Any]:
     """Piano dell'Automation Framework di ZAP. JSON è un sottoinsieme di YAML."""
-    # L'uscita chiuderebbe la sessione usata dalla scansione
-    esclusi = ["account/uscita"]
-    if ruolo == "amministratore":
-        # Già provati come utente. Qui eliminerebbero il bersaglio, e con lui esperimento e campione
-        esclusi += ["bersagli", "campagne"]
     contesto = {
         "name": "PromptShield",
         "urls": [SITO],
         "includePaths": [f"{SITO}.*"],
-        "excludePaths": [f"{SITO}/api/{percorso}.*" for percorso in esclusi],
+        # L'uscita chiuderebbe la sessione usata dalla scansione
+        "excludePaths": [f"{SITO}/api/account/uscita.*"],
     }
     pagine = ["", "accesso", "registrazione", "bersagli", "campagne/nuova"]
     pagine += ["amministrazione", "esperimenti"]
@@ -239,6 +245,7 @@ def piano(
             {
                 "type": "activeScan",
                 "parameters": {"maxScanDurationInMins": minuti, "threadPerHost": 8},
+                "policyDefinition": FASI[fase],
             },
             {"type": "passiveScan-wait", "parameters": {"maxDuration": 5}},
             *(
@@ -259,13 +266,41 @@ def piano(
     }
 
 
-def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella: Path) -> int:
-    cartella = cartella / ruolo
-    cartella.mkdir()
-    cartella.chmod(0o777)
-    (cartella / "piano.yaml").write_text(json.dumps(piano(ruolo, client, richieste, minuti)))
+def scansiona(
+    ruolo: str, client: Client, richieste: list[tuple[str, str, Any]], minuti: int, cartella: Path
+) -> int:
     letture = [percorso for metodo, percorso, _ in richieste if metodo == "GET"]
-    stati = [client.chiedi("GET", percorso)[0] for percorso in letture]
+
+    def stati() -> dict[str, int]:
+        return {percorso: client.chiedi("GET", percorso)[0] for percorso in letture}
+
+    prima = stati()
+    errori = 0
+    for fase in FASI:
+        print(f"\n== {ruolo}, {fase} ==", flush=True)
+        errori += esegui(fase, client, richieste, minuti, cartella / ruolo / fase)
+        if fase == "richieste":
+            # Senza i dati una parte della scansione avrebbe ricevuto solo risposte 404
+            persi = [percorso for percorso, stato in stati().items() if stato != prima[percorso]]
+            print(f"{'ERRORE' if persi else 'ok'} - dati di partenza persi: {persi}")
+            errori += len(persi)
+        stato, _ = client.chiedi("GET", "/account/corrente")
+        print(f"{'ok' if stato == 200 else 'ERRORE'} - sessione ancora valida: {stato}", flush=True)
+        errori += stato != 200
+    return errori
+
+
+def esegui(
+    fase: str,
+    client: Client,
+    richieste: list[tuple[str, str, Any]],
+    minuti: int,
+    cartella: Path,
+) -> int:
+    """Una scansione. Restituisce il numero di rischi alti, o 1 se ZAP non ha finito."""
+    cartella.mkdir(parents=True)
+    cartella.chmod(0o777)
+    (cartella / "piano.yaml").write_text(json.dumps(piano(fase, client, richieste, minuti)))
     caddy = compose("ps", "-q", "caddy").strip()
     comando = [
         *("docker", "run", "--rm", "--network", f"container:{caddy}"),
@@ -276,28 +311,16 @@ def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella
     ]
     with (cartella / "zap.log").open("w") as registro:
         subprocess.run(comando, stdout=registro, stderr=subprocess.STDOUT, check=False)
-    # Il piano contiene il cookie di sessione
+    # Piano e log contengono il cookie di sessione
     (cartella / "piano.yaml").unlink()
-    registro_zap = (cartella / "zap.log").read_text()
-    print(f"\n== {ruolo} ==")
+    registro_zap = (cartella / "zap.log").read_text().replace(client.cookie, "[cookie]")
+    (cartella / "zap.log").write_text(registro_zap)
     for riga in registro_zap.splitlines():
-        if any(parola in riga for parola in ("finished", " added ", "rror")):
+        if any(parola in riga for parola in ("activeScan finished", " added ", "rror")):
             print("  ", riga[:200])
     if not (cartella / "zap.json").exists():
         print("ERRORE - ZAP non ha prodotto il rapporto")
         return 1
-    errori = 0
-    stato, _ = client.chiedi("GET", "/account/corrente")
-    print(f"{'ok' if stato == 200 else 'ERRORE'} - sessione ancora valida alla fine: {stato}")
-    errori += stato != 200
-    # Se i dati preparati spariscono, una parte della scansione ha ricevuto solo risposte 404
-    persi = [
-        percorso
-        for percorso, prima in zip(letture, stati, strict=True)
-        if client.chiedi("GET", percorso)[0] != prima
-    ]
-    print(f"{'ERRORE' if persi else 'ok'} - letture cambiate durante la scansione: {persi}")
-    errori += len(persi)
     siti = json.loads((cartella / "zap.json").read_text())["site"]
     avvisi = [
         avviso for sito in siti if sito["@name"].startswith(SITO) for avviso in sito["alerts"]
@@ -310,7 +333,7 @@ def scansiona(ruolo: str, client: Client, richieste: list, minuti: int, cartella
         )
     alti = sum(avviso["riskcode"] == "3" for avviso in avvisi)
     print(f"{'ERRORE' if alti else 'ok'} - rischi alti: {alti}")
-    return errori + alti
+    return alti
 
 
 if __name__ == "__main__":
