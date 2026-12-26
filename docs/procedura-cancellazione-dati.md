@@ -7,8 +7,8 @@ Serve a rispettare il requisito RNF-RIS-03: i dati di un utente sono cancellati 
 | Dato | Quando |
 | --- | --- |
 | Account, sessioni, bersagli con intestazioni, system prompt, canary, dichiarazioni e verifica del dominio | Subito, con l'eliminazione dell'account |
-| Campagne, tentativi e report dell'utente | Subito, con l'eliminazione dell'account; in ogni caso dopo 90 giorni |
-| Registro di audit | Le voci restano con azione e istante, senza autore e senza dettagli: non riconducono più alla persona |
+| Campagne, tentativi e report dell'utente | Subito, con l'eliminazione dell'account; in ogni caso dopo 90 giorni, salvo una durata diversa scelta dall'amministratore |
+| Registro di audit | Le voci restano con azione e istante, senza autore e senza dettagli. Nelle voci di un amministratore che ha sospeso o riattivato l'account sono tolti i dettagli, cioè l'identificativo: nessuna voce riconduce più alla persona |
 | Email nella casella di prova | Entro un giorno |
 | Backup | Entro 14 giorni dalla creazione |
 
@@ -79,5 +79,5 @@ Se ce ne sono, usa un backup successivo all'ultima eliminazione. Se non esiste, 
 
 ## Verifica
 
-- I test `test/account/test_eliminazione.py`, `test/account/test_cancella.py` e `test/conservazione` controllano che dopo la cancellazione nessuna tabella contenga email, identificativi, nomi o URL dell'utente.
+- I test `test/account/test_eliminazione.py` e `test/account/test_cancella.py` controllano che dopo la cancellazione nessuna tabella contenga email, identificativi, nomi o URL dell'utente. `test/conservazione` controlla l'eliminazione automatica delle campagne.
 - Una volta al mese: nessun backup ha più di 14 giorni e nessuna richiesta nel registro è oltre la scadenza.
