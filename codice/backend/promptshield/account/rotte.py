@@ -16,6 +16,7 @@ from promptshield.account.schemi import (
 )
 from promptshield.account.servizio import ServizioAutenticazione
 from promptshield.dipendenze import ConfigurazioneCorrente, SessioneDB
+from promptshield.impostazioni.servizio import leggi_impostazioni
 
 rotte = APIRouter(prefix="/account", tags=["Account"])
 
@@ -94,6 +95,15 @@ async def corrente(utente: UtenteCorrente) -> Utente:
     return utente
 
 
-@rotte.get("/contatto", summary="Titolare e contatto dell'informativa sulla privacy")
-async def contatto(configurazione: ConfigurazioneCorrente) -> ContattoInformativa:
-    return ContattoInformativa(titolare=TITOLARE, contatto=configurazione.contatto_informativa)
+@rotte.get(
+    "/contatto",
+    summary="Titolare, contatto e durata di conservazione per l'informativa sulla privacy",
+)
+async def contatto(
+    configurazione: ConfigurazioneCorrente, sessione: SessioneDB
+) -> ContattoInformativa:
+    return ContattoInformativa(
+        titolare=TITOLARE,
+        contatto=configurazione.contatto_informativa,
+        giorni_conservazione=(await leggi_impostazioni(sessione)).giorni_conservazione,
+    )
