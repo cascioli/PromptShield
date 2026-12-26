@@ -220,7 +220,7 @@ describe("Pagina Esperimenti comparativi: elenco e termini (UC-30, RF-DEM-03)", 
     montaPagina();
 
     await attendiModulo();
-    expect(document.title).toBe("Esperimenti comparativi - PromptShield");
+    await waitFor(() => expect(document.title).toBe("Esperimenti comparativi - PromptShield"));
     expect(screen.getAllByText(/esperiment/i, { selector: "p" }).length).toBeGreaterThan(0);
   });
 

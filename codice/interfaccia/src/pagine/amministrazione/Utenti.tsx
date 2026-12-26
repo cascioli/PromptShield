@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { type Utente, useSessione } from "../../sessione/SessioneUtente";
 import { Avviso } from "./Avviso";
 import { Sottopagina } from "./Sottopagina";
@@ -135,7 +136,7 @@ export function Utenti() {
 
       {pagine.fase === "pronto" && pagine.elementi.length === 0 && <p>Nessun utente trovato.</p>}
       {pagine.elementi.length > 0 && (
-        <div className="tabella-scorrevole">
+        <TabellaScorrevole nome="Elenco degli utenti">
           <table className="tabella tabella-larga">
             <thead>
               <tr>
@@ -173,7 +174,7 @@ export function Utenti() {
               })}
             </tbody>
           </table>
-        </div>
+        </TabellaScorrevole>
       )}
 
       {pagine.altri && (

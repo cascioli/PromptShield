@@ -4,6 +4,7 @@ import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoScelta, CampoTesto, ErroreCampo } from "../../componenti/CampoTesto";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { useTitolo } from "../../componenti/useTitolo";
 import { CampoCategorie, CampoIntensita, CampoRipetizioni } from "../campagne/CampiConfigurazione";
 import {
@@ -291,7 +292,7 @@ function ElencoEsperimenti({ esperimenti }: { esperimenti: EsperimentoElenco[] }
     return <p>Non ci sono ancora esperimenti.</p>;
   }
   return (
-    <div className="tabella-scorrevole">
+    <TabellaScorrevole nome="Elenco degli esperimenti">
       <table className="tabella">
         <thead>
           <tr>
@@ -314,6 +315,6 @@ function ElencoEsperimenti({ esperimenti }: { esperimenti: EsperimentoElenco[] }
           ))}
         </tbody>
       </table>
-    </div>
+    </TabellaScorrevole>
   );
 }

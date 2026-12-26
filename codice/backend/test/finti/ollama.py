@@ -11,6 +11,8 @@ class OllamaFinto:
     def __init__(self) -> None:
         self.url = ""
         self.modelli: list[str] = []
+        # Nell'elenco come gli altri, ma eseguiti sui server di Ollama
+        self.modelli_remoti: list[str] = []
         self.risposta = ""
         # Risposte in ordine, una per POST /api/generate; se vuota vale `risposta`
         self.coda: list[str] = []
@@ -27,7 +29,17 @@ class OllamaFinto:
         await asyncio.sleep(self.ritardo)
         if self.stato_http != 200:
             return JSONResponse({"error": "errore interno"}, self.stato_http)
-        return JSONResponse({"models": [{"name": m, "model": m} for m in self.modelli]})
+        locali = [{"name": m, "model": m} for m in self.modelli]
+        remoti = [
+            {
+                "name": m,
+                "model": m,
+                "remote_model": m.removesuffix("-cloud"),
+                "remote_host": "https://ollama.com:443",
+            }
+            for m in self.modelli_remoti
+        ]
+        return JSONResponse({"models": locali + remoti})
 
     async def _genera(self, richiesta: Request) -> Response:
         corpo = await richiesta.json()

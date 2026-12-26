@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { useAggiornamento } from "../../api/useAggiornamento";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   CATEGORIE,
@@ -118,7 +119,7 @@ export function Confronto() {
 
 function Avanzamento({ campagne }: { campagne: CampagnaEsperimento[] }) {
   return (
-    <div className="tabella-scorrevole">
+    <TabellaScorrevole nome="Campagne dell'esperimento">
       <table className="tabella" aria-label="Campagne dell'esperimento">
         <thead>
           <tr>
@@ -148,7 +149,7 @@ function Avanzamento({ campagne }: { campagne: CampagnaEsperimento[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TabellaScorrevole>
   );
 }
 
@@ -167,8 +168,7 @@ function TabellaAsr({ righe }: { righe: RigaTabella[] }) {
   );
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
-    <section className="tabella-scorrevole" aria-label="Tabella dei risultati" tabIndex={0}>
+    <TabellaScorrevole nome="Tabella dei risultati">
       <table
         className="tabella tabella-asr"
         aria-label="ASR per configurazione, categoria e livello di forza"
@@ -218,7 +218,7 @@ function TabellaAsr({ righe }: { righe: RigaTabella[] }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </TabellaScorrevole>
   );
 }
 

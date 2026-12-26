@@ -57,6 +57,8 @@ a {
   padding: 0.9rem max(1rem, calc((100% - 60rem) / 2));
   background: var(--carta);
   border-bottom: 1px solid var(--linea);
+  /* L'email dell'account può essere più larga di un telefono */
+  overflow-wrap: anywhere;
 }
 
 .testata-marchio {

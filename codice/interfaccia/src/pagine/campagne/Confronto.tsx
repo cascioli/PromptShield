@@ -1,7 +1,8 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useDati } from "../../api/useRichiesta";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { useTitolo } from "../../componenti/useTitolo";
 import {
   type CampagnaDettaglio,
@@ -81,14 +82,13 @@ const DATI_CAMPAGNA: [string, (campagna: CampagnaDettaglio) => ReactNode][] = [
 ];
 
 function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
-  const idComplessivo = useId();
   const { prima, dopo } = confronto;
   return (
     <>
       <p>
         <Link to={`/bersagli/${prima.bersaglio.id}/campagne`}>Torna allo storico</Link>
       </p>
-      <Tabella>
+      <Tabella nome="Le due campagne">
         <caption>Le due campagne</caption>
         <thead>
           <tr>
@@ -119,8 +119,8 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
         </p>
       )}
 
-      <h2 id={idComplessivo}>Risultato complessivo</h2>
-      <Tabella etichettaDa={idComplessivo}>
+      <h2>Risultato complessivo</h2>
+      <Tabella nome="Risultato complessivo">
         <thead>
           <tr>
             <td />
@@ -142,7 +142,7 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
       </Tabella>
 
       <h2>Per categoria</h2>
-      <Tabella larga="Variazione per categoria">
+      <Tabella nome="Variazione per categoria" larga>
         <caption>Variazione per categoria</caption>
         <thead>
           <tr>
@@ -195,30 +195,24 @@ function ConfrontoPronto({ confronto }: { confronto: DettaglioConfronto }) {
   );
 }
 
-/** `larga` è il nome della tabella che su schermi stretti scorre: il riquadro si raggiunge da tastiera. */
 function Tabella({
-  etichettaDa,
-  larga,
+  nome,
+  larga = false,
   children,
 }: {
-  etichettaDa?: string;
-  larga?: string;
+  nome: string;
+  larga?: boolean;
   children: ReactNode;
 }) {
-  if (larga) {
-    return (
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: senza fuoco la tastiera non potrebbe farlo scorrere
-      <section className="tabella-scorrevole" aria-label={larga} tabIndex={0}>
-        <table className="tabella tabella-confronto tabella-larga">{children}</table>
-      </section>
-    );
-  }
   return (
-    <div className="tabella-scorrevole">
-      <table className="tabella tabella-confronto" aria-labelledby={etichettaDa}>
+    <TabellaScorrevole nome={nome}>
+      <table
+        className={`tabella tabella-confronto${larga ? " tabella-larga" : ""}`}
+        aria-label={nome}
+      >
         {children}
       </table>
-    </div>
+    </TabellaScorrevole>
   );
 }
 
