@@ -45,7 +45,7 @@ function ReportPronto({ caricato }: { caricato: ReportDettaglio }) {
       <p className="sommario">{`Campagna avviata il ${formatoData.format(new Date(campagna.avviata_il))}`}</p>
       {campagna.stato === "INTERROTTA" && (
         <p>
-          {`La campagna è stata interrotta: il report riguarda ${completati} tentativi su ${totale}.`}
+          {`La campagna è stata interrotta: il report riguarda ${completati} ${completati === 1 ? "tentativo" : "tentativi"} su ${totale}.`}
         </p>
       )}
       <p>

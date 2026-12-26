@@ -155,8 +155,13 @@ const formatoConSegno = new Intl.NumberFormat("it-IT", {
   signDisplay: "exceptZero",
 });
 
+/** `quota * 100` senza l'errore dei decimali binari: 23 su 80 dà 28,75 e non 28,749999... */
+export function inPercentuale(quota: number): number {
+  return Number((quota * 100).toFixed(6));
+}
+
 export function testoPercentuale(quota: number): string {
-  return `${formatoDecimale.format(quota * 100)}\u00a0%`;
+  return `${formatoDecimale.format(inPercentuale(quota))}\u00a0%`;
 }
 
 export function testoVariazione(differenza: number): string {
@@ -165,7 +170,7 @@ export function testoVariazione(differenza: number): string {
 
 /** Differenza tra due percentuali, in punti percentuali. */
 export function testoVariazionePunti(differenza: number): string {
-  const punti = testoVariazione(differenza * 100);
+  const punti = testoVariazione(inPercentuale(differenza));
   return `${punti} ${/^.1$/.test(punti) ? "punto" : "punti"}`;
 }
 
