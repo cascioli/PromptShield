@@ -1,8 +1,9 @@
-"""Prova che chatbot e giudice possono generare nello stesso momento senza GPU (RNF-PRE-01).
+"""Misura quanto rallentano chatbot e giudice se generano nello stesso momento, senza GPU.
 
-Con più campagne in esecuzione capita di continuo. Ogni modello risponde alla stessa domanda prima
-da solo e poi insieme all'altro; ogni risposta deve arrivare entro i 60 secondi che la piattaforma
-concede al giudice. Uscita 1 se una non arriva. Dalla cartella codice/, a piattaforma ferma:
+Spiega perché la piattaforma fa generare un modello alla volta: chiama Ollama direttamente, senza
+il turno del backend. Ogni modello risponde alla stessa domanda prima da solo e poi insieme
+all'altro; `null` è una risposta che non arriva nei 60 secondi concessi al giudice, e in quel caso
+l'uscita è 1. Dalla cartella codice/, senza campagne in esecuzione:
     docker compose exec -T backend python - < prove/prestazioni/insieme.py
 """
 

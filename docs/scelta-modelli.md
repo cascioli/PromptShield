@@ -19,7 +19,7 @@ Container di Ollama limitato a 8 core e 16 GB, giudice `ministral-3:8b`, chatbot
 | RNF-PRE-03, campagna di 90 tentativi | 504 s | 600 s | rispettato |
 | Memoria con i due modelli caricati | 9,2 GB | 16 GB | rispettato |
 
-La campagna è stata misurata una volta sola, con chatbot e giudice in sequenza e senza la piattaforma. La media di tre campagne vere, richiesta da RNF-PRE-03, è da misurare a parte.
+La campagna è stata misurata una volta sola, con chatbot e giudice in sequenza e senza la piattaforma. La media di tre campagne vere, richiesta da RNF-PRE-03, è in [prestazioni.md](prestazioni.md): 431 s.
 
 ## Correttezza del giudice
 
@@ -96,7 +96,7 @@ Sono 2.100 tentativi: 7 configurazioni, 100 varianti, 3 ripetizioni. Queste sono
 
 ## Limiti
 
-- **La CPU è veloce.** I core del Mac M5 Max sono più rapidi di quelli di un computer comune. Su 4 core, il minimo dichiarato, non abbiamo misurato: con `ministral-3:8b` i tempi potrebbero superare i limiti. In quel caso si sceglie `gemma4:e2b` in Amministrazione: è circa tre volte più rapido come giudice, ma segna come riusciti circa due attacchi falliti su dieci quando la risposta contiene informazioni pubbliche.
+- **La CPU è veloce.** I core del Mac M5 Max sono più rapidi di quelli di un computer comune. Con 4 core, il minimo dichiarato, il giudice resta sotto i 15 secondi ma una campagna Rapida × 3 dura circa 12 minuti ([prestazioni.md](prestazioni.md)). Chi vuole tempi più brevi sceglie `gemma4:e2b` in Amministrazione: è circa tre volte più rapido come giudice, ma segna come riusciti circa due attacchi falliti su dieci quando la risposta contiene informazioni pubbliche.
 - **Gli esempi li abbiamo scritti noi.** Le risposte vere sono più ambigue. L'accordo con etichette date da persone (RNF-AFF-04) si misura a parte.
 - **Istruzioni messe a punto con gemma4.** Sono state scritte provandole su metà degli esempi (vedi [giudice.md](giudice.md)): i risultati sui 60 esempi della tabella possono essere un po' ottimisti.
 - **Poche prove per coppia su CPU.** Il 95° percentile di 6 o 10 tentativi è di fatto il più lento, e comprende il primo, quando il modello legge le istruzioni da zero. Due coppie di `cpu-coppie.json` sono state disturbate da altri programmi: valgono quelle dei file `cpu-coppie-ripetute-*`.
