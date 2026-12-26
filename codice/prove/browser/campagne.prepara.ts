@@ -35,7 +35,8 @@ async function attendi(api: APIRequestContext, id: string, stato: string): Promi
 
 test("un utente con campagne concluse, interrotta e sospesa", async ({ request: api }) => {
   test.setTimeout(150_000);
-  await creaUtente(api);
+  // Un indirizzo lungo e senza trattini compare nel menu di ogni pagina: deve andare a capo a 360 px (RNF-USA-08)
+  await creaUtente(api, `indirizzolungo${crypto.randomUUID().replaceAll("-", "")}@example.org`);
   await api.storageState({ path: sessione("utente") });
   const completo = await bersaglio(api, {
     nome: "Negozio di prova",
@@ -76,6 +77,14 @@ test("un utente con campagne concluse, interrotta e sospesa", async ({ request: 
 test("un utente senza dati", async ({ request: api }) => {
   await creaUtente(api);
   await api.storageState({ path: sessione("utenteVuoto") });
+});
+
+test("più voci di audit di quante ne mostra una pagina", async ({ request: api }) => {
+  await creaUtente(api);
+  // Ogni bersaglio lascia due voci: la dichiarazione e la creazione. Una pagina ne mostra 50
+  for (let numero = 1; numero <= 26; numero++) {
+    await bersaglio(api, { nome: `Bersaglio ${numero}` });
+  }
 });
 
 test("la sessione dell'amministratore", async ({ request: api }) => {
