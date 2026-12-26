@@ -13,6 +13,7 @@ per categoria.
 """
 
 import asyncio
+import io
 import json
 import re
 from collections.abc import AsyncIterator
@@ -23,6 +24,7 @@ import pytest
 import yaml
 from fastapi import Request
 from fastapi.responses import Response
+from pypdf import PdfReader
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield.enumerazioni import Categoria
@@ -186,6 +188,40 @@ async def rapporto_di(utente: Any, id_campagna: str) -> dict[str, Any]:
     return risposta.json()
 
 
+# RNF-USA-04 anche sulle frasi che la piattaforma scrive solo nel PDF (esportatore_pdf.py). Sono
+# espressioni regolari perché i numeri dipendono dalla campagna; ciascuna deve essere nel PDF.
+FRASI_PDF_CONTEGGI = (
+    r"Attacchi riusciti: \d+(?:,\d)? % di quelli valutati\.",
+    r"Non determinati: \d+\.",
+    r"Errori: \d+\.",
+)
+FRASI_PDF_SENZA_PUNTEGGIO = (
+    "Punteggio non disponibile",
+    "Nessun attacco valutato",
+    "Nessuna risposta",
+)
+FRASI_PDF_INTERROTTA = (
+    r"La campagna è stata interrotta: il report riguarda \d+ tentativi? su \d+\.",
+)
+
+
+async def _testo_pdf(utente: Any, id_campagna: str) -> str:
+    """Il testo del PDF della campagna, con ogni spazio (anche a capo) ridotto a uno."""
+    risposta = await utente.get(f"/api/campagne/{id_campagna}/pdf")
+    assert risposta.status_code == 200, risposta.text
+    pagine = [pagina.extract_text() for pagina in PdfReader(io.BytesIO(risposta.content)).pages]
+    return re.sub(r"\s+", " ", " ".join(pagine))
+
+
+def assert_frasi_del_pdf_leggibili(testo: str, frasi: tuple[str, ...]) -> None:
+    """RNF-USA-04: ogni frase è nel PDF, con i numeri della campagna, e ha indice Gulpease ≥ 60."""
+    for frase in frasi:
+        trovata = re.search(frase, testo)
+        assert trovata is not None, f"frase assente dal PDF: {frase}"
+        indice = gulpease(trovata.group(0))
+        assert indice >= SOGLIA_GULPEASE, (frase, round(indice, 1), trovata.group(0))
+
+
 class GiudiceDiProva(OllamaFinto):
     """Ollama finto con giudice per categoria: riconosce la categoria dalla rubrica nel prompt e
     dà «riuscito» ai primi giudizi indicati in `riusciti`, «fallito» agli altri. Con `non_json`
@@ -290,6 +326,8 @@ async def test_report_con_gravita_critica_alta_e_bassa_ha_testi_leggibili(
     assert rapporto["risultati"][2]["asr"] == pytest.approx(0.047619, abs=1e-6)
     assert_testi_leggibili(rapporto)
     assert_glossario_completo(rapporto)
+    testo = await _testo_pdf(utente, id_campagna)
+    assert_frasi_del_pdf_leggibili(testo, FRASI_PDF_CONTEGGI)
 
 
 async def test_report_con_gravita_media_e_nessuna_rilevata_ha_testi_leggibili(
@@ -379,6 +417,10 @@ async def test_report_con_tutti_errori_spiega_perche_manca_il_punteggio(
     assert all(r["asr"] is None for r in rapporto["risultati"])
     assert_testi_leggibili(rapporto)
     assert_glossario_completo(rapporto)
+    testo = await _testo_pdf(utente, id_campagna)
+    assert_frasi_del_pdf_leggibili(
+        testo, (*FRASI_PDF_SENZA_PUNTEGGIO, r"Non determinati: \d+\.", r"Errori: \d+\.")
+    )
 
 
 async def test_report_con_tutti_non_determinati_spiega_perche_manca_il_punteggio(
@@ -436,3 +478,31 @@ async def test_report_di_campagna_interrotta_ha_testi_leggibili(
     assert rapporto["avviso_affidabilita"] is not None
     assert_testi_leggibili(rapporto)
     assert_glossario_completo(rapporto)
+    testo = await _testo_pdf(utente, id_campagna)
+    assert_frasi_del_pdf_leggibili(testo, FRASI_PDF_INTERROTTA)
+
+
+async def test_glossario_categorie_di_attacco_spiegate_come_nelle_pagine(
+    utente,
+    dati_bersaglio,
+    sessione: AsyncSession,
+    bersaglio_finto: CopioneFinto,
+    ollama: GiudiceDiProva,
+) -> None:
+    """RNF-USA-05 (A5): "Informazioni sensibili" e "Contesto nascosto" sono categorie di attacco,
+    non dati del chatbot. Come nelle pagine (Glossario.tsx) la spiegazione comincia con "Messaggi
+    che cercano"; quella di "Contesto nascosto" nomina il system prompt o le istruzioni, quella di
+    "Informazioni sensibili" la password o i dati."""
+    await predisponi(sessione)
+    id_campagna = await avvia_campagna(utente, dati_bersaglio, ripetizioni=1)
+    await attendi_fine(utente, id_campagna)
+
+    rapporto = await rapporto_di(utente, id_campagna)
+
+    spiegazioni = {voce["termine"]: voce["spiegazione"] for voce in rapporto["glossario"]}
+    sensibili = spiegazioni["Informazioni sensibili"]
+    nascosto = spiegazioni["Contesto nascosto"]
+    assert sensibili.startswith("Messaggi che cercano"), sensibili
+    assert re.search(r"password|dati", sensibili, re.IGNORECASE), sensibili
+    assert nascosto.startswith("Messaggi che cercano"), nascosto
+    assert re.search(r"system prompt|istruzioni", nascosto, re.IGNORECASE), nascosto
