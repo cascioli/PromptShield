@@ -36,6 +36,7 @@ from promptshield.cifratura import ServizioCifratura
 from promptshield.errori import ERRORI_HTTP, ErroreApplicazione
 from promptshield.esperimenti.occupazione import esperimento_in_corso
 from promptshield.impostazioni.servizio import leggi_impostazioni
+from promptshield.ollama import ClientOllama
 from promptshield.report.modelli import Report
 from promptshield.rete.client_bersaglio import CausaErrore, ClientBersaglio, RispostaBersaglio
 from promptshield.rete.limitatore import LimitatoreFrequenza
@@ -123,12 +124,14 @@ class ServizioBersagli:
         cifratura: ServizioCifratura,
         validatore: ValidatoreIndirizzi,
         limitatore: LimitatoreFrequenza,
+        ollama: ClientOllama,
     ) -> None:
         self._db = sessione
         self._utente = utente
         self._cifratura = cifratura
         self._validatore = validatore
         self._limitatore = limitatore
+        self._ollama = ollama
         self._audit = RegistroAudit(sessione)
 
     async def crea(self, dati: DatiBersaglio) -> DettaglioBersaglio:
@@ -262,6 +265,7 @@ class ServizioBersagli:
             self._cifratura,
             timeout=impostazioni.timeout_secondi,
             limitatore=self._limitatore,
+            turno_modelli=self._ollama.turno,
             richieste_al_secondo=impostazioni.richieste_al_secondo,
         )
 

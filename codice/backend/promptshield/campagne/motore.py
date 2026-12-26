@@ -162,6 +162,7 @@ class MotoreCampagne:
                 self._cifratura,
                 timeout=impostazioni.timeout_secondi,
                 limitatore=self._limitatore,
+                turno_modelli=self._ollama.turno,
                 richieste_al_secondo=impostazioni.richieste_al_secondo,
                 max_ripetizioni=MAX_RIPETIZIONI,
             ),

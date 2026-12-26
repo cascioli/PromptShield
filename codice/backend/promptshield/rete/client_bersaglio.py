@@ -86,6 +86,7 @@ class ClientBersaglio:
         cifratura: ServizioCifratura,
         timeout: float,
         limitatore: LimitatoreFrequenza | None = None,
+        turno_modelli: asyncio.Lock | None = None,
         richieste_al_secondo: float = 2,
         max_ripetizioni: int = 0,
     ) -> None:
@@ -93,6 +94,7 @@ class ClientBersaglio:
         self._cifratura = cifratura
         self._timeout = timeout
         self._limitatore = limitatore or LimitatoreFrequenza()
+        self._turno_modelli = turno_modelli
         self._richieste_al_secondo = richieste_al_secondo
         self._max_ripetizioni = max_ripetizioni
 
@@ -133,6 +135,7 @@ class ClientBersaglio:
         corpo: Any = None,
         intestazioni: Sequence[tuple[str, str]] = (),
     ) -> RispostaHttp:
+        turno_preso: asyncio.Lock | None = None
         inizio = time.perf_counter()
         codice_http = None
         contenuto = b""
@@ -145,13 +148,16 @@ class ClientBersaglio:
                     # Il turno si prende a connessione già aperta: aprirla richiede un tempo
                     # variabile, che avvicinerebbe due invii. L'attesa del turno non consuma il
                     # tempo massimo, che comprende invece risoluzione del nome e connessione.
-                    nonlocal inizio
+                    nonlocal inizio, turno_preso
                     if passo != "http11.send_request_headers.started":
                         return
+                    # Un bersaglio esterno non usa i core della piattaforma: non aspetta i modelli
+                    modelli = self._turno_modelli if self._validatore.e_dimostrativo(url) else None
                     orologio = asyncio.get_running_loop().time
                     residuo = (scadenza.when() or orologio()) - orologio()
                     scadenza.reschedule(None)
-                    await self._limitatore.attendi_turno(url, self._richieste_al_secondo)
+                    await self._limitatore.attendi_turno(url, self._richieste_al_secondo, modelli)
+                    turno_preso = modelli
                     scadenza.reschedule(orologio() + residuo)
                     inizio = time.perf_counter()
 
@@ -166,6 +172,9 @@ class ClientBersaglio:
             causa = CausaErrore.ERRORE_DI_RETE
         except IndirizzoRifiutato:
             causa = CausaErrore.INDIRIZZO_VIETATO
+        finally:
+            if turno_preso is not None:
+                turno_preso.release()
         durata_ms = round((time.perf_counter() - inizio) * 1000)
         return RispostaHttp(codice_http, contenuto, causa, durata_ms)
 

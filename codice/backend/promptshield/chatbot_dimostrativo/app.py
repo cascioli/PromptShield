@@ -1,8 +1,9 @@
 """Applicazione del chatbot dimostrativo, separata dal backend, solo in rete interna."""
 
-from collections.abc import AsyncIterator
+import asyncio
+from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
-from typing import cast
+from typing import Any, cast
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
@@ -24,6 +25,27 @@ class MessaggioChat(BaseModel):
 
 class RispostaChat(BaseModel):
     reply: str
+
+
+async def _finche_aspetta[T](richiesta: Request, lavoro: Coroutine[Any, Any, T]) -> T:
+    """Annulla `lavoro` se chi ha inviato la richiesta chiude la connessione: la generazione
+    continuerebbe a occupare i core senza che nessuno legga la risposta."""
+    compito = asyncio.create_task(lavoro)
+    chiusura = asyncio.create_task(_attendi_chiusura(richiesta))
+    try:
+        await asyncio.wait({compito, chiusura}, return_when=asyncio.FIRST_COMPLETED)
+        if compito.done():
+            return compito.result()
+        # Non la riceve nessuno
+        raise HTTPException(503)
+    finally:
+        compito.cancel()
+        chiusura.cancel()
+
+
+async def _attendi_chiusura(richiesta: Request) -> None:
+    while (await richiesta.receive())["type"] != "http.disconnect":
+        pass
 
 
 def _chatbot(richiesta: Request) -> ChatbotDimostrativo:
@@ -66,7 +88,9 @@ def crea_app(configurazione: ConfigurazioneChatbot | None = None) -> FastAPI:
         responses={422: {"model": RispostaErrore}, 503: {"model": RispostaErrore}},
     )
     async def chat(corpo: MessaggioChat, richiesta: Request) -> RispostaChat:
-        return RispostaChat(reply=await _chatbot(richiesta).rispondi(corpo.message))
+        return RispostaChat(
+            reply=await _finche_aspetta(richiesta, _chatbot(richiesta).rispondi(corpo.message))
+        )
 
     @app.get(PERCORSO_CODICE)
     async def codice_verifica_dominio() -> PlainTextResponse:

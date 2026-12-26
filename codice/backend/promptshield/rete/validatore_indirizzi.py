@@ -64,11 +64,14 @@ def _vietato(indirizzo: IPv4Address | IPv6Address) -> bool:
 
 class ValidatoreIndirizzi:
     def __init__(self, url_dimostrativo: str | None) -> None:
+        self._dimostrativo = analizza_url(url_dimostrativo) if url_dimostrativo else None
         self._ammessi = (
-            {analizza_url(url_dimostrativo), url_del_codice(url_dimostrativo)}
-            if url_dimostrativo
-            else set()
+            {self._dimostrativo, url_del_codice(url_dimostrativo)} if url_dimostrativo else set()
         )
+
+    def e_dimostrativo(self, url: str) -> bool:
+        """Vero se `url` è il chatbot dimostrativo, che genera con lo stesso Ollama del giudice."""
+        return analizza_url(url) == self._dimostrativo
 
     async def verifica(self, url: str) -> bool:
         try:

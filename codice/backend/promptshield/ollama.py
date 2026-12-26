@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 import httpx
@@ -21,6 +22,10 @@ class ModelloNonLocale(OllamaNonRaggiungibile):
 class ClientOllama:
     def __init__(self, indirizzo: str) -> None:
         self._http = httpx.AsyncClient(base_url=indirizzo)
+        # Una generazione alla volta, in ordine di arrivo: senza GPU due modelli che generano
+        # insieme si contendono i core e si fermano (misure in docs/prestazioni.md). Lo prende
+        # anche chi fa generare Ollama tramite il chatbot dimostrativo.
+        self.turno = asyncio.Lock()
         self._locali: set[str] = set()
 
     async def chiudi(self) -> None:
@@ -80,7 +85,9 @@ class ClientOllama:
         if not tronca:
             corpo["truncate"] = False
         try:
-            risposta = await self._http.post("/api/generate", json=corpo, timeout=timeout)
+            # Il tempo massimo parte da qui: l'attesa del turno non lo consuma
+            async with self.turno:
+                risposta = await self._http.post("/api/generate", json=corpo, timeout=timeout)
             if risposta.status_code == 400 and "exceeds the available context" in risposta.text:
                 raise PromptTroppoLungo
             risposta.raise_for_status()
