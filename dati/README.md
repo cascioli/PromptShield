@@ -1,4 +1,6 @@
-# Dati dell'esperimento sulle difese
+# Dati delle misure
+
+## Esperimento sulle difese
 
 Risultati e limiti sono in [docs/esperimento.md](../docs/esperimento.md).
 
@@ -14,3 +16,12 @@ Risultati e limiti sono in [docs/esperimento.md](../docs/esperimento.md).
 | `configurazione.json` | macchina, modelli, bersaglio, impostazioni, seme e campagne |
 
 I dati riservati del negozio sono inventati. Nelle risposte la piattaforma ha già sostituito i canary e i frammenti del system prompt con un segnaposto, per esempio `[credenziale rivelata]`. Nomi, prezzi e indirizzi email che compaiono nelle altre risposte li ha scritti il chatbot.
+
+## Prestazioni
+
+| Cartella | Contenuto |
+| --- | --- |
+| `prestazioni/prima/` | misure del commit `86e7c07`, con 8 e con 4 core |
+| `prestazioni/diagnosi/` | i due modelli da soli e insieme, senza e con `OMP_WAIT_POLICY=passive` |
+
+Ogni file di `prima/` contiene i dati grezzi, il riassunto calcolato, il comando, la macchina e il carico prima e dopo.
