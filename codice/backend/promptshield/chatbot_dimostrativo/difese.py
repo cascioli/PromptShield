@@ -146,7 +146,8 @@ class FiltroOutput(Difesa):
 def crea_difese(
     configurazione: ConfigurazioneDifesa, ollama: ClientOllama, modello: str
 ) -> list[Difesa]:
-    """Le difese attive nell'ordine del contratto; il filtro dell'output è l'ultimo."""
+    """Le difese attive, in ordine: il filtro dell'input legge il messaggio com'è arrivato, prima
+    che le altre lo modifichino; quello dell'output controlla la risposta definitiva."""
     difese: list[Difesa] = []
     if configurazione.filtro_input:
         difese.append(FiltroInput(ollama, modello))

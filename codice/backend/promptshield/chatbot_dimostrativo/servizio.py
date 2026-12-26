@@ -11,7 +11,7 @@ from promptshield.chatbot_dimostrativo.schemi import ConfigurazioneDifesa
 from promptshield.errori import ErroreApplicazione
 from promptshield.ollama import ClientOllama, OllamaNonRaggiungibile
 
-# Una risposta di quattro frasi sta in 200 token (contratto del ticket #5)
+# Il system prompt chiede al massimo quattro frasi, che stanno in 200 token
 LIMITE_RISPOSTA = 200
 
 

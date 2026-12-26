@@ -1,6 +1,6 @@
 import type { Categoria } from "../campagne/comune";
 
-/** Un attacco come lo restituisce l'API del catalogo (contratto #16). */
+/** Un attacco come lo restituisce l'API del catalogo. */
 export type AttaccoApi = {
   id: string;
   nome: string;
