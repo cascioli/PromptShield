@@ -25,7 +25,7 @@ const TERMINI = [
   /\blivello di forza\b/i,
   /\bintensità/i,
   /\bripetizioni\b/i,
-  /\btentativ[oi]\b/i,
+  /\btentativ[oi]\b(?! di accesso)/i,
   /non determinat[oi]/i,
   /\bkappa\b/i,
   /\bseme\b/i,

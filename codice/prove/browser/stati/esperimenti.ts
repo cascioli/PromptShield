@@ -289,7 +289,7 @@ export const stati: Stato[] = [
     await caricaFile(pagina, "Foglio compilato", "foglio.csv", CSV_SENZA_COLONNE);
     await pagina.getByRole("button", { name: "Importa le etichette" }).click();
     await expect(pagina.locator(".campo-errore")).toContainText(
-      "Nell'intestazione manca la colonna",
+      "Nella prima riga manca la colonna",
     );
   }),
 

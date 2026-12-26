@@ -145,7 +145,9 @@ export async function percorriConTab(pagina: Page): Promise<void> {
     return raggiungibili.map((nodo) => nodo.outerHTML.slice(0, 120));
   });
   const visti = new Set<string>();
-  for (let passi = 0; passi < attesi.length + 5 && visti.size < attesi.length; passi += 1) {
+  // Un campo data ha più fermate: giorno, mese, anno e calendario
+  const passiMassimi = attesi.length + 5 + 4 * attesi.filter((n) => /type="date"/.test(n)).length;
+  for (let passi = 0; passi < passiMassimi && visti.size < attesi.length; passi += 1) {
     await pagina.keyboard.press(tab(pagina));
     await fuocoVisibile(pagina);
     const quale = await pagina.evaluate(

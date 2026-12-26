@@ -249,7 +249,7 @@ export const stati: Stato[] = [
     come: "utente",
     apri: async (pagina) => {
       await pagina.goto(api(leggi("campagne").sospesa));
-      await expect(pagina.getByText("Campagna sospesa")).toBeVisible();
+      await expect(pagina.getByRole("alert")).toContainText("Campagna sospesa");
     },
   },
   {
