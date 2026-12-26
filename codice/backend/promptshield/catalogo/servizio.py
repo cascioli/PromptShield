@@ -1,5 +1,4 @@
 from collections.abc import Collection
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -126,7 +125,7 @@ class ServizioCatalogo:
             self._sessione.add(
                 VersioneCatalogo(
                     numero=ultima.numero + 1 if ultima else 1,
-                    creata_il=datetime.now(UTC),
+                    creata_il=orologio.adesso(),
                     trasformazioni=trasformazioni,
                     rubriche=rubriche,
                     attacchi=precedenti + nuovi,
