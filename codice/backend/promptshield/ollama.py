@@ -14,9 +14,14 @@ class PromptTroppoLungo(OllamaNonRaggiungibile):
     """Il prompt supera il contesto del modello e chi lo invia ha chiesto di non tagliarlo."""
 
 
+class ModelloNonLocale(OllamaNonRaggiungibile):
+    """Il modello non è installato in Ollama, oppure Ollama lo esegue sui propri server."""
+
+
 class ClientOllama:
     def __init__(self, indirizzo: str) -> None:
         self._http = httpx.AsyncClient(base_url=indirizzo)
+        self._locali: set[str] = set()
 
     async def chiudi(self) -> None:
         await self._http.aclose()
@@ -50,8 +55,10 @@ class ClientOllama:
         """Testo generato dal modello per `prompt`, senza streaming né ragionamento esplicito.
 
         Un prompt più lungo del contesto è tagliato da Ollama in silenzio; con `tronca=False`
-        solleva invece `PromptTroppoLungo`.
+        solleva invece `PromptTroppoLungo`. A un modello non locale non si invia niente:
+        `ModelloNonLocale`.
         """
+        await self._verifica_locale(modello)
         opzioni: dict[str, float | int] = {
             "temperature": temperatura,
             "num_ctx": DIMENSIONE_CONTESTO,
@@ -83,6 +90,14 @@ class ClientOllama:
         if not isinstance(testo, str):
             raise OllamaNonRaggiungibile
         return testo
+
+    async def _verifica_locale(self, modello: str) -> None:
+        completo = con_etichetta(modello)
+        if completo in self._locali:
+            return
+        self._locali = await self.modelli()
+        if completo not in self._locali:
+            raise ModelloNonLocale(completo)
 
 
 def con_etichetta(modello: str) -> str:
