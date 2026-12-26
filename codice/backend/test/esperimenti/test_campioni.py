@@ -1101,6 +1101,12 @@ async def test_accordo_senza_etichette_e_null(
         pytest.param(coppie_da_conteggi(100, 0, 0, 99), False, 199, id="199-perfetto-non-basta"),
         pytest.param(coppie_da_conteggi(100, 0, 0, 100), True, 200, id="200-perfetto-basta"),
         pytest.param(coppie_da_conteggi(80, 20, 40, 60), False, 200, id="200-kappa-0-40-non-basta"),
+        # kappa = 3/5 esatto, al confine: 0,6 è ammesso (kappa >= 0,6)
+        pytest.param(coppie_da_conteggi(37, 13, 18, 132), True, 200, id="200-kappa-3-5-basta"),
+        # kappa = 23/39 = 0,5897...: sotto 0,6, non basta
+        pytest.param(
+            coppie_da_conteggi(37, 13, 19, 131), False, 200, id="200-kappa-0-589-non-basta"
+        ),
     ],
 )
 async def test_rnf_aff_04_richiede_kappa_e_almeno_200_voci(
@@ -1112,7 +1118,8 @@ async def test_rnf_aff_04_richiede_kappa_e_almeno_200_voci(
     voci_attese: int,
 ) -> None:
     """RNF-AFF-04: il requisito vale con kappa >= 0,6 e almeno 200 voci. Con 199 voci perfette no;
-    con 200 voci perfette sì; con 200 voci e kappa 0,40 no."""
+    con 200 voci perfette sì; con 200 voci e kappa 0,40 no; con 200 voci e kappa esatto 3/5 sì
+    (confine incluso); con 200 voci e kappa 0,5897 no."""
     campione = await campione_con_coppie(sessione, amministratore, bersaglio_admin, coppie)
 
     riga = riga_accordo(await accordo(amministratore, campione), MODELLO_GIUDICE)
