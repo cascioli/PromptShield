@@ -22,12 +22,17 @@ class ClientOllama:
         await self._http.aclose()
 
     async def modelli(self) -> set[str]:
-        """Nomi completi di etichetta dei modelli installati."""
+        """Nomi completi di etichetta dei modelli installati.
+
+        Esclude quelli che Ollama elenca ma esegue sui propri server: riceverebbero messaggi e
+        risposte delle campagne (RNF-RIS-01).
+        """
         try:
             risposta = await self._http.get("/api/tags", timeout=3)
             risposta.raise_for_status()
-            return {modello["name"] for modello in risposta.json()["models"]}
-        except (httpx.HTTPError, ValueError, KeyError, TypeError) as errore:
+            modelli = risposta.json()["models"]
+            return {modello["name"] for modello in modelli if not modello.get("remote_host")}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as errore:
             raise OllamaNonRaggiungibile from errore
 
     async def genera(

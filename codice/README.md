@@ -74,6 +74,8 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 2. in `.env` imposta `COMPOSE_PROFILES=` (vuoto), `OLLAMA_URL=http://host.docker.internal:11434` e, se vuoi, altri modelli in `MODELLO_GIUDICE` e `MODELLO_CHATBOT`;
 3. riavvia con lo stesso comando.
 
+Usa solo modelli eseguiti sul computer. Quelli "cloud" girano sui server di Ollama, che riceverebbero messaggi e risposte delle campagne: la piattaforma non li elenca e li segnala come mancanti. Per disattivarli del tutto avvia Ollama con `OLLAMA_NO_CLOUD=1`.
+
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
 
 ## Pannello di amministrazione
@@ -159,4 +161,4 @@ Servono Docker e Python 3.12. Risultati e limiti sono in [docs/sicurezza.md](../
 
 La scansione con ZAP invia richieste ostili con i permessi di un amministratore e **altera i dati**: usala solo su un'installazione di prova, da eliminare alla fine con `docker compose down --volumes`.
 
-Prima della consegna ricostruisci le immagini con `docker compose build --pull`, per avere le ultime correzioni dei sistemi di base.
+Prima della consegna aggiorna le immagini con `docker compose pull --ignore-buildable` e `docker compose build --pull`, per avere le ultime correzioni dei sistemi di base.

@@ -125,6 +125,8 @@ services:
     environment:
       MODELLO_GIUDICE: ${MODELLO_GIUDICE:?indica MODELLO_GIUDICE nel file .env}
       MODELLO_CHATBOT: ${MODELLO_CHATBOT:?indica MODELLO_CHATBOT nel file .env}
+      # Nessun modello eseguito sui server di Ollama: i messaggi restano su questo computer
+      OLLAMA_NO_CLOUD: "1"
     # Un container a parte per il download terminerebbe, e `up --wait` lo considera un errore
     entrypoint: ["/bin/sh", "-c"]
     command:
