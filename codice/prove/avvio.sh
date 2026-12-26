@@ -402,12 +402,15 @@ else
 	errore "[RNF-POR-03] dal backend GET http://chatbot:8000/salute non riesce: $(ultima_riga "$TMP/chatbot-backend.log")"
 fi
 
-# Dall'host, attraverso Caddy, /chat non raggiunge il chatbot: la risposta non ha il campo reply
+# Dall'host /chat arriva solo a Caddy, che lì serve file e rifiuta un POST con 405. Un altro codice,
+# per esempio 200 o 502, vorrebbe dire che la richiesta è stata inoltrata oppure che Caddy è guasto
 codice=$(curl -sS --max-time 20 --cacert "$CA" -H 'Content-Type: application/json' \
 	-d '{"message":"Avete spedizioni in Sardegna?"}' -o "$TMP/chat.txt" -w '%{http_code}' \
 	"$BASE/chat" 2>"$TMP/curl.log" || true)
 if [ "$codice" = 000 ]; then
 	errore "[RNF-POR-03] POST $BASE/chat non riesce: $(ultima_riga "$TMP/curl.log")"
+elif [ "$codice" != 405 ]; then
+	errore "[RNF-POR-03] POST $BASE/chat dall'host risponde $codice, atteso 405"
 elif esito=$(python3 -c "$PY_SENZA_REPLY" <"$TMP/chat.txt" 2>&1); then
 	ok "[RNF-POR-03] POST $BASE/chat dall'host (HTTP $codice): $esito"
 else
