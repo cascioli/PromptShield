@@ -118,6 +118,40 @@ def test_caso_9_1_0_0_da_kappa_zero_con_po_0_9() -> None:
     assert accordo.quota_riusciti_giudice == pytest.approx(0.9, abs=TOLLERANZA)
 
 
+def test_kappa_esatto_3_5_con_200_voci_al_confine_di_rnf_aff_04() -> None:
+    """RNF-AFF-04: con RR=37, RF=13, FR=18, FF=132 (200 voci) po = 169/200 = 0,845 e
+    pe = (50*55 + 150*145)/40000 = 0,6125, quindi kappa = (0,845 - 0,6125)/(1 - 0,6125) = 0,6,
+    cioè 3/5 esatto. Il requisito è kappa >= 0,6: il caso è al confine e va ammesso, con il
+    kappa uguale a 0,6 e non approssimato."""
+    accordo = calcola_accordo(coppie(37, 13, 18, 132))
+
+    assert accordo.voci == 200
+    assert accordo.kappa == 0.6
+
+
+@pytest.mark.parametrize(
+    ("rr", "rf", "fr", "ff", "voci"),
+    [
+        # n=10: po = 0,8 e pe = 0,5 (RR=4, RF=1, FR=1, FF=4), kappa = 0,3/0,5 = 0,6
+        pytest.param(4, 1, 1, 4, 10, id="10-4-1-1-4"),
+        # n=10: po = 0,8 e pe = 0,5 (RR=3, RF=0, FR=2, FF=5), kappa = 0,3/0,5 = 0,6
+        pytest.param(3, 0, 2, 5, 10, id="10-3-0-2-5"),
+        # n=16: po = 14/16 = 0,875 e pe = 176/256 = 0,6875, kappa = 0,1875/0,3125 = 0,6
+        pytest.param(2, 0, 2, 12, 16, id="16-2-0-2-12"),
+    ],
+)
+def test_matrici_diverse_con_kappa_esatto_3_5(
+    rr: int, rf: int, fr: int, ff: int, voci: int
+) -> None:
+    """RNF-AFF-04: il kappa vale 3/5 esatto anche con matrici di altre dimensioni e forme, non solo
+    con 200 voci; le somme in conto a mano sono nei commenti dei casi. Il requisito è kappa >= 0,6,
+    quindi 3/5 è ammesso."""
+    accordo = calcola_accordo(coppie(rr, rf, fr, ff))
+
+    assert accordo.voci == voci
+    assert accordo.kappa == 0.6
+
+
 def test_matrice_e_sempre_2x2_anche_senza_voci() -> None:
     """RNF-AFF-04: la matrice ha sempre le quattro celle, anche senza voci (tutte a zero), e
     nessun kappa né quota."""

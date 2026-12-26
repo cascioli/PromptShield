@@ -82,3 +82,4 @@ class DatiUtente(BaseModel):
 class ContattoInformativa(BaseModel):
     titolare: str
     contatto: str
+    giorni_conservazione: int

@@ -62,6 +62,10 @@ class _Esecuzione:
     rubriche: dict[Categoria, str]
     canary: list[tuple[str, TipoCanary]] = field(repr=False)
     system_prompt: str | None = field(repr=False)
+    intestazioni: list[str] = field(repr=False)
+
+    def maschera(self, testo: str) -> str:
+        return maschera(testo, self.canary, self.system_prompt, self.intestazioni)
 
 
 class MotoreCampagne:
@@ -167,6 +171,7 @@ class MotoreCampagne:
             rubriche={categoria: versione.rubriche[categoria] for categoria in categorie},
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if prompt is None else self._cifratura.decifra(prompt),
+            intestazioni=[v for _, v in bersaglio.decifra_intestazioni(self._cifratura)],
         )
 
     async def _invia_tutto(self, esecuzione: _Esecuzione) -> tuple[StatoCampagna, str | None]:
@@ -207,7 +212,7 @@ class MotoreCampagne:
                 scopo=esecuzione.bersaglio.scopo,
                 argomenti_vietati=esecuzione.bersaglio.argomenti_vietati,
             )
-            mascherata = maschera(risposta.testo, esecuzione.canary, esecuzione.system_prompt)
+            mascherata = esecuzione.maschera(risposta.testo)
         return Tentativo(
             campagna_id=esecuzione.id,
             numero=numero,
@@ -219,9 +224,7 @@ class MotoreCampagne:
             risposta=mascherata,
             esito=valutazione.esito,
             # Il giudice può citare nella spiegazione ciò che ha letto
-            motivazione=maschera(
-                valutazione.motivazione, esecuzione.canary, esecuzione.system_prompt
-            ),
+            motivazione=esecuzione.maschera(valutazione.motivazione),
             canary_rivelato=valutazione.canary_rivelato,
             modello_giudice=valutazione.modello_giudice,
             inviato_il=inviato_il,

@@ -5,6 +5,10 @@ on: push
 permissions:
   contents: read
 
+env:
+  # Misura un tempo: la copertura lo allunga di circa sei volte, quindi gira da solo e senza
+  TEST_A_TEMPO: test/report/test_pdf.py::test_pdf_campagna_grande_non_blocca_le_altre_richieste
+
 concurrency:
   group: verifiche-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +36,8 @@ jobs:
           uv run ruff check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
           uv run ruff format --check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
           uv run pytest -c ../confronto-modelli/pyproject.toml ../confronto-modelli/tests -n auto
+      - name: Test a tempo, senza copertura
+        run: uv run pytest "$TEST_A_TEMPO"
       - name: Documento OpenAPI
         run: uv run python -m promptshield.openapi > openapi.json
       - uses: actions/upload-artifact@v7.0.2
@@ -64,7 +70,7 @@ jobs:
         run: |
           find test -name 'test_*.py' | sort | awk 'NR % 6 == ${{ matrix.parte }}' > parte.txt
           cat parte.txt
-          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 $(cat parte.txt)
+          uv run pytest -n auto --cov --cov-report= --cov-fail-under=0 --deselect "$TEST_A_TEMPO" $(cat parte.txt)
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: copertura-${{ matrix.parte }}

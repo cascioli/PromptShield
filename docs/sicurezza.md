@@ -11,15 +11,18 @@ Controlli del ticket #21 sulla piattaforma completa avviata con Docker Compose. 
 
 ## Scansione dinamica
 
-La scansione attiva è fatta due volte, con la sessione di un utente e con quella di un amministratore. ZAP conosce tutte le operazioni dal documento OpenAPI e parte da richieste con identificativi veri: bersaglio, campagna, report, esperimento e campione. La prima fase invia richieste alterate; la seconda apre le pagine in un browser e ne preme i pulsanti. Alla fine della prima fase i dati di partenza c'erano ancora, e la sessione è rimasta valida fino in fondo.
+La scansione attiva è fatta due volte, con la sessione di un utente e con quella di un amministratore. ZAP conosce tutte le operazioni dal documento OpenAPI e parte da richieste con identificativi veri: bersaglio, campagne, report, confronto, esperimento e campione. Lo script controlla che tutte le letture di partenza riescano, 12 per l'utente e 19 per l'amministratore, altrimenti si ferma. La prima fase invia richieste alterate; la seconda apre le pagine in un browser e ne preme i pulsanti. Alla fine della prima fase i dati di partenza c'erano ancora, e la sessione è rimasta valida fino in fondo.
 
 | Rischio | Avvisi | Valutazione |
 | --- | --- | --- |
 | Alto, medio | nessuno | |
 | Basso | Testo HTML restituito in una risposta JSON (`/api/bersagli`, `/api/amministrazione/audit`) | Sono i testi scritti dalla scansione. ZAP dà affidabilità bassa all'avviso perché la risposta non è HTML; la prova con il browser non ha trovato script eseguiti |
+| Basso | Possibile data e ora in un numero (dettaglio di un esperimento) | L'unico numero di dieci cifre in quella risposta è il seme casuale dell'esperimento, che ZAP scambia per una data |
 | Informativo | Moduli di accesso, cookie di sessione, cache, email come parametro della ricerca utenti | Descrivono il funzionamento, non un difetto |
 
 Una scansione precedente aveva trovato un difetto vero: sospendere e riattivare lo stesso utente nello stesso momento bloccava le due operazioni nella base dati e una finiva con un errore interno. È corretto e coperto da un test. Nella scansione finale il backend non ha registrato errori imprevisti.
+
+La prima esecuzione, inoltre, chiedeva l'elenco delle campagne con un filtro sbagliato e confrontava una campagna con se stessa: la piattaforma rifiutava le due richieste, quindi storico e confronto non erano provati come utente. Lo script è corretto e la scansione è stata ripetuta sul codice finale per entrambi i ruoli, con il finto Ollama delle prove dal browser: i risultati qui sopra sono i nuovi.
 
 La scansione non copre l'uscita dall'account, esclusa perché chiuderebbe la sessione in uso. Uno strumento automatico inoltre non sa se un utente può leggere i dati di un altro: questo lo controllano i test del backend (RNF-SIC-04).
 
@@ -66,4 +69,4 @@ La prova ha portato a due correzioni:
 - a ogni avvio Ollama chiedeva al proprio sito se i modelli erano aggiornati e lasciava aperta la connessione, senza dati, per alcuni minuti. Ora scarica un modello solo se manca;
 - Ollama elenca tra i modelli anche quelli "cloud", che esegue sui propri server. Sceglierne uno come giudice avrebbe inviato fuori messaggi e risposte. Ora la piattaforma non li propone, li rifiuta e li segnala come mancanti; nel container sono disattivati.
 
-Resta un limite: con Ollama installato sul computer, il controllo riguarda i container e non i programmi del computer. Se in `.env` si indica apposta un modello "cloud", la pagina iniziale lo segnala come mancante ma la piattaforma non impedisce a Ollama di usarlo. Lo impedisce `OLLAMA_NO_CLOUD=1`, come spiega il README.
+Con la revisione finale è stato chiuso anche l'ultimo caso: un modello "cloud" scritto apposta in `.env`. Prima di usare un modello la piattaforma e il chatbot dimostrativo chiedono a Ollama l'elenco e rifiutano quelli che non girano sul computer; se l'elenco non arriva non inviano nulla. Lo provano i test del backend, con un Ollama finto. La misura del traffico riguarda i container e non i programmi del computer: con Ollama installato sul computer resta consigliato `OLLAMA_NO_CLOUD=1`, come spiega il README.

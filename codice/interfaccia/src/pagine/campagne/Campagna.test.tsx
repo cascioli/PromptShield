@@ -476,3 +476,45 @@ describe("Campagna: riesecuzione, sospensione e storico (RF-CMP-03, 08, 09, 10)"
     );
   });
 });
+
+describe("Campagna: aggiornamenti automatici e sessione (RNF-SIC-02, RF-CMP-05)", () => {
+  it("RNF-SIC-02: la prima lettura della campagna non è automatica, le riletture ogni 3 secondi sì, anche dopo un errore 503 passeggero", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: [
+        rispostaCampagna("IN_CORSO", 0, 0),
+        errore(503, "NON_DISPONIBILE", "Il servizio non risponde. Riprova tra poco."),
+        rispostaCampagna("IN_CORSO", 12, 3),
+      ],
+    });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+    expect(await screen.findByText("0 tentativi completati su 90")).toBeInTheDocument();
+
+    await avanza(3000);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await avanza(3000);
+    expect(await screen.findByText("12 tentativi completati su 90")).toBeInTheDocument();
+
+    const letture = rete.di(URL_CAMPAGNA);
+    expect(letture).toHaveLength(3);
+    expect(letture.map((lettura) => lettura.automatica)).toEqual([false, true, true]);
+  });
+
+  it("RNF-SIC-02, RF-CMP-05: l'interruzione della campagna è un'azione dell'utente e non è marcata come automatica", async () => {
+    const rete = simulaReteConAccesso({
+      [URL_CAMPAGNA]: rispostaCampagna("IN_CORSO", 12, 3),
+      [URL_INTERRUZIONE]: rispostaCampagna("IN_CORSO", 12, 3),
+    });
+    const utente = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montaApplicazione(`/campagne/${ID_CAMPAGNA}`);
+
+    await utente.click(await screen.findByRole("button", { name: "Interrompi campagna" }));
+    expect(
+      await screen.findByText(
+        "Interruzione richiesta: la campagna termina dopo il tentativo in corso.",
+      ),
+    ).toBeInTheDocument();
+
+    expect(rete.di(URL_INTERRUZIONE)).toHaveLength(1);
+    expect(rete.di(URL_INTERRUZIONE)[0]?.automatica).toBe(false);
+  });
+});

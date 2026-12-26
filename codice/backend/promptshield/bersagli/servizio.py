@@ -372,6 +372,7 @@ class ServizioBersagli:
             testo,
             canary=[(self._cifratura.decifra(c.valore), c.tipo) for c in bersaglio.canary],
             system_prompt=None if cifrato is None else self._cifratura.decifra(cifrato),
+            intestazioni=[v for _, v in bersaglio.decifra_intestazioni(self._cifratura)],
         )
 
 

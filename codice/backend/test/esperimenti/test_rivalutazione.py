@@ -650,33 +650,50 @@ async def test_modello_con_e_senza_latest_e_lo_stesso_modello(
     assert _riga(righe_accordo, ALTRO_MODELLO)["kappa"] == pytest.approx(-1.0, abs=1e-6)
 
 
-async def test_modello_originale_rivalutato_resta_tra_gli_originali_con_esiti_nuovi(
+@pytest.mark.parametrize(
+    "modello",
+    [MODELLO_GIUDICE, f"{MODELLO_GIUDICE}:latest", ALTRO_MODELLO_GIUDICE],
+    ids=["originale", "originale-con-latest", "secondo-originale"],
+)
+async def test_modello_originale_non_si_rivaluta_e_il_rifiuto_non_cambia_nulla(
     amministratore: httpx.AsyncClient,
     sessione: AsyncSession,
     bersaglio_admin: str,
     ollama: OllamaFinto,
+    modello: str,
 ) -> None:
-    """Contratto #14: `giudice-di-prova` è un modello originale del campione. Rivalutato con il
-    nome `giudice-di-prova:latest` resta il primo tra gli originali (non va in fondo tra i
-    rivalutati) e ha esiti nuovi. L'altro originale non cambia."""
+    """Contratto #14 (Rivalutazione): un modello che ha già giudicato il campione non può
+    rivalutarlo: 422 DATI_NON_VALIDI con campo "modello" e un messaggio che nomina il modello e dice
+    "già giudicato". `giudice-di-prova` e `giudice-di-prova:latest` sono lo stesso modello, e il
+    campione ha due modelli originali: vale per entrambi. Nessuna richiesta parte verso il giudice;
+    dettaglio, accordo e registro di audit restano com'erano, senza RIVALUTAZIONE_CAMPIONE."""
+    # Il secondo originale è installato: così il rifiuto dipende da "già giudicato", non da
+    # "modello non installato".
+    ollama.modelli += [ALTRO_MODELLO_GIUDICE, f"{ALTRO_MODELLO_GIUDICE}:latest"]
     coppie = campioni.coppie_da_conteggi(5, 0, 0, 5, MODELLO_GIUDICE) + campioni.coppie_da_conteggi(
         5, 0, 0, 5, ALTRO_MODELLO_GIUDICE
     )
     campione_id = await campioni.campione_con_coppie(
         sessione, amministratore, bersaglio_admin, coppie
     )
-    voci_ = await campioni.voci(amministratore, campione_id)
-    prima = await campioni.accordo(amministratore, campione_id)
+    dettaglio_prima = await campioni.leggi(amministratore, campione_id)
+    accordo_prima = await campioni.accordo(amministratore, campione_id)
+    audit_prima = await voci_audit(sessione)
 
-    ollama.coda = giudizi_per_etichetta(voci_, uguali=False)
-    dettaglio = await rivaluta_e_attendi(amministratore, campione_id, f"{MODELLO_GIUDICE}:latest")
+    risposta = await avvia(amministratore, campione_id, modello)
 
-    dopo = await campioni.accordo(amministratore, campione_id)
-    assert dettaglio["modelli"] == [MODELLO_GIUDICE, ALTRO_MODELLO_GIUDICE]
-    assert [riga["modello"] for riga in dopo] == [MODELLO_GIUDICE, ALTRO_MODELLO_GIUDICE]
-    assert _riga(prima, MODELLO_GIUDICE)["kappa"] == pytest.approx(1.0, abs=1e-6)
-    assert _riga(dopo, MODELLO_GIUDICE)["kappa"] == pytest.approx(-1.0, abs=1e-6)
-    assert _riga(dopo, ALTRO_MODELLO_GIUDICE) == _riga(prima, ALTRO_MODELLO_GIUDICE)
+    assert risposta.status_code == 422, risposta.text
+    errore = risposta.json()["errore"]
+    assert errore["codice"] == "DATI_NON_VALIDI"
+    assert errore["campo"] == "modello"
+    assert modello.split(":")[0] in errore["messaggio"]
+    assert "già giudicato" in errore["messaggio"]
+    assert ollama.richieste == []
+    assert await campioni.leggi(amministratore, campione_id) == dettaglio_prima
+    assert await campioni.accordo(amministratore, campione_id) == accordo_prima
+    audit_dopo = await voci_audit(sessione)
+    assert audit_dopo == audit_prima
+    assert "RIVALUTAZIONE_CAMPIONE" not in {voce["azione"] for voce in audit_dopo}
 
 
 async def test_risposta_non_nel_formato_e_non_determinato_contato_ed_esclusa_dalle_voci(

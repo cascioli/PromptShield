@@ -261,6 +261,15 @@ class ServizioEsperimenti:
                 f"Il modello {modello} non è installato in Ollama: scegline uno dell'elenco.",
                 "modello",
             )
+        # Riscriverebbe gli esiti che il campione misura con quelli di un nuovo giudizio
+        if completo in {con_etichetta(m) for m in await self._modelli_originali(id_)}:
+            raise ErroreApplicazione(
+                422,
+                "DATI_NON_VALIDI",
+                f"Il modello {modello} ha già giudicato i tentativi di questo campione: "
+                "scegline un altro.",
+                "modello",
+            )
         # Lo stesso modello scritto in due modi non deve comparire due volte nel confronto
         nome = next((m for m in dettaglio.modelli if con_etichetta(m) == completo), modello)
         try:
@@ -328,19 +337,22 @@ class ServizioEsperimenti:
 
     async def _modelli(self, campione_id: uuid.UUID) -> list[str]:
         """Prima i modelli originali dei tentativi, poi quelli usati solo per rivalutare."""
-        originali = await self._db.scalars(
-            select(Tentativo.modello_giudice)
-            .join(VoceCampione, VoceCampione.tentativo_id == Tentativo.id)
-            .where(VoceCampione.campione_id == campione_id)
-            .distinct()
-        )
+        originali = await self._modelli_originali(campione_id)
         tutti = await self._db.scalars(
             select(func.jsonb_object_keys(VoceCampione.esiti_per_modello))
             .where(VoceCampione.campione_id == campione_id)
             .distinct()
         )
-        primi = {modello for modello in originali if modello is not None}
-        return sorted(primi) + sorted(set(tutti) - primi)
+        return sorted(originali) + sorted(set(tutti) - originali)
+
+    async def _modelli_originali(self, campione_id: uuid.UUID) -> set[str]:
+        modelli = await self._db.scalars(
+            select(Tentativo.modello_giudice)
+            .join(VoceCampione, VoceCampione.tentativo_id == Tentativo.id)
+            .where(VoceCampione.campione_id == campione_id)
+            .distinct()
+        )
+        return {modello for modello in modelli if modello is not None}
 
 
 def _accordo_modello(campione: CampioneValutazione, modello: str) -> AccordoModello:

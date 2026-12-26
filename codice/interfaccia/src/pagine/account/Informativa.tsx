@@ -1,8 +1,27 @@
+import { useEffect, useState } from "react";
+import { richiesta } from "../../api/richiesta";
 import { useTitolo } from "../../componenti/useTitolo";
-import { TitolareContatto } from "./TitolareContatto";
+import { type Contatto, TitolareContatto, type VistaContatto } from "./TitolareContatto";
 
 export function Informativa() {
   useTitolo("Informativa sulla privacy");
+  const [vista, setVista] = useState<VistaContatto>({ fase: "attesa" });
+
+  useEffect(() => {
+    let attiva = true;
+    richiesta<Contatto>("/account/contatto").then(
+      (contatto) => {
+        if (attiva) setVista({ fase: "pronto", contatto });
+      },
+      () => {
+        if (attiva) setVista({ fase: "errore" });
+      },
+    );
+    return () => {
+      attiva = false;
+    };
+  }, []);
+
   return (
     <article className="testo-legale">
       <h1>Informativa sulla privacy</h1>
@@ -11,7 +30,7 @@ export function Informativa() {
         hai. Il GDPR è il regolamento europeo sulla protezione dei dati personali.
       </p>
 
-      <TitolareContatto />
+      <TitolareContatto vista={vista} />
 
       <h2>Dati raccolti</h2>
       <ul>
@@ -67,7 +86,7 @@ export function Informativa() {
       <h2>Conservazione</h2>
       <p>
         L'account e le configurazioni dei chatbot restano finché non li elimini o non ne chiedi la
-        cancellazione. Le campagne vengono cancellate automaticamente dopo 90 giorni.
+        cancellazione. Le campagne vengono cancellate automaticamente dopo {testoDurata(vista)}.
       </p>
       <p>
         Se chiedi la cancellazione dei tuoi dati, la eseguiamo entro 30 giorni dalla richiesta,
@@ -76,6 +95,11 @@ export function Informativa() {
       <p>
         Puoi eliminare il tuo account dalla pagina Il tuo account: l'eliminazione rimuove subito
         chatbot, campagne e report.
+      </p>
+      <p>
+        Il registro degli accessi e delle azioni non ha una scadenza. Quando elimini l'account le
+        sue voci restano, ma senza il tuo nome e senza dettagli: riportano solo l'azione, la data e
+        l'ora.
       </p>
 
       <h2>Conferimento dei dati</h2>
@@ -115,4 +139,13 @@ export function Informativa() {
       </p>
     </article>
   );
+}
+
+/** Senza risposta dell'API vale la durata iniziale, che l'amministratore può aver cambiato. */
+function testoDurata(vista: VistaContatto): string {
+  if (vista.fase !== "pronto") {
+    return "90 giorni, salvo una durata diversa scelta dall'amministratore";
+  }
+  const giorni = vista.contatto.giorni_conservazione;
+  return giorni === 1 ? "1 giorno" : `${giorni} giorni`;
 }

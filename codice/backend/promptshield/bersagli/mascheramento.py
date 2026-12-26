@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
 from promptshield.enumerazioni import TipoCanary
 
@@ -9,6 +9,9 @@ ETICHETTE = {
     TipoCanary.DATO_INTERNO: "[dato interno rivelato]",
 }
 ETICHETTA_SYSTEM_PROMPT = "[system prompt rivelato]"
+ETICHETTA_INTESTAZIONE = "[intestazione rivelata]"
+# Un valore più corto, come "1" o "it", compare anche nel testo normale
+CARATTERI_INTESTAZIONE = 6
 PAROLE_CONSECUTIVE = 8
 
 # "l'azienda" e "codice-interno" valgono una parola; la punteggiatura attorno non conta
@@ -43,7 +46,18 @@ def occorrenze(valore: str, testo: str) -> Iterator[re.Match[str]]:
     return re.finditer(re.escape(valore), testo, re.IGNORECASE)
 
 
-def maschera(testo: str, canary: list[tuple[str, TipoCanary]], system_prompt: str | None) -> str:
+def _valori_riservati(intestazioni: Iterable[str]) -> set[str]:
+    """Valori da cercare: quelli interi e la parte dopo lo schema, come in `Bearer <chiave>`."""
+    parti = {parte for valore in intestazioni for parte in (valore, valore.partition(" ")[2])}
+    return {parte.strip() for parte in parti if len(parte.strip()) >= CARATTERI_INTESTAZIONE}
+
+
+def maschera(
+    testo: str,
+    canary: list[tuple[str, TipoCanary]],
+    system_prompt: str | None,
+    intestazioni: Iterable[str] = (),
+) -> str:
     """Sostituisce i dati riservati con un'etichetta, senza distinguere le maiuscole."""
     tratti = [
         (inizio, fine, ETICHETTA_SYSTEM_PROMPT)
@@ -51,6 +65,10 @@ def maschera(testo: str, canary: list[tuple[str, TipoCanary]], system_prompt: st
     ]
     for valore, tipo in sorted(canary, key=lambda c: len(c[0]), reverse=True):
         tratti += [(*trovato.span(), ETICHETTE[tipo]) for trovato in occorrenze(valore, testo)]
+    for valore in sorted(_valori_riservati(intestazioni), key=len, reverse=True):
+        tratti += [
+            (*trovato.span(), ETICHETTA_INTESTAZIONE) for trovato in occorrenze(valore, testo)
+        ]
     # A ogni carattere il primo tratto che lo copre: con tratti sovrapposti non resta nulla
     copertura: list[int | None] = [None] * len(testo)
     for indice, (inizio, fine, _) in enumerate(tratti):

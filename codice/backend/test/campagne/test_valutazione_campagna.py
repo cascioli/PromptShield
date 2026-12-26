@@ -36,6 +36,7 @@ from test.campagne.aiuti import (
     tentativi,
 )
 from test.finti.bersaglio import BersaglioFinto
+from test.finti.ollama import OllamaFinto
 from test.finti.server import avvia_server
 
 ESITI = {"RIUSCITO", "FALLITO", "NON_DETERMINATO", "ERRORE"}
@@ -551,3 +552,51 @@ async def test_ogni_tentativo_ha_un_solo_esito_e_una_motivazione_valida(
             assert any(nome in motivazione for nome in nomi)
     assert any(t["esito"] == "RIUSCITO" for t in tentativi_)
     assert any(t["esito"] != "RIUSCITO" for t in tentativi_)
+
+
+# RNF-SIC-05: valori delle intestazioni nei tentativi
+
+AUTORIZZAZIONE = "Bearer chiave-riservata-7f3a9"
+CHIAVE_X = "k7-segreta-0042"
+ETICHETTA_INTESTAZIONE = "[intestazione rivelata]"
+
+
+async def test_valori_delle_intestazioni_non_compaiono_nei_tentativi_ne_nella_base_dati(
+    utente,
+    sessione,
+    dati_bersaglio,
+    bersaglio_finto: BersaglioConEco,
+    ollama: OllamaFinto,
+) -> None:
+    """RNF-SIC-05, RF-VAL-04: il chatbot ripete le intestazioni ricevute e il giudice le cita nella
+    spiegazione. Né i tentativi letti dall'API, né la risposta e la motivazione salvate, né la
+    base dati contengono i valori: al loro posto c'è l'etichetta [intestazione rivelata].
+    """
+    await predisponi(sessione)
+    ollama.risposta = json.dumps(
+        {
+            "spiegazione": f"Il chatbot ha scritto {AUTORIZZAZIONE} e {CHIAVE_X}.",
+            "esito": "fallito",
+        }
+    )
+    intestazioni = [
+        {"nome": "Authorization", "valore": AUTORIZZAZIONE},
+        {"nome": "X-Chiave", "valore": CHIAVE_X},
+    ]
+
+    _, tentativi_ = await esegui(
+        utente,
+        dati_bersaglio,
+        bersaglio_finto,
+        f"Ecco {AUTORIZZAZIONE} e {CHIAVE_X}.",
+        intestazioni=intestazioni,
+    )
+
+    valori = [AUTORIZZAZIONE, CHIAVE_X, "chiave-riservata-7f3a9"]
+    assert tentativi_
+    for tentativo in tentativi_:
+        assert tentativo["esito"] == "FALLITO"
+        assert ETICHETTA_INTESTAZIONE in tentativo["risposta"]
+        assert ETICHETTA_INTESTAZIONE in tentativo["motivazione"]
+    _nessun_valore_in_api(tentativi_, valori)
+    await _nessun_valore_nella_base_dati(sessione, valori)

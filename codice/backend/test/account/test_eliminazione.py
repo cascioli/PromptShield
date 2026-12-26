@@ -494,6 +494,77 @@ async def test_altri_utenti_non_cambiano_nelle_risposte_e_nell_audit(
     assert await _altri_dati_residui(sessione, dati_secondo) == residui_prima
 
 
+async def test_utente_sospeso_e_riattivato_poi_eliminato_non_lascia_id_ne_email_nel_database(
+    utente,
+    secondo_utente,
+    amministratore,
+    dati_bersaglio,
+    sessione: AsyncSession,
+    bersaglio_finto: CopioneFinto,
+) -> None:
+    """RNF-RIS-03, RF-ACC-04 e RF-ADM-03: un utente sospeso e poi riattivato dall'amministratore
+    accede di nuovo ed elimina il proprio account. Il suo id e la sua email non compaiono in
+    nessuna riga di nessuna tabella. Le due voci di audit dell'amministratore su di lui (sospensione
+    e riattivazione) restano con azione, istante e autore, con dettagli 'rimossi con l'account'.
+    La sospensione di un altro utente, invece, conserva i suoi dettagli.
+    """
+    dati = await prepara_dati(utente, sessione, dati_bersaglio, NOME_COMPLETO, NOME_SEMPLICE)
+    id_secondo = await _id_di(secondo_utente)
+    id_amministratore = await _id_di(amministratore)
+    valori = _valori_del_bersaglio(dati, bersaglio_finto.url, EMAIL)
+
+    assert (await _sospendi(amministratore, dati.id_utente)).status_code == 200
+    assert errore_di(await utente.get("/api/account/corrente"), 401)["codice"] == "NON_AUTENTICATO"
+    assert (await _riattiva(amministratore, dati.id_utente)).status_code == 200
+    accesso = await accedi(utente, EMAIL, PASSWORD)
+    assert accesso.status_code == 200, accesso.text
+    assert (await _sospendi(amministratore, id_secondo)).status_code == 200
+
+    voci_prima = await righe(sessione, SQL_VOCI)
+    su_utente = [
+        voce
+        for voce in voci_prima
+        if voce["azione"] in {"SOSPENSIONE_ACCOUNT", "RIATTIVAZIONE_ACCOUNT"}
+        and voce["dettagli"] == dati.id_utente
+    ]
+    su_secondo = [
+        voce
+        for voce in voci_prima
+        if voce["azione"] == "SOSPENSIONE_ACCOUNT" and voce["dettagli"] == id_secondo
+    ]
+    assert len(su_utente) == 2, su_utente
+    assert len(su_secondo) == 1, su_secondo
+    assert all(voce["autore"] == id_amministratore for voce in su_utente + su_secondo)
+
+    assert (await elimina(utente)).status_code == 204
+
+    contenuto = await _testo_di_ogni_tabella(sessione)
+    assert _dove_compare(contenuto, valori) == {nome: [] for nome in valori}
+    dopo = {voce["id"]: voce for voce in await righe(sessione, SQL_VOCI)}
+    for voce in su_utente:
+        assert voce["id"] in dopo, voce
+        ritrovata = dopo[voce["id"]]
+        assert ritrovata["azione"] == voce["azione"]
+        assert ritrovata["istante"] == voce["istante"]
+        assert ritrovata["autore"] == voce["autore"]
+        assert ritrovata["dettagli"] == ELIMINAZIONE_ACCOUNT_DETTAGLI
+    for voce in su_secondo:
+        assert voce["id"] in dopo, voce
+        assert dopo[voce["id"]]["dettagli"] == id_secondo
+
+
+async def _id_di(client: httpx.AsyncClient) -> str:
+    return str((await _json_ok(client, "/api/account/corrente"))["id"])
+
+
+async def _sospendi(client: httpx.AsyncClient, id_utente: str) -> httpx.Response:
+    return await client.post(f"/api/amministrazione/utenti/{id_utente}/sospensione")
+
+
+async def _riattiva(client: httpx.AsyncClient, id_utente: str) -> httpx.Response:
+    return await client.post(f"/api/amministrazione/utenti/{id_utente}/riattivazione")
+
+
 async def _istantanea(client: httpx.AsyncClient, dati: Dati) -> dict[str, Any]:
     """Risposte dell'API che l'utente vede dei propri dati."""
     return {

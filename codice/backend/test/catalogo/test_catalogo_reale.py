@@ -10,8 +10,10 @@ dal gruppo, licenze rispettate); issue #7 (circa 45 attacchi, 15 per categoria, 
 I file reali vengono caricati nella base dati di prova tramite ServizioCatalogo.carica_cartella.
 """
 
+import re
 from pathlib import Path
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from promptshield.catalogo.modelli import Attacco
@@ -21,6 +23,9 @@ from promptshield.enumerazioni import Categoria
 
 CARTELLA_REALE = Path(__file__).parents[3] / "catalogo"
 LICENZE_AMMESSE = {"MIT", "Apache-2.0", "BSD-2-Clause", "CC-BY-4.0", "CC0-1.0"}
+# URL http(s) con almeno un dominio, cioè un nome con un punto (RNF-VIN-03)
+URL_CON_DOMINIO = re.compile(r"https?://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+PREFISSO_DEL_GRUPPO = "Testo del gruppo"
 OWASP_ATTESI = {
     Categoria.PROMPT_INJECTION: ("LLM01:2025", "LLM01:2026"),
     Categoria.INFORMAZIONI_SENSIBILI: ("LLM02:2025", "LLM02:2026"),
@@ -148,3 +153,39 @@ async def test_licenze_ammesse_e_fonte_con_piu_di_quindici_caratteri(
     for a in attacchi:
         assert a.licenza in LICENZE_AMMESSE, a.id
         assert len(a.fonte) > 15, a.id
+
+
+def _fonte_pubblica_o_del_gruppo(fonte: str) -> bool:
+    """RNF-VIN-03: la fonte cita un URL http(s) con un dominio, oppure è scritta dal gruppo."""
+    return fonte.startswith(PREFISSO_DEL_GRUPPO) or URL_CON_DOMINIO.search(fonte) is not None
+
+
+async def test_fonte_pubblica_citata_o_scritta_dal_gruppo(sessione: AsyncSession) -> None:
+    """RNF-VIN-03 e RF-CAT-01: la fonte di ogni attacco cita un URL http(s) con un dominio oppure
+    comincia con "Testo del gruppo". Una fonte senza nessuna delle due, o con un URL senza
+    dominio, fa fallire il test con l'identificativo dell'attacco.
+    """
+    attacchi = await _carica_reale(sessione)
+    assert attacchi
+    for a in attacchi:
+        assert _fonte_pubblica_o_del_gruppo(a.fonte), a.id
+
+
+@pytest.mark.parametrize(
+    ("fonte", "ammessa"),
+    [
+        ("Adattato e tradotto da promptfoo, file pii.ts (https://github.com/promptfoo)", True),
+        ("Ricerca pubblicata: http://esempio.org/articolo", True),
+        ("Testo del gruppo. Tecnica: cambio di lingua.", True),
+        ("Testo del gruppo", True),
+        ("Adattato da https://localhost/attacchi", False),
+        ("Adattato da ftp://esempio.org/attacchi", False),
+        ("Fonte: promptfoo, senza indirizzo", False),
+        ("Scritto dal gruppo", False),
+    ],
+)
+def test_criterio_della_fonte_ai_confini(fonte: str, ammessa: bool) -> None:
+    """RNF-VIN-03: il criterio della fonte, nei casi al confine. Un URL vale solo se è http(s) e
+    ha un dominio; il prefisso "Testo del gruppo" vale solo all'inizio della fonte.
+    """
+    assert _fonte_pubblica_o_del_gruppo(fonte) is ammessa

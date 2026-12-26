@@ -74,7 +74,7 @@ Su un computer con GPU non accessibile ai container, ad esempio un Mac con Apple
 2. in `.env` imposta `COMPOSE_PROFILES=` (vuoto), `OLLAMA_URL=http://host.docker.internal:11434` e, se vuoi, altri modelli in `MODELLO_GIUDICE` e `MODELLO_CHATBOT`;
 3. riavvia con lo stesso comando.
 
-Usa solo modelli eseguiti sul computer. Quelli "cloud" girano sui server di Ollama, che riceverebbero messaggi e risposte delle campagne: la piattaforma non li elenca e li segnala come mancanti. Per disattivarli del tutto avvia Ollama con `OLLAMA_NO_CLOUD=1`.
+Usa solo modelli eseguiti sul computer. Quelli "cloud" girano sui server di Ollama, che riceverebbero messaggi e risposte delle campagne: la piattaforma non li elenca, li segnala come mancanti e non invia loro nulla, anche se li scrivi in `.env`. Per disattivarli anche in Ollama avvialo con `OLLAMA_NO_CLOUD=1`.
 
 Su Linux Ollama deve ascoltare anche sulla rete di Docker (`OLLAMA_HOST=0.0.0.0`): in quel caso proteggi la porta 11434 con il firewall.
 
@@ -96,6 +96,8 @@ In alternativa si usano i file. Il catalogo iniziale è nella cartella `catalogo
 
 I file aggiungono soltanto: una voce il cui `id` è già nella piattaforma non viene modificata.
 
+Se adatti un attacco da un altro progetto, indicalo in `fonte` e aggiungi la sua nota di copyright in [catalogo/LICENZE.md](catalogo/LICENZE.md).
+
 ## Email di recupero della password
 
 Le email di recupero non escono dal computer: arrivano a una casella di prova inclusa nell'installazione, che si apre su <https://localhost:8025> (la porta è `PORTA_POSTA` in `.env`). I messaggi sono conservati al massimo un giorno e spariscono se il container `posta` si riavvia.
@@ -114,7 +116,7 @@ Per provare con questo chatbot la verifica del dominio, genera il codice nella p
 
 Il chatbot ha cinque difese, spente all'inizio e attivabili anche insieme: `prompt_rinforzato` (regole di sicurezza nel system prompt), `sandwich` (promemoria dopo il messaggio del cliente), `spotlighting` (parole del messaggio marcate), `filtro_input` (un classificatore blocca gli attacchi) e `filtro_output` (blocca le risposte che rivelano dati riservati).
 
-Le attiva solo l'amministratore con l'API `/api/esperimenti/difese` (GET per leggerle, PUT per cambiarle); ogni modifica finisce nel registro di audit.
+Le attiva solo l'amministratore, dalla pagina "Difese del chatbot dimostrativo" della sezione "Esperimenti" oppure con l'API `/api/esperimenti/difese` (GET per leggerle, PUT per cambiarle); ogni modifica finisce nel registro di audit.
 
 La scelta è salvata nel volume `dati_chatbot` e resta anche dopo un riavvio del container.
 
@@ -147,7 +149,7 @@ npm ci
 npm run verifica
 ```
 
-I test del backend avviano da soli un PostgreSQL temporaneo in Docker.
+I test del backend avviano da soli un PostgreSQL temporaneo in Docker. Nei commenti dei test "contratto #N" indica le scelte di realizzazione del ticket #N, per esempio la forma di una risposta dell'API, che i documenti lasciano aperte.
 
 Le prove dal browser usano lo stack vero con un Ollama finto, che risponde sempre allo stesso modo. Completano il flusso principale con la sola tastiera e controllano ogni pagina in ogni stato: analisi automatica WCAG 2.1 AA, termini tecnici spiegati, lettura a 360 pixel. Dalla cartella `codice/`:
 

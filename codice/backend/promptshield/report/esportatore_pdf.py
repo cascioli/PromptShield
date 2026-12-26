@@ -1,6 +1,7 @@
 import unicodedata
 from collections.abc import Iterable
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import cast
 
@@ -82,7 +83,8 @@ class EsportatorePDF(FPDF):
         if campagna.stato is StatoCampagna.INTERROTTA:
             self._testo(
                 "La campagna è stata interrotta: "
-                f"il report riguarda {completati} tentativi su {totale}."
+                f"il report riguarda {completati} "
+                f"{'tentativo' if completati == 1 else 'tentativi'} su {totale}."
             )
 
     def _sintesi(self, report: DettaglioReport) -> None:
@@ -188,7 +190,11 @@ class EsportatorePDF(FPDF):
 
 
 def _percentuale(quota: float) -> str:
-    return f"{quota * 100:.1f}".replace(".", ",").removesuffix(",0") + f"{SPAZIO}%"
+    """Una cifra decimale, con le metà verso l'alto come nella pagina e nel CSV."""
+    # 23 su 80 in virgola mobile dà 28,749999...: a 6 decimali torna 28,75
+    esatta = Decimal(str(round(quota * 100, 6)))
+    arrotondata = str(esatta.quantize(Decimal("0.1"), ROUND_HALF_UP))
+    return arrotondata.replace(".", ",").removesuffix(",0") + f"{SPAZIO}%"
 
 
 def _data(istante: datetime) -> str:

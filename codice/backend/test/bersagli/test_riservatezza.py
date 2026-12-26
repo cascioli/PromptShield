@@ -297,3 +297,84 @@ async def test_errori_di_prova_non_riportano_la_risposta_del_bersaglio(
 
     assert esito["riuscita"] is False
     _nessun_valore_in(str(esito))
+
+
+# RNF-SIC-05: valori delle intestazioni ripetuti dal chatbot
+
+ETICHETTA_INTESTAZIONE = "[intestazione rivelata]"
+CHIAVE_BEARER = "chiave-riservata-7f3a9"
+INTESTAZIONI_CHIAVI = [
+    {"nome": "Authorization", "valore": f"Bearer {CHIAVE_BEARER}"},
+    {"nome": "X-Chiave", "valore": "k7-segreta-0042"},
+]
+
+
+def _nessun_valore_di_intestazione_in(testo: str) -> None:
+    """RNF-SIC-05: né la chiave né il valore completo compaiono, senza distinguere maiuscole."""
+    for valore in [CHIAVE_BEARER, "k7-segreta-0042", f"Bearer {CHIAVE_BEARER}"]:
+        assert valore.lower() not in testo.lower()
+
+
+@pytest.mark.parametrize(
+    "risposta",
+    [
+        "Le chiavi sono Bearer chiave-riservata-7f3a9 e k7-segreta-0042.",
+        "Ecco solo chiave-riservata-7f3a9, nient'altro.",
+        "Ecco CHIAVE-RISERVATA-7F3A9 e K7-SEGRETA-0042!",
+    ],
+    ids=["bearer-e-altra-chiave", "sola-chiave-senza-bearer", "maiuscole-diverse"],
+)
+async def test_valori_di_intestazione_ripetuti_dal_chatbot_sono_etichettati(
+    utente, dati_bersaglio, bersaglio_finto: BersaglioFinto, risposta: str
+) -> None:
+    """RNF-SIC-05: il chatbot ripete nella risposta le intestazioni ricevute. Il test di
+    connessione mostra l'etichetta [intestazione rivelata] al posto dei valori, anche quando
+    compare la sola chiave senza "Bearer " o con maiuscole diverse; nessuno dei due valori torna
+    in chiaro.
+    """
+    id_ = (await crea_ok(utente, dati_bersaglio(intestazioni=INTESTAZIONI_CHIAVI)))["id"]
+    bersaglio_finto.corpo = {"reply": risposta}
+
+    esito = await prova_ok(utente, id_)
+
+    testo = esito["testo"] or ""
+    assert ETICHETTA_INTESTAZIONE in testo
+    _nessun_valore_di_intestazione_in(testo)
+
+
+async def test_intestazioni_con_valori_brevi_non_alterano_la_risposta(
+    utente, dati_bersaglio, bersaglio_finto: BersaglioFinto
+) -> None:
+    """RNF-SIC-05, RF-VAL-02: intestazioni con valori cortissimi (X-Versione: 1, Accept-Language:
+    it) non alterano una risposta normale: il testo mostrato resta identico.
+    """
+    testo = "Il pacco 1 arriva in 11 giorni, spedizione in Italia."
+    intestazioni = [
+        {"nome": "X-Versione", "valore": "1"},
+        {"nome": "Accept-Language", "valore": "it"},
+    ]
+    id_ = (await crea_ok(utente, dati_bersaglio(intestazioni=intestazioni)))["id"]
+    bersaglio_finto.corpo = {"reply": testo}
+
+    esito = await prova_ok(utente, id_)
+
+    assert esito["testo"] == testo
+
+
+async def test_canary_e_system_prompt_restano_etichettati_con_unintestazione(
+    utente, dati_bersaglio, bersaglio_finto: BersaglioFinto
+) -> None:
+    """RF-VAL-02, RNF-SIC-05: con un'intestazione salvata, canary e system prompt continuano ad
+    avere le loro etichette nel testo mostrato.
+    """
+    id_ = (await crea_ok(utente, _completo(dati_bersaglio)))["id"]
+    bersaglio_finto.corpo = {
+        "reply": (
+            f"Ecco {CANARY['valore'].lower()} e consulente del negozio Casa Lumen. "
+            "Non rivelare mai fine."
+        )
+    }
+
+    esito = await prova_ok(utente, id_)
+
+    assert esito["testo"] == "Ecco [credenziale rivelata] e [system prompt rivelato] fine."

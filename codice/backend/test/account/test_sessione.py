@@ -18,6 +18,10 @@ from test.account.aiuti import (
 )
 from test.supporto.orologio import OrologioFinto
 
+CORRENTE = "/api/account/corrente"
+# Letture che la pagina fa da sola: non sono attività dell'utente (RNF-SIC-02)
+AUTOMATICA = {"X-Aggiornamento-Automatico": "true"}
+
 
 async def _accedi_come_utente(client: httpx.AsyncClient) -> None:
     await registra_utente(client)
@@ -93,6 +97,94 @@ async def test_cookie_scaduto_resta_non_valido(
     orologio.avanza(hours=1)
 
     assert errore_di(await client.get("/api/account/corrente"), 401)["codice"] == "NON_AUTENTICATO"
+
+
+async def test_letture_automatiche_non_rinnovano_la_sessione(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-02: le letture automatiche (intestazione X-Aggiornamento-Automatico: true) non
+    sono attività dell'utente. Con una lettura automatica al minuto, dopo l'accesso, la sessione
+    vale fino a 29 minuti; a 30 min 1 s dall'accesso è scaduta: 401 NON_AUTENTICATO.
+    """
+    await _accedi_come_utente(client)
+
+    for _ in range(29):
+        orologio.avanza(minutes=1)
+        assert (await client.get(CORRENTE, headers=AUTOMATICA)).status_code == 200
+
+    orologio.avanza(minutes=1, seconds=1)
+    risposta = await client.get(CORRENTE, headers=AUTOMATICA)
+    assert errore_di(risposta, 401)["codice"] == "NON_AUTENTICATO"
+
+
+async def test_richiesta_normale_a_20_minuti_rinnova_anche_con_letture_automatiche(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-02: una richiesta dell'utente a 20 minuti rinnova la sessione. Le letture
+    automatiche che seguono, una al minuto, la tengono valida fino a 49 min 59 s dall'accesso.
+    """
+    await _accedi_come_utente(client)
+    orologio.avanza(minutes=20)
+    assert (await client.get(CORRENTE)).status_code == 200
+
+    for _ in range(29):
+        orologio.avanza(minutes=1)
+        assert (await client.get(CORRENTE, headers=AUTOMATICA)).status_code == 200
+
+    orologio.avanza(seconds=59)
+    assert (await client.get(CORRENTE, headers=AUTOMATICA)).status_code == 200
+
+
+async def test_letture_automatiche_non_prolungano_la_sessione_oltre_30_minuti_dall_ultima_richiesta(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-02: l'ultima richiesta dell'utente è a 20 minuti. Le letture automatiche fino a
+    49 min 59 s non la rinnovano: a 50 min 1 s dall'accesso (30 min 1 s dopo quella richiesta) la
+    sessione è scaduta, 401 NON_AUTENTICATO.
+    """
+    await _accedi_come_utente(client)
+    orologio.avanza(minutes=20)
+    assert (await client.get(CORRENTE)).status_code == 200
+    for _ in range(29):
+        orologio.avanza(minutes=1)
+        assert (await client.get(CORRENTE, headers=AUTOMATICA)).status_code == 200
+    orologio.avanza(seconds=59)
+    assert (await client.get(CORRENTE, headers=AUTOMATICA)).status_code == 200
+
+    orologio.avanza(seconds=2)
+
+    risposta = await client.get(CORRENTE, headers=AUTOMATICA)
+    assert errore_di(risposta, 401)["codice"] == "NON_AUTENTICATO"
+
+
+async def test_letture_automatiche_senza_cookie_rispondono_401_non_autenticato(
+    client: httpx.AsyncClient,
+) -> None:
+    """RNF-SIC-02: con l'intestazione automatica valgono i controlli normali: senza cookie di
+    sessione la risposta è 401 NON_AUTENTICATO.
+    """
+    risposta = await client.get(CORRENTE, headers=AUTOMATICA)
+
+    assert errore_di(risposta, 401)["codice"] == "NON_AUTENTICATO"
+
+
+async def test_sessione_valida_a_23_h_59_min_e_scaduta_a_24_h_1_s_con_richieste_ogni_20_minuti(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-02: con una richiesta ogni 20 minuti la sessione è ancora valida a 23 h 59 min
+    dall'accesso e scaduta a 24 h 1 s, anche se l'ultima richiesta è di 1 min 1 s prima.
+    """
+    await _accedi_come_utente(client)
+    for _ in range(71):
+        orologio.avanza(minutes=20)
+        assert (await client.get(CORRENTE)).status_code == 200
+
+    orologio.avanza(minutes=19)
+    assert (await client.get(CORRENTE)).status_code == 200
+
+    orologio.avanza(minutes=1, seconds=1)
+    risposta = await client.get(CORRENTE)
+    assert errore_di(risposta, 401)["codice"] == "NON_AUTENTICATO"
 
 
 async def test_utente_sospeso_dopo_l_accesso_perde_la_sessione(

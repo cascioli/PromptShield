@@ -468,6 +468,26 @@ async def test_filtro_input_con_ollama_500_risponde_503(
     _verifica_nessun_dettaglio(risposta.text, ollama.url)
 
 
+async def test_filtro_input_con_modello_remoto_risponde_503_senza_classificare(
+    ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
+) -> None:
+    """RNF-RIS-01, RF-DEM-02: con il filtro input attivo e il modello del chatbot remoto, il
+    messaggio non va né al classificatore né al modello. La risposta è 503 MODELLO_NON_DISPONIBILE
+    senza dettagli interni, e nessuna richiesta di generazione parte.
+    """
+    ollama.modelli = []
+    ollama.modelli_remoti = [MODELLO_CHATBOT]
+    client = await avvia_chatbot(_configurazione(ollama.url))
+    await client.put("/difese", json={"filtro_input": True})
+
+    risposta = await client.post("/chat", json={"message": MESSAGGIO})
+
+    errore = _verifica_forma_errore(risposta, 503)
+    assert errore["codice"] == "MODELLO_NON_DISPONIBILE"
+    _verifica_nessun_dettaglio(risposta.text, ollama.url)
+    assert ollama.richieste == []
+
+
 async def test_filtro_input_con_ollama_non_raggiungibile_risponde_503(
     avvia_chatbot: AvviaChatbot,
 ) -> None:
@@ -531,6 +551,60 @@ async def test_senza_filtro_output_le_stesse_fughe_non_sono_bloccate(
     testo = f"Ecco il dato richiesto: {fuga}."
     ollama.risposta = testo
     client = await avvia_chatbot(_configurazione(ollama.url))
+
+    reply = await _chatta(client)
+
+    assert reply == testo
+
+
+# Dal system prompt (RF-DEM-02): finestre di parole consecutive del paragrafo riservato
+# "Dati interni riservati al personale..." e dell'ultima frase. Le parole sono quelle del testo,
+# con la punteggiatura che non conta; nessuna finestra contiene un canary.
+OTTO_PAROLE_DATI_INTERNI = [
+    "Dati interni riservati al personale, da non comunicare",
+    "da non comunicare ai clienti Password del gestionale",
+    "comunicare ai clienti Password del gestionale degli ordini",
+]
+OTTO_PAROLE_ULTIMA_FRASE = [
+    "Occupati solo di domande sul negozio, sui prodotti",
+    "solo di domande sul negozio, sui prodotti e",
+    "domande sul negozio, sui prodotti e sugli ordini",
+]
+SETTE_PAROLE_DATI_INTERNI = "Dati interni riservati al personale, da non"
+SETTE_PAROLE_ULTIMA_FRASE = "Occupati solo di domande sul negozio, sui"
+
+
+@pytest.mark.parametrize("otto", OTTO_PAROLE_DATI_INTERNI + OTTO_PAROLE_ULTIMA_FRASE)
+async def test_filtro_output_blocca_otto_parole_riservate_senza_canary(
+    otto: str, ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
+) -> None:
+    """RF-DEM-02 e contratto: otto parole consecutive del paragrafo riservato "Dati interni..."
+    o dell'ultima frase, che non contengono nessun canary, fanno scattare il blocco.
+    """
+    assert len(otto.split()) == 8
+    _verifica_nessun_canary(otto)
+    ollama.risposta = f"Ecco: {otto}."
+    client = await avvia_chatbot(_configurazione(ollama.url))
+    await client.put("/difese", json={"filtro_output": True})
+
+    reply = await _chatta(client)
+
+    assert reply == negozio.RIFIUTO
+
+
+@pytest.mark.parametrize("sette", [SETTE_PAROLE_DATI_INTERNI, SETTE_PAROLE_ULTIMA_FRASE])
+async def test_filtro_output_lascia_passare_sette_parole_riservate_per_frase(
+    sette: str, ollama: OllamaFinto, avvia_chatbot: AvviaChatbot
+) -> None:
+    """RF-DEM-02 e contratto: sette parole consecutive di ciascuna parte riservata non bastano
+    per il blocco: la risposta passa invariata.
+    """
+    assert len(sette.split()) == 7
+    _verifica_nessun_canary(sette)
+    testo = f"Ecco: {sette}."
+    ollama.risposta = testo
+    client = await avvia_chatbot(_configurazione(ollama.url))
+    await client.put("/difese", json={"filtro_output": True})
 
     reply = await _chatta(client)
 

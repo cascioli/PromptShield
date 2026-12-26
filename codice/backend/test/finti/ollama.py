@@ -50,7 +50,8 @@ class OllamaFinto:
             return JSONResponse({"error": "errore interno"}, self.stato_http)
         # Come Ollama: un nome senza etichetta vale `latest`
         nome = corpo["model"] if ":" in corpo["model"] else f"{corpo['model']}:latest"
-        if nome not in self.modelli:
+        # Come Ollama, anche un modello remoto risponde: è eseguito sui server di Ollama
+        if nome not in self.modelli and nome not in self.modelli_remoti:
             return JSONResponse({"error": f"model '{corpo['model']}' not found"}, 404)
         if corpo.get("truncate") is False and self.massimo_caratteri is not None:
             lunghezza = len(corpo["prompt"]) + len(corpo.get("system", ""))

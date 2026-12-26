@@ -176,6 +176,39 @@ async def test_cinque_errori_in_dieci_minuti_bloccano_l_account(
     assert errore_di(risposta, 403)["codice"] == "ACCOUNT_BLOCCATO"
 
 
+async def test_cinque_errori_a_due_minuti_di_distanza_bloccano_l_account(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-03: cinque errori a 0, 2, 4, 6 e 8 minuti, nei dieci minuti, bloccano l'account:
+    con la password giusta si riceve 403 ACCOUNT_BLOCCATO.
+    """
+    await registra_utente(client)
+    for indice in range(5):
+        if indice:
+            orologio.avanza(minutes=2)
+        await _fallisci(client)
+
+    risposta = await accedi(client, EMAIL)
+
+    assert errore_di(risposta, 403)["codice"] == "ACCOUNT_BLOCCATO"
+
+
+async def test_cinque_errori_fino_a_9_minuti_e_59_secondi_bloccano_l_account(
+    client: httpx.AsyncClient, orologio: OrologioFinto
+) -> None:
+    """RNF-SIC-03: cinque errori a 0, 2 min 24 s, 4 min 48 s, 7 min 12 s e 9 min 59 s, cioè tutti
+    entro dieci minuti, bloccano l'account: 403 ACCOUNT_BLOCCATO.
+    """
+    await registra_utente(client)
+    for secondi in (0, 144, 144, 144, 167):
+        orologio.avanza(seconds=secondi)
+        await _fallisci(client)
+
+    risposta = await accedi(client, EMAIL)
+
+    assert errore_di(risposta, 403)["codice"] == "ACCOUNT_BLOCCATO"
+
+
 async def test_quattro_errori_non_bloccano(client: httpx.AsyncClient) -> None:
     """RNF-SIC-03: quattro errori in dieci minuti non bloccano: con la password giusta si accede."""
     await registra_utente(client)
@@ -217,7 +250,8 @@ async def test_messaggio_di_blocco_indica_da_quando_riprovare(
 
     errore = errore_di(risposta, 403)
     assert errore["codice"] == "ACCOUNT_BLOCCATO"
-    assert "09:15" in errore["messaggio"] or "10:15" in errore["messaggio"]
+    assert "10:15" in errore["messaggio"]
+    assert "09:15" not in errore["messaggio"]
 
 
 async def test_errori_distribuiti_su_piu_di_dieci_minuti_non_bloccano(

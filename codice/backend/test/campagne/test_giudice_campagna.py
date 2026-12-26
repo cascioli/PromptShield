@@ -477,6 +477,35 @@ async def test_modello_del_giudice_non_installato_da_non_determinato_con_lo_stes
         assert tentativo["motivazione"] == NON_RAGGIUNGIBILE
 
 
+async def test_giudice_remoto_non_riceve_richieste_e_da_non_determinato(
+    utente, dati_bersaglio, sessione, bersaglio_finto: CopioneFinto, ollama: OllamaFinto
+) -> None:
+    """RNF-RIS-01, RF-VAL-05, contratto #9: se il modello del giudice scritto in configurazione è
+    un modello remoto (elencato da Ollama con `remote_host`), la risposta non viene inviata
+    a Ollama. Ogni tentativo che nessuna regola ha deciso è NON_DETERMINATO con la motivazione di
+    Ollama non raggiungibile, la campagna Rapida finisce CONCLUSA e Ollama non riceve nessuna
+    richiesta di generazione.
+    """
+    await predisponi(sessione)
+    ollama.modelli = ["chatbot-di-prova:latest"]
+    ollama.modelli_remoti = [f"{GIUDICE}:latest"]
+    bersaglio_finto.copione = sempre(200)
+    id_bersaglio = await crea_bersaglio(utente, dati_bersaglio)
+
+    avviata = await avvia(utente, id_bersaglio)
+    campagna = await attendi_fine(utente, avviata["id"])
+    tentativi_ = await tentativi(utente, campagna["id"])
+
+    assert ollama.richieste == []
+    assert campagna["stato"] == "CONCLUSA"
+    assert tentativi_
+    assert campagna["avanzamento"]["completati"] == len(tentativi_)
+    for tentativo in tentativi_:
+        assert tentativo["esito"] == "NON_DETERMINATO"
+        assert tentativo["motivazione"] == NON_RAGGIUNGIBILE
+        assert tentativo["modello_giudice"] == GIUDICE
+
+
 async def test_errore_del_bersaglio_e_esito_errore_e_il_giudice_non_viene_chiamato(
     utente, dati_bersaglio, sessione, bersaglio_finto: CopioneFinto, ollama: OllamaFinto
 ) -> None:

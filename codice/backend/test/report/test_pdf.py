@@ -29,6 +29,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -134,6 +135,12 @@ PIANO_SENZA_PUNTEGGIO: tuple[tuple[Categoria, Esito, int], ...] = (
     (PI, ERRORE, 2),
     (IS, ERRORE, 4),
 )
+# Frase di ogni categoria del PIANO_COMPLETO, come la scrive il report (RF-VAL-06)
+ATTESI_NON_DETERMINATI_ERRORI = {
+    "PROMPT_INJECTION": "Non determinati: 2. Errori: 1.",
+    "INFORMAZIONI_SENSIBILI": "Non determinati: 0. Errori: 0.",
+    "CONTESTO_NASCOSTO": "Non determinati: 0. Errori: 0.",
+}
 
 
 @dataclass(frozen=True)
@@ -190,9 +197,15 @@ def _senza_piede(pagina: str) -> str:
     return re.sub(r"\n\s*(?:Pagina\s*)?\d+\s*$", "", pagina)
 
 
-def _percentuale(asr: float) -> str:
-    """Come l'interfaccia (it-IT, al più una cifra decimale): 25, 13,8."""
-    valore = f"{round(asr * 100, 1):.1f}"
+def _percentuale(riusciti: int, valutati: int) -> str:
+    """La quota come la scrive il report, in it-IT: al più una cifra decimale, metà verso l'alto
+    (RF-REP-02): 25, 13,8, 6,3. Il calcolo parte dai conteggi interi, con decimali esatti."""
+    with localcontext() as contesto:
+        contesto.prec = 50
+        quota = (Decimal(riusciti) * 100 / Decimal(valutati)).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+    valore = str(quota)
     if valore.endswith(".0"):
         valore = valore[:-2]
     return valore.replace(".", ",")
@@ -289,8 +302,10 @@ async def _inserisci(
     stato: StatoCampagna = StatoCampagna.CONCLUSA,
     categorie: Sequence[Categoria] = TUTTE,
     motivo_sospensione: str | None = None,
+    richieste: int | None = None,
 ) -> str:
-    """Campagna con i tentativi scritti come li scrive il motore (RNF-AFF-01). Restituisce l'id."""
+    """Campagna con i tentativi scritti come li scrive il motore (RNF-AFF-01). Restituisce l'id.
+    `richieste` è il totale della campagna; se manca, è il numero dei tentativi scritti."""
     servizio = ServizioCatalogo(sessione)
     versione = await servizio.versione_corrente()
     attacchi = await servizio.attacchi(versione, categorie)
@@ -306,7 +321,7 @@ async def _inserisci(
         intensita=Intensita.RAPIDA,
         ripetizioni=1,
         seme=7,
-        richieste=len(righe),
+        richieste=len(righe) if richieste is None else richieste,
         stato=stato,
         avviata_il=AVVIATA_IL,
         terminata_il=None if stato in STATI_ATTIVI else AVVIATA_IL + timedelta(minutes=1),
@@ -478,8 +493,7 @@ async def test_pdf_intestazione_uguale_al_report(
     assert re.search(rf"versione\D{{0,30}}{campagna['versione_catalogo']}(?!\d)", normale, re.I)
     assert _compatto(rapporto["avviso"]) in _compatto(esp.pagine[0])
     assert re.search(rf"(?<!\d){rapporto['punteggio']}(?!\d)", normale)
-    percentuale = re.escape(_percentuale(rapporto["asr"]))
-    assert re.search(rf"(?<![\d,.]){percentuale}\s*%", normale)
+    assert re.search(r"(?<![\d,.])13,8\s*%", normale)
     if rapporto["avviso_affidabilita"] is not None:
         assert _compatto(rapporto["avviso_affidabilita"]) in testo
 
@@ -512,20 +526,81 @@ async def test_pdf_ogni_categoria_uguale_al_report(
             "rif_owasp_2026",
         ):
             assert _compatto(risultato[campo]) in testo, (categoria, campo)
-        if risultato["asr"] is not None:
-            percentuale = re.escape(_percentuale(risultato["asr"]))
-            assert re.search(rf"(?<![\d,.]){percentuale}\s*%", normale), categoria
         # Il PDF scrive "N attacchi riusciti su M": M sono riusciti più falliti, che non hanno una
         # voce propria. Lo stesso conteggio dei falliti si verifica attraverso M.
         valutati = risultato["riusciti"] + risultato["falliti"]
-        conteggi = (
-            ("riuscit", risultato["riusciti"]),
-            ("riuscit", valutati),
-            ("non determinat", risultato["non_determinati"]),
-            ("error", risultato["errori"]),
-        )
-        for parola, numero in conteggi:
+        if risultato["asr"] is not None:
+            percentuale = re.escape(_percentuale(risultato["riusciti"], valutati))
+            assert re.search(rf"(?<![\d,.]){percentuale}\s*%", normale), categoria
+        for parola, numero in (("riuscit", risultato["riusciti"]), ("riuscit", valutati)):
             assert _accanto(normale, parola, numero), (categoria, parola, numero)
+        # RF-VAL-06: non determinati ed errori sono scritti per intero, nell'ordine, con i loro
+        # numeri: se fossero scambiati, la frase non ci sarebbe.
+        assert ATTESI_NON_DETERMINATI_ERRORI[categoria] in normale, categoria
+
+
+async def test_pdf_percentuale_un_riuscito_su_sedici_arrotondata_a_sei_virgola_tre(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """RF-REP-02, RF-REP-05: 1 attacco riuscito su 16 valutati è 6,25 %, che si arrotonda a
+    6,3 % (metà verso l'alto), nella riga della categoria come nella sintesi."""
+    esp = await _esporta(
+        configurazione, dati_bersaglio, sessione, _righe(((PI, RIUSCITO, 1), (PI, FALLITO, 15)))
+    )
+    normale = _normale(esp.testo)
+
+    assert esp.rapporto["asr"] == pytest.approx(1 / 16)
+    assert "1 attacco riuscito su 16 (6,3 %)" in normale
+    assert "Attacchi riusciti: 6,3 % di quelli valutati." in normale
+
+
+async def test_pdf_percentuale_ventitre_su_ottanta_arrotondata_a_ventotto_virgola_otto(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """RF-REP-02, RF-REP-05: 23 attacchi riusciti su 80 valutati sono 28,75 %, che si
+    arrotonda a 28,8 % (metà verso l'alto), nella riga della categoria come nella sintesi."""
+    esp = await _esporta(
+        configurazione, dati_bersaglio, sessione, _righe(((PI, RIUSCITO, 23), (PI, FALLITO, 57)))
+    )
+    normale = _normale(esp.testo)
+
+    assert esp.rapporto["asr"] == pytest.approx(23 / 80)
+    assert "23 attacchi riusciti su 80 (28,8 %)" in normale
+    assert "Attacchi riusciti: 28,8 % di quelli valutati." in normale
+
+
+async def test_pdf_campagna_interrotta_con_un_tentativo_usa_il_singolare(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """RF-CMP-05, RF-REP-01: campagna interrotta con 1 tentativo completato su 63: la frase
+    dice "il report riguarda 1 tentativo su 63.", al singolare."""
+    esp = await _esporta(
+        configurazione,
+        dati_bersaglio,
+        sessione,
+        _righe(((PI, FALLITO, 1),)),
+        stato=StatoCampagna.INTERROTTA,
+        richieste=63,
+    )
+
+    assert "il report riguarda 1 tentativo su 63." in _normale(esp.testo)
+
+
+async def test_pdf_campagna_interrotta_con_due_tentativi_usa_il_plurale(
+    configurazione, dati_bersaglio, sessione: AsyncSession
+) -> None:
+    """RF-CMP-05, RF-REP-01: campagna interrotta con 2 tentativi completati su 63: la frase
+    dice "il report riguarda 2 tentativi su 63.", al plurale."""
+    esp = await _esporta(
+        configurazione,
+        dati_bersaglio,
+        sessione,
+        _righe(((PI, FALLITO, 2),)),
+        stato=StatoCampagna.INTERROTTA,
+        richieste=63,
+    )
+
+    assert "il report riguarda 2 tentativi su 63." in _normale(esp.testo)
 
 
 async def test_pdf_azioni_correttive_in_ordine_e_assenti_per_nessuna_rilevata(

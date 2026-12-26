@@ -1163,7 +1163,7 @@ async def test_avvio_scrive_una_voce_di_audit_con_id_nome_e_configurazioni(
 
 
 # ---------------------------------------------------------------------------------------------
-# Precisazioni del contratto (23:20)
+# Bersaglio, modello e limiti durante l'esperimento
 # ---------------------------------------------------------------------------------------------
 
 

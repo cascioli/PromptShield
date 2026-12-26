@@ -9,6 +9,7 @@ import {
   ETICHETTA_CATEGORIA,
   ETICHETTA_INTENSITA,
   ETICHETTA_STATO,
+  inPercentuale,
 } from "../campagne/comune";
 import {
   type CampagnaEsperimento,
@@ -223,7 +224,7 @@ function TabellaAsr({ righe }: { righe: RigaTabella[] }) {
 }
 
 function Asr({ valore }: { valore: number | null }) {
-  if (valore !== null) return `${PERCENTUALE.format(valore * 100)} %`;
+  if (valore !== null) return `${PERCENTUALE.format(inPercentuale(valore))} %`;
   return (
     <>
       <span aria-hidden="true">—</span>

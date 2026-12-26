@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
-/** Un termine ha la stessa spiegazione in ogni pagina (RNF-USA-05). */
+/** Spiegazioni uguali in ogni pagina (RNF-USA-05). Quelle del report PDF, più brevi e con lo stesso
+ * significato, sono in `report/testi.py` del backend. */
 export const SPIEGAZIONI = {
   "Accordo (kappa di Cohen)":
     "Un numero da -1 a 1 che misura quanto due giudizi coincidono, tenendo conto delle risposte che coinciderebbero per caso. Il progetto richiede almeno 0,6.",
