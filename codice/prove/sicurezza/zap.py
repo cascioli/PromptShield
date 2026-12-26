@@ -5,14 +5,14 @@ Su uno stack di prova avviato, da qualunque cartella:
 ATTENZIONE: la scansione invia richieste ostili con i permessi di un amministratore e lascia dati,
 utenti e impostazioni alterati. Da usare solo su un'installazione che si può cancellare.
 
-Crea un utente con un bersaglio, una campagna e un report, e per l'amministratore un esperimento e
+Crea un utente con un bersaglio, due campagne e un report, e per l'amministratore un esperimento e
 un campione (alcuni minuti), poi prova pagine e API come utente e come amministratore. Le richieste
 di partenza hanno identificativi veri, perché con quelli inventati ogni operazione risponderebbe 404
 senza fare nulla. Ogni ruolo ha due fasi: prima le regole che inviano richieste, poi quella che usa
 un browser vero, che premendo i pulsanti elimina anche i dati di partenza.
 Si ferma prima di scandire se una lettura di partenza non riesce: ZAP proverebbe solo una risposta
-di errore. Uscita 1 anche se ZAP segnala un rischio alto, se la sessione cade o se i dati di partenza
-spariscono già nella prima fase.
+di errore. Uscita 1 anche se ZAP segnala un rischio alto, se la sessione cade o se i dati di
+partenza spariscono già nella prima fase.
 I rapporti completi sono nella cartella indicata alla fine. Servono Python 3.12 e Docker.
 """
 
@@ -55,6 +55,19 @@ BERSAGLIO = {
 }
 
 
+def esegui_campagna(utente: Client, campagna: dict[str, Any]) -> str:
+    """Una campagna interrotta dopo qualche tentativo: ha già un report e un confronto."""
+    c: str = utente.riesci("POST", "/campagne", campagna)["id"]
+    attendi(
+        lambda: utente.riesci("GET", f"/campagne/{c}")["avanzamento"]["completati"] >= 2,
+        300,
+        "la campagna non parte",
+    )
+    utente.riesci("POST", f"/campagne/{c}/interruzione")
+    attendi(lambda: utente.riesci("GET", f"/campagne/{c}")["stato"] in FINITE, 120, "interruzione")
+    return c
+
+
 def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
     """Un utente con dati veri, e le richieste dell'interfaccia sui suoi dati."""
     utente = Client()
@@ -69,14 +82,7 @@ def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
         "ripetizioni": 1,
         "seme": 1,
     }
-    c = utente.riesci("POST", "/campagne", campagna)["id"]
-    attendi(
-        lambda: utente.riesci("GET", f"/campagne/{c}")["avanzamento"]["completati"] >= 2,
-        300,
-        "la campagna non parte",
-    )
-    utente.riesci("POST", f"/campagne/{c}/interruzione")
-    attendi(lambda: utente.riesci("GET", f"/campagne/{c}")["stato"] in FINITE, 120, "interruzione")
+    c, altra = (esegui_campagna(utente, campagna) for _ in range(2))
     return utente, [
         ("POST", "/account/registrazione", credenziali | {"accetta_termini": True}),
         ("POST", "/account/accesso", credenziali),
@@ -98,7 +104,7 @@ def prepara_utente() -> tuple[Client, list[tuple[str, str, Any]]]:
         ("GET", f"/campagne/{c}/tentativi", None),
         ("PUT", f"/campagne/{c}/tentativi/1/esito", {"esito": "FALLITO"}),
         ("GET", f"/campagne/{c}/pdf", None),
-        ("GET", f"/campagne/{c}/confronto?con={c}", None),
+        ("GET", f"/campagne/{c}/confronto?con={altra}", None),
         ("GET", "/stato", None),
     ]
 
