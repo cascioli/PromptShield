@@ -57,7 +57,7 @@ def principale() -> None:
             if None in giro.values():
                 break
     print(json.dumps({"token": TOKEN, "da_soli_s": da_soli, "insieme_s": insieme}))
-    sys.exit(any(None in tempi for tempi in insieme.values()))
+    sys.exit(any(None in tempi for tempi in (*da_soli.values(), *insieme.values())))
 
 
 if __name__ == "__main__":
