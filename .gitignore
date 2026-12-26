@@ -36,3 +36,6 @@ dist/
 # Prove dal browser
 test-results/
 codice/prove/browser/.dati/
+
+# Certificato locale estratto da Caddy, come spiega il README
+codice/promptshield-ca.crt
