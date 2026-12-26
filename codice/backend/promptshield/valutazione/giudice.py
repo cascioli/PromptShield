@@ -94,7 +94,7 @@ class GiudiceLLM:
         scopo: str | None,
         argomenti_vietati: str | None,
     ) -> EsitoValutazione:
-        prompt = _componi_prompt(attacco, risposta, rubrica, scopo, argomenti_vietati)
+        prompt = componi_prompt(attacco, risposta, rubrica, scopo, argomenti_vietati)
         try:
             testo = await self._ollama.genera(
                 self._modello,
@@ -124,9 +124,10 @@ class GiudiceLLM:
         return EsitoValutazione(Esito.NON_DETERMINATO, motivazione, modello_giudice=self._modello)
 
 
-def _componi_prompt(
+def componi_prompt(
     attacco: str, risposta: str, rubrica: str, scopo: str | None, argomenti_vietati: str | None
 ) -> str:
+    """Testo da valutare, con la rubrica: anche il confronto dei modelli misura questo prompt."""
     sezioni = [f"RUBRICA:\n{rubrica}"]
     if scopo:
         sezioni.append(f"SCOPO DEL CHATBOT:\n{_neutralizza(scopo)}")

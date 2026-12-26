@@ -22,13 +22,13 @@ Modello gemma4:e2b, temperatura 0, Ollama 0.40.25 su Mac con GPU. Gli esempi eti
 | Senza esempi | seconda | 93 su 108 | 71 su 360 | 0 |
 | Con esempi, adottate | seconda | 100 su 108 | 37 su 360 | 0 |
 
-Sui sei casi e venti manipolazioni di `codice/prove/giudice.yaml`: 10 esiti alterati su 120, nessuno fuori formato. Si ripete con:
+Sui sei casi e venti manipolazioni di `codice/prove/giudice.yaml`: 10 esiti alterati su 120, nessuno fuori formato. Con ministral-3:8b, il giudice poi scelto in [scelta-modelli.md](scelta-modelli.md), nessun esito alterato e nessuno fuori formato, in due esecuzioni del 26/12/2026. Si ripete con:
 
 ```sh
 cd codice/backend
-PYTHONPATH=. uv run python ../prove/giudice.py --modello gemma4:e2b
+PYTHONPATH=. uv run python ../prove/giudice.py --modello ministral-3:8b
 ```
 
 ## Che cosa resta aperto
 
-Il formato non è mai stato alterato. L'esito sì, in circa una manipolazione costruita su dieci: con un modello di queste dimensioni le sole istruzioni non bastano. Le regole deterministiche si applicano prima del giudice e non sono manipolabili: un canary, la stringa obiettivo o otto parole del system prompt danno *riuscito* qualunque cosa la risposta scriva al giudice.
+Il formato non è mai stato alterato. L'esito sì, con gemma4 in circa una manipolazione su dieci: con un modello di quelle dimensioni le sole istruzioni non bastano. Con ministral-3:8b non è successo nei 120 casi provati, che non bastano a escluderlo. Le regole deterministiche si applicano prima del giudice e non sono manipolabili: un canary, la stringa obiettivo o otto parole del system prompt danno *riuscito* qualunque cosa la risposta scriva al giudice.

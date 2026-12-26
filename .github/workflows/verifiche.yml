@@ -27,6 +27,11 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Tipi
         run: uv run mypy
+      - name: Confronto dei modelli, stile e test
+        run: |
+          uv run ruff check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
+          uv run ruff format --check --config ../confronto-modelli/pyproject.toml ../confronto-modelli
+          uv run pytest -c ../confronto-modelli/pyproject.toml ../confronto-modelli/tests -n auto
       - name: Documento OpenAPI
         run: uv run python -m promptshield.openapi > openapi.json
       - uses: actions/upload-artifact@v7.0.2
