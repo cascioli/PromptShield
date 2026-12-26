@@ -1,28 +1,9 @@
-import { useEffect, useState } from "react";
-import { richiesta } from "../../api/richiesta";
+export type Contatto = { titolare: string; contatto: string; giorni_conservazione: number };
 
-type Contatto = { titolare: string; contatto: string };
+export type VistaContatto =
+  { fase: "attesa" } | { fase: "pronto"; contatto: Contatto } | { fase: "errore" };
 
-type Vista = { fase: "attesa" } | { fase: "pronto"; contatto: Contatto } | { fase: "errore" };
-
-export function TitolareContatto() {
-  const [vista, setVista] = useState<Vista>({ fase: "attesa" });
-
-  useEffect(() => {
-    let attiva = true;
-    richiesta<Contatto>("/account/contatto").then(
-      (contatto) => {
-        if (attiva) setVista({ fase: "pronto", contatto });
-      },
-      () => {
-        if (attiva) setVista({ fase: "errore" });
-      },
-    );
-    return () => {
-      attiva = false;
-    };
-  }, []);
-
+export function TitolareContatto({ vista }: { vista: VistaContatto }) {
   return (
     <section aria-labelledby="titolare">
       <h2 id="titolare">Titolare e contatto</h2>
