@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { leggibileA, leggibileConSpaziatura, percorriConTab, senzaViolazioni } from "./aiuti";
+import {
+  leggibileA,
+  leggibileConSpaziatura,
+  percorriConTab,
+  scorrevoliDaTastiera,
+  senzaViolazioni,
+} from "./aiuti";
 import { sessione } from "./dati";
 import { stati as account } from "./stati/account";
 import { stati as amministrazione } from "./stati/amministrazione";
@@ -44,6 +50,9 @@ for (const { nome, percorso, come, apri } of STATI) {
       );
       await verifica("RNF-USA-07: tutto si raggiunge e si vede con Tab", () =>
         percorriConTab(pagina),
+      );
+      await verifica("RNF-USA-07: ogni riquadro che scorre si usa da tastiera", () =>
+        scorrevoliDaTastiera(pagina),
       );
       await verifica("RNF-USA-08: leggibile a 360 px", () => leggibileA(pagina, 360));
       await verifica("WCAG 1.4.10: nessuno scorrimento orizzontale a 320 px", () =>

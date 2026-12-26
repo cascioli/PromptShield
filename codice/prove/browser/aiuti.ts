@@ -176,3 +176,21 @@ export async function accedi(
   const accesso = await api.post("/api/account/accesso", { data: credenziali });
   expect(accesso.status(), await accesso.text()).toBe(200);
 }
+
+/**
+ * WCAG 2.1.1: ogni riquadro che può scorrere in orizzontale riceve il fuoco, o contiene qualcosa che
+ * lo riceve. axe lo segnala solo se il riquadro scorre in quel momento, e questo dipende dai
+ * caratteri del sistema e dai dati.
+ */
+export async function scorrevoliDaTastiera(pagina: Page): Promise<void> {
+  const esclusi = await pagina.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((elemento) => /auto|scroll/.test(getComputedStyle(elemento).overflowX))
+      .filter(
+        (elemento) =>
+          ![elemento, ...elemento.querySelectorAll<HTMLElement>("*")].some((e) => e.tabIndex >= 0),
+      )
+      .map((elemento) => elemento.outerHTML.slice(0, 160)),
+  );
+  expect(esclusi, `riquadri che la tastiera non fa scorrere su ${pagina.url()}`).toEqual([]);
+}
