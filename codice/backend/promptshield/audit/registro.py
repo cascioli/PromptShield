@@ -11,6 +11,8 @@ from promptshield.account.modelli import Utente
 from promptshield.audit.azioni import AzioneAudit
 from promptshield.audit.modelli import VoceAudit
 
+DETTAGLI_RIMOSSI = "rimossi con l'account"
+
 
 @dataclass(frozen=True)
 class FiltriAudit:
@@ -34,11 +36,21 @@ class RegistroAudit:
         self._sessione.add(VoceAudit(autore=autore, azione=azione, dettagli=dettagli))
 
     async def rendi_anonime(self, autore: Utente) -> None:
-        """Le voci restano senza autore e senza dettagli, che nominano i bersagli dell'utente."""
+        """Le voci dell'utente restano senza autore e senza dettagli, che nominano i suoi bersagli.
+
+        Quelle di un amministratore su di lui, per esempio la sospensione, perdono i dettagli, cioè
+        il suo identificativo (RNF-RIS-03).
+        """
         await self._sessione.execute(
             update(VoceAudit)
             .where(VoceAudit.autore_id == autore.id)
-            .values(autore_id=None, dettagli="rimossi con l'account")
+            .values(autore_id=None, dettagli=DETTAGLI_RIMOSSI)
+            .execution_options(synchronize_session=False)
+        )
+        await self._sessione.execute(
+            update(VoceAudit)
+            .where(VoceAudit.dettagli.contains(str(autore.id)))
+            .values(dettagli=DETTAGLI_RIMOSSI)
             .execution_options(synchronize_session=False)
         )
 
