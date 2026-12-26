@@ -134,7 +134,8 @@ services:
         ollama serve &
         until ollama list >/dev/null 2>&1; do sleep 1; done
         for modello in "$$MODELLO_GIUDICE" "$$MODELLO_CHATBOT"; do
-          until ollama pull "$$modello"; do sleep 10; done
+          # Un modello già scaricato non si aggiorna: Ollama non contatta più nessuno
+          until ollama show "$$modello" >/dev/null 2>&1 || ollama pull "$$modello"; do sleep 10; done
         done
         wait
     volumes:
