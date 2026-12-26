@@ -85,3 +85,5 @@ Scelte fatte durante la realizzazione dove i documenti consegnati lasciano un pu
 | #16 | RF-ADM-01 | Un amministratore non può sospendere se stesso, e ne resta sempre almeno uno attivo | Nessuno potrebbe più gestire la piattaforma |
 | #16 | RF-ADM-03 | Le voci sugli utenti riportano l'identificativo e non l'email | Il registro resta anche dopo l'eliminazione dell'account (RNF-RIS-03) |
 | #16 | RF-ADM-04, `ImpostazioniSistema` | La scelta del modello è salvata nelle impostazioni; senza una scelta vale quello della configurazione | Deve restare dopo un riavvio senza modificare i file dell'installazione |
+| #21 | RF-ADM-04, RNF-RIS-01 | I modelli "cloud" di Ollama non si possono scegliere, anche se Ollama li elenca tra quelli installati | Sono eseguiti sui server di Ollama, che riceverebbero messaggi e risposte |
+| #21 | RNF-SIC-09 | Per dipendenze si intendono le librerie dichiarate dal progetto; le vulnerabilità delle immagini di base dei container sono elencate a parte in `docs/sicurezza.md` | Alcune non hanno ancora una correzione, o dipendono da come sono compilati Caddy e PostgreSQL |
