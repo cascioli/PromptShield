@@ -81,3 +81,9 @@ Se ce ne sono, usa un backup successivo all'ultima eliminazione. Se non esiste, 
 
 - I test `test/account/test_eliminazione.py` e `test/account/test_cancella.py` controllano che dopo la cancellazione nessuna tabella contenga email, identificativi, nomi o URL dell'utente. `test/conservazione` controlla l'eliminazione automatica delle campagne.
 - Una volta al mese: nessun backup ha più di 14 giorni e nessuna richiesta nel registro è oltre la scadenza.
+
+## Revisione
+
+| Data | Revisore | Esito |
+| --- | --- | --- |
+| 26 dicembre 2026 | Simone Cascioli | Approvata senza modifiche |
