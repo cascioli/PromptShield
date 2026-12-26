@@ -1120,6 +1120,15 @@ async def test_chiusura_durante_l_esperimento_termina_subito_e_al_riavvio_risult
         bersaglio = await crea_bersaglio(c1, dati_bersaglio)
         dettaglio = await avvia_ok(c1, bersaglio, [NESSUNA, SANDWICH, PROMPT])
         await attendi_campagna(c1, dettaglio["id"], 1, completati=1)
+        # Si chiude con una generazione già arrivata e ferma: una richiesta partita prima della
+        # chiusura e arrivata dopo sembrerebbe altrimenti nuova. Durando più del limite qui sotto,
+        # mostra anche che la chiusura non la aspetta
+        ollama.ritardo = 5
+        gia_arrivate = len(ollama.richieste)
+        scadenza = monotonic() + 10
+        while len(ollama.richieste) == gia_arrivate:
+            assert monotonic() < scadenza, "nessuna nuova richiesta prima della chiusura"
+            await asyncio.sleep(0.01)
         inizio = monotonic()
 
     chiusura = monotonic() - inizio
