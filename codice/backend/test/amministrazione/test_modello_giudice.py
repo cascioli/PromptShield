@@ -180,7 +180,7 @@ async def test_modello_eseguito_fuori_dal_computer_non_si_puo_usare(
     quello della configurazione, risulta mancante.
     """
     ollama.modelli = ["chatbot-di-prova:latest", NUOVO_MODELLO]
-    ollama.modelli_remoti = [MODELLO_CONFIGURAZIONE, "grande:120b-cloud"]
+    ollama.modelli_remoti = [f"{MODELLO_CONFIGURAZIONE}:latest", "grande:120b-cloud"]
     prima = await leggi_impostazioni(amministratore)
 
     elenco = await amministratore.get(PERCORSO_MODELLI)
