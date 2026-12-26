@@ -307,6 +307,13 @@ describe("Confronto di due campagne (/campagne/:id/confronto?con=)", () => {
     },
     {
       prima: 0.1,
+      dopo: 0.3875,
+      variazione: 0.2875,
+      testo: "+28,8 punti",
+      percentuali: ["10\u00a0%", "38,8\u00a0%"],
+    },
+    {
+      prima: 0.1,
       dopo: 0.11,
       variazione: 0.01,
       testo: "+1 punto",

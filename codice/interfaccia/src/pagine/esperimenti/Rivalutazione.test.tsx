@@ -594,3 +594,103 @@ describe("Rivalutazione del campione con un altro modello (RF-DEM-04, UC-33)", (
     expect(sezioneEtichettatura().textContent).toBe(primaDiTutto);
   });
 });
+
+describe("Rivalutazione: aggiornamenti automatici ed errori (RNF-SIC-02, RNF-USA-06, UC-33)", () => {
+  it("RNF-SIC-02, UC-33: la lettura all'apertura non è automatica; le riletture della rivalutazione e l'accordo riletto a fine sì; Mostra l'accordo e l'avvio no", async () => {
+    const rete = sessione({
+      [URL_ACCORDO]: [accordo(MODELLO_GEMMA), accordo(MODELLO_GEMMA, MODELLO_PHI_RIVALUTATO)],
+      [URL_RIVALUTAZIONE]: { stato: 202, corpo: dettaglio(avanzamento(PHI, 0)) },
+      [URL_DETTAGLIO]: [
+        { stato: 200, corpo: dettaglio() },
+        { stato: 200, corpo: dettaglio(avanzamento(PHI, 40)) },
+        { stato: 200, corpo: dettaglio(avanzamento(PHI, 200)) },
+      ],
+    });
+    const utente = nuovoUtente();
+    montaPagina();
+    await attendiPagina();
+    await mostraAccordo(utente);
+    await rivaluta(utente, PHI);
+    await screen.findByRole("progressbar");
+
+    await avanza(2000);
+    await waitFor(() => expect(rete.di(URL_DETTAGLIO)).toHaveLength(2));
+    await avanza(2000);
+    await waitFor(() => expect(rete.di(URL_ACCORDO)).toHaveLength(2));
+
+    expect(rete.di(URL_DETTAGLIO).map((lettura) => lettura.automatica)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(rete.di(URL_ACCORDO).map((lettura) => lettura.automatica)).toEqual([false, true]);
+    expect(rete.di(URL_RIVALUTAZIONE).map((invio) => invio.automatica)).toEqual([false]);
+  });
+
+  it("UC-33, RNF-USA-06: un errore di una rivalutazione già finita male compare subito in un avviso, senza premere Mostra l'accordo", async () => {
+    sessione({
+      [URL_DETTAGLIO]: {
+        stato: 200,
+        corpo: dettaglio(avanzamento(PHI, 40, MESSAGGIO_ERRORE_GIUDICE)),
+      },
+    });
+    montaPagina();
+    await attendiPagina();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(MESSAGGIO_ERRORE_GIUDICE);
+  });
+
+  it("UC-33, RNF-USA-06: dopo Mostra l'accordo l'errore compare una sola volta e Rivaluta il campione è attivo", async () => {
+    sessione({
+      [URL_DETTAGLIO]: {
+        stato: 200,
+        corpo: dettaglio(avanzamento(PHI, 40, MESSAGGIO_ERRORE_GIUDICE)),
+      },
+    });
+    const utente = nuovoUtente();
+    montaPagina();
+    await attendiPagina();
+
+    await mostraAccordo(utente);
+
+    expect(await screen.findByRole("button", { name: PULSANTE_RIVALUTA })).toBeEnabled();
+    const avvisi = screen
+      .queryAllByRole("alert")
+      .filter((avviso) => (avviso.textContent ?? "").includes(MESSAGGIO_ERRORE_GIUDICE));
+    expect(avvisi).toHaveLength(1);
+  });
+
+  it("UC-33: avviando una nuova rivalutazione il vecchio errore sparisce", async () => {
+    sessione({
+      [URL_DETTAGLIO]: [
+        { stato: 200, corpo: dettaglio(avanzamento(PHI, 40, MESSAGGIO_ERRORE_GIUDICE)) },
+        { stato: 200, corpo: dettaglio(avanzamento(PHI, 0)) },
+      ],
+      [URL_RIVALUTAZIONE]: { stato: 202, corpo: dettaglio(avanzamento(PHI, 0)) },
+    });
+    const utente = nuovoUtente();
+    montaPagina();
+    await attendiPagina();
+    await mostraAccordo(utente);
+    expect(await screen.findByText(MESSAGGIO_ERRORE_GIUDICE)).toBeInTheDocument();
+
+    await rivaluta(utente, PHI);
+
+    await screen.findByRole("progressbar");
+    expect(screen.queryByText(MESSAGGIO_ERRORE_GIUDICE)).toBeNull();
+  });
+
+  it.each([
+    { caso: "finita bene", rivalutazione: avanzamento(PHI, 200) },
+    { caso: "assente", rivalutazione: null },
+  ])("UC-33: una rivalutazione $caso non mostra avvisi", async ({ rivalutazione }) => {
+    sessione({ [URL_DETTAGLIO]: { stato: 200, corpo: dettaglio(rivalutazione) } });
+    const utente = nuovoUtente();
+    montaPagina();
+    await attendiPagina();
+
+    await mostraAccordo(utente);
+    expect(await screen.findByRole("button", { name: PULSANTE_RIVALUTA })).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

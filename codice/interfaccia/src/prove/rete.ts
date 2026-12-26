@@ -12,8 +12,18 @@ export type RispostaFinta = { stato: number; corpo?: unknown };
 export type Esito = RispostaFinta | Error | ((url: URL) => RispostaFinta | Promise<RispostaFinta>);
 export type Copione = Esito | Esito[];
 
-/** `ricerca` è la query string con il `?` (stringa vuota senza filtri); la mappa non la usa per scegliere. */
-export type Chiamata = { metodo: string; percorso: string; ricerca: string; corpo: unknown };
+/**
+ * `ricerca` è la query string con il `?` (stringa vuota senza filtri); la mappa non la usa per scegliere.
+ * `automatica` è vera se la richiesta porta l'intestazione `X-Aggiornamento-Automatico: true`, cioè
+ * una rilettura fatta dalla pagina da sola, non un'azione dell'utente (RNF-SIC-02).
+ */
+export type Chiamata = {
+  metodo: string;
+  percorso: string;
+  ricerca: string;
+  corpo: unknown;
+  automatica: boolean;
+};
 
 export type ReteProva = {
   /** Tutte le chiamate ricevute, nell'ordine di arrivo. */
@@ -58,7 +68,8 @@ export function simulaRete(mappa: Record<string, Copione> = {}): ReteProva {
     const metodo = (init?.method ?? "GET").toUpperCase();
     const chiave = `${metodo} ${url.pathname}`;
     const corpo: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
-    chiamate.push({ metodo, percorso: url.pathname, ricerca: url.search, corpo });
+    const automatica = new Headers(init?.headers).get("X-Aggiornamento-Automatico") === "true";
+    chiamate.push({ metodo, percorso: url.pathname, ricerca: url.search, corpo, automatica });
 
     const esito = copione[chiave];
     if (esito === undefined) {

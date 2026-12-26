@@ -828,6 +828,26 @@ describe("Pagina di un campione etichettato (RF-DEM-04, UC-32)", () => {
     expect(testo).not.toMatch(/\bnull\b|NaN/);
   });
 
+  it("RF-DEM-04: una quota di riusciti secondo il giudice di 0,2875 è scritta 28,8 %, con la metà arrotondata verso l'alto", async () => {
+    sessione({
+      [URL_ACCORDO]: accordo({
+        ...MODELLO_CONTRATTO,
+        quota_riusciti_umano: 0.5,
+        quota_riusciti_giudice: 0.2875,
+      }),
+    });
+    const utente = userEvent.setup();
+    montaPagina();
+    await attendiPagina();
+
+    await utente.click(pulsante("Mostra l'accordo"));
+
+    await screen.findByRole("heading", { level: 3, name: MODELLO_CONTRATTO.modello });
+    expect(sezioneModello(MODELLO_CONTRATTO.modello)).toHaveTextContent(
+      "Secondo il giudice: 28,8 %",
+    );
+  });
+
   it("RF-DEM-04: le quote di riusciti secondo le persone e secondo il giudice sono percentuali con la virgola, come 52,5 %", async () => {
     sessione({ [URL_ACCORDO]: accordo(MODELLO_PERCENTUALE) });
     const utente = userEvent.setup();

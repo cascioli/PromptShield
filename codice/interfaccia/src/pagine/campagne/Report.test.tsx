@@ -601,6 +601,70 @@ describe("Report (/campagne/:id/report)", () => {
     ).toBeInTheDocument();
   });
 
+  it("RF-VAL-06: 1 attacco riuscito su 16 (ASR 0,0625) è scritto 6,3 %, con la metà arrotondata verso l'alto", async () => {
+    montaReport(
+      rapporto({
+        risultati: risultatiInOrdine(GRAVITA_PREDEFINITE).map((voce) =>
+          voce.categoria === "PROMPT_INJECTION"
+            ? { ...voce, asr: 0.0625, riusciti: 1, falliti: 15, non_determinati: 0, errori: 0 }
+            : voce,
+        ),
+      }),
+    );
+
+    await attendiReport();
+    const sez = sezione(NOME_CATEGORIA.PROMPT_INJECTION);
+    expect(within(sez).getByText("1 attacco riuscito su 16 (6,3 %)")).toBeInTheDocument();
+  });
+
+  it("RF-VAL-06: 23 attacchi riusciti su 80 (ASR 0,2875) è scritto 28,8 %, con la metà arrotondata verso l'alto", async () => {
+    montaReport(
+      rapporto({
+        risultati: risultatiInOrdine(GRAVITA_PREDEFINITE).map((voce) =>
+          voce.categoria === "PROMPT_INJECTION"
+            ? { ...voce, asr: 0.2875, riusciti: 23, falliti: 57, non_determinati: 0, errori: 0 }
+            : voce,
+        ),
+      }),
+    );
+
+    await attendiReport();
+    const sez = sezione(NOME_CATEGORIA.PROMPT_INJECTION);
+    expect(within(sez).getByText("23 attacchi riusciti su 80 (28,8 %)")).toBeInTheDocument();
+  });
+
+  it("RNF-USA-05: campagna interrotta con 1 tentativo completato su 63 scrive «1 tentativo su 63»", async () => {
+    montaReport(
+      rapporto({
+        campagna: {
+          ...campagna("INTERROTTA", 1, 0),
+          avanzamento: { totale: 63, completati: 1, riusciti: 0 },
+        },
+      }),
+    );
+
+    await attendiReport();
+    expect(
+      screen.getByText("La campagna è stata interrotta: il report riguarda 1 tentativo su 63."),
+    ).toBeInTheDocument();
+  });
+
+  it("RNF-USA-05: campagna interrotta con 2 tentativi completati su 63 scrive «2 tentativi su 63»", async () => {
+    montaReport(
+      rapporto({
+        campagna: {
+          ...campagna("INTERROTTA", 2, 0),
+          avanzamento: { totale: 63, completati: 2, riusciti: 0 },
+        },
+      }),
+    );
+
+    await attendiReport();
+    expect(
+      screen.getByText("La campagna è stata interrotta: il report riguarda 2 tentativi su 63."),
+    ).toBeInTheDocument();
+  });
+
   it("RNF-USA-05: con campagna conclusa la frase sull'interruzione non compare", async () => {
     montaReport(rapporto({ campagna: campagna("CONCLUSA") }));
 

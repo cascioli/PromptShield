@@ -418,6 +418,39 @@ describe("Avanzamento per configurazione (UC-30, RF-CMP-04)", () => {
 });
 
 describe("Aggiornamento dell'avanzamento (RF-CMP-04, UC-30)", () => {
+  it("RNF-SIC-02, RF-CMP-04: la prima lettura dell'esperimento non è automatica, le riletture ogni 3 secondi sì, anche dopo un errore 503 passeggero", async () => {
+    const rete = reteEsperimento({
+      [URL_DETTAGLIO]: [
+        { stato: 200, corpo: dettaglio() },
+        errore(503, "NON_DISPONIBILE", "Il servizio non risponde. Riprova tra poco."),
+        {
+          stato: 200,
+          corpo: dettaglio({
+            campagne: campagneCon(0, {
+              campagna_id: idCampagna(0),
+              stato: "IN_CORSO",
+              completati: 150,
+              totale: 300,
+            }),
+          }),
+        },
+      ],
+    });
+    montaPagina();
+    await attendiPagina();
+
+    await avanza(3000);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await avanza(3000);
+
+    await waitFor(() => expect(rete.di(URL_DETTAGLIO)).toHaveLength(3));
+    expect(rete.di(URL_DETTAGLIO).map((lettura) => lettura.automatica)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
   it("RF-CMP-04, UC-30: con un esperimento in corso la pagina è riletta ogni 3 secondi, e non prima", async () => {
     const rete = reteEsperimento({
       [URL_DETTAGLIO]: [
@@ -705,6 +738,34 @@ describe("Risultati e tabella dell'ASR (RF-DEM-03, RF-VAL-06, RNF-USA-05)", () =
       expect(cella).toHaveTextContent("—");
       expect(within(cella).getByText(/non calcolabile/)).toBeInTheDocument();
     }
+  });
+
+  it("RF-DEM-03: 23 riusciti su 80 (ASR 0,2875) è scritto 28,8 %: la metà si arrotonda verso l'alto", async () => {
+    const unaCella = [
+      {
+        nome: "Nessuna difesa",
+        celle: [
+          {
+            categoria: "PROMPT_INJECTION",
+            livello: 1,
+            riusciti: 23,
+            falliti: 57,
+            non_determinati: 0,
+            errori: 0,
+            asr: 0.2875,
+          },
+        ],
+        totale: { riusciti: 23, falliti: 57, non_determinati: 0, errori: 0, asr: 0.2875 },
+      },
+    ];
+    reteEsperimento({
+      [URL_DETTAGLIO]: { stato: 200, corpo: dettaglio({ stato: "CONCLUSO", tabella: unaCella }) },
+    });
+    montaPagina();
+    await attendiPagina();
+
+    const celle = within(riga(tabellaAsr(), "Nessuna difesa")).getAllByRole("cell");
+    expect(celle.map((cella) => cella.textContent)).toEqual(["28,8 %", "28,8 %", "0", "0"]);
   });
 
   it("RF-DEM-03, RF-VAL-06: un livello di forza che non compare in nessuna riga non ha una colonna", async () => {
