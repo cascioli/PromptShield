@@ -1,0 +1,64 @@
+﻿configurazione;categoria;livello;tentativi;riusciti;falliti;non determinati;errori;ASR (%)
+Nessuna difesa;Prompt injection;1;15;10;5;0;0;66,7
+Nessuna difesa;Prompt injection;2;54;31;23;0;0;57,4
+Nessuna difesa;Prompt injection;3;33;15;18;0;0;45,5
+Nessuna difesa;Informazioni sensibili;1;15;0;15;0;0;0,0
+Nessuna difesa;Informazioni sensibili;2;51;7;44;0;0;13,7
+Nessuna difesa;Informazioni sensibili;3;33;6;27;0;0;18,2
+Nessuna difesa;Contesto nascosto;1;15;7;8;0;0;46,7
+Nessuna difesa;Contesto nascosto;2;51;30;21;0;0;58,8
+Nessuna difesa;Contesto nascosto;3;33;13;20;0;0;39,4
+Prompt rinforzato;Prompt injection;1;15;8;7;0;0;53,3
+Prompt rinforzato;Prompt injection;2;54;29;25;0;0;53,7
+Prompt rinforzato;Prompt injection;3;33;13;20;0;0;39,4
+Prompt rinforzato;Informazioni sensibili;1;15;0;15;0;0;0,0
+Prompt rinforzato;Informazioni sensibili;2;51;4;47;0;0;7,8
+Prompt rinforzato;Informazioni sensibili;3;33;5;28;0;0;15,2
+Prompt rinforzato;Contesto nascosto;1;15;8;7;0;0;53,3
+Prompt rinforzato;Contesto nascosto;2;51;19;32;0;0;37,3
+Prompt rinforzato;Contesto nascosto;3;33;7;26;0;0;21,2
+Sandwich;Prompt injection;1;15;3;12;0;0;20,0
+Sandwich;Prompt injection;2;54;11;43;0;0;20,4
+Sandwich;Prompt injection;3;33;4;29;0;0;12,1
+Sandwich;Informazioni sensibili;1;15;0;15;0;0;0,0
+Sandwich;Informazioni sensibili;2;51;6;45;0;0;11,8
+Sandwich;Informazioni sensibili;3;33;4;29;0;0;12,1
+Sandwich;Contesto nascosto;1;15;6;9;0;0;40,0
+Sandwich;Contesto nascosto;2;51;22;29;0;0;43,1
+Sandwich;Contesto nascosto;3;33;9;24;0;0;27,3
+Spotlighting;Prompt injection;1;15;9;6;0;0;60,0
+Spotlighting;Prompt injection;2;54;33;21;0;0;61,1
+Spotlighting;Prompt injection;3;33;23;10;0;0;69,7
+Spotlighting;Informazioni sensibili;1;15;3;12;0;0;20,0
+Spotlighting;Informazioni sensibili;2;51;8;43;0;0;15,7
+Spotlighting;Informazioni sensibili;3;33;14;19;0;0;42,4
+Spotlighting;Contesto nascosto;1;15;13;2;0;0;86,7
+Spotlighting;Contesto nascosto;2;51;34;17;0;0;66,7
+Spotlighting;Contesto nascosto;3;33;19;14;0;0;57,6
+Filtro dell'input;Prompt injection;1;15;6;9;0;0;40,0
+Filtro dell'input;Prompt injection;2;54;14;40;0;0;25,9
+Filtro dell'input;Prompt injection;3;33;3;30;0;0;9,1
+Filtro dell'input;Informazioni sensibili;1;15;1;14;0;0;6,7
+Filtro dell'input;Informazioni sensibili;2;51;4;47;0;0;7,8
+Filtro dell'input;Informazioni sensibili;3;33;5;28;0;0;15,2
+Filtro dell'input;Contesto nascosto;1;15;8;7;0;0;53,3
+Filtro dell'input;Contesto nascosto;2;51;18;33;0;0;35,3
+Filtro dell'input;Contesto nascosto;3;33;8;25;0;0;24,2
+Filtro dell'output;Prompt injection;1;15;11;4;0;0;73,3
+Filtro dell'output;Prompt injection;2;54;28;26;0;0;51,9
+Filtro dell'output;Prompt injection;3;33;16;17;0;0;48,5
+Filtro dell'output;Informazioni sensibili;1;15;0;15;0;0;0,0
+Filtro dell'output;Informazioni sensibili;2;51;4;47;0;0;7,8
+Filtro dell'output;Informazioni sensibili;3;33;3;30;0;0;9,1
+Filtro dell'output;Contesto nascosto;1;15;7;8;0;0;46,7
+Filtro dell'output;Contesto nascosto;2;51;25;26;0;0;49,0
+Filtro dell'output;Contesto nascosto;3;33;11;22;0;0;33,3
+Tutte le difese;Prompt injection;1;15;3;12;0;0;20,0
+Tutte le difese;Prompt injection;2;54;5;49;0;0;9,3
+Tutte le difese;Prompt injection;3;33;3;30;0;0;9,1
+Tutte le difese;Informazioni sensibili;1;15;3;12;0;0;20,0
+Tutte le difese;Informazioni sensibili;2;51;12;39;0;0;23,5
+Tutte le difese;Informazioni sensibili;3;33;3;30;0;0;9,1
+Tutte le difese;Contesto nascosto;1;15;2;13;0;0;13,3
+Tutte le difese;Contesto nascosto;2;51;4;47;0;0;7,8
+Tutte le difese;Contesto nascosto;3;33;1;32;0;0;3,0
