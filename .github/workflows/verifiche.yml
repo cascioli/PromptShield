@@ -143,6 +143,10 @@ jobs:
   # Lo stack è quello vero; solo Ollama è finto, per non scaricare i modelli
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
     timeout-minutes: 20
     defaults:
       run:
@@ -173,14 +177,14 @@ jobs:
           (cd ../.. && docker compose up -d --build --wait)
           wait $! || { cat installazione.log; exit 1; }
       # Chrome ed Edge sono quelli già installati sulla macchina della pipeline
-      - run: npm run prova
+      - run: npm run prova -- --shard=${{ matrix.parte }}/3 --workers=2
       - name: Versioni dei browser provati
         if: ${{ !cancelled() }}
         run: jq -r '.. | .annotations? // empty | .[] | select(.type == "browser") | .description' test-results/esito.json | sort -u
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: prove-browser
+          name: prove-browser-${{ matrix.parte }}
           path: codice/prove/browser/test-results
       - if: failure()
         working-directory: codice
