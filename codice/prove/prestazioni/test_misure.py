@@ -4,7 +4,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from misure import Visita, in_byte, riassumi_campagne, riassumi_visite, sempre_in_corso
+from misure import (
+    Visita,
+    in_byte,
+    riassumi_campagne,
+    riassumi_visite,
+    sempre_in_corso,
+    tempi_giudice,
+)
 
 ORA = datetime(2026, 12, 26, 3, 0, tzinfo=UTC)
 
@@ -172,3 +179,26 @@ def test_rnf_por_02_quantita_di_docker_in_byte(testo: str, atteso: int) -> None:
 def test_rnf_por_02_una_quantita_sconosciuta_non_vale_zero() -> None:
     with pytest.raises(ValueError):
         in_byte("--")
+
+
+# --- RNF-PRE-02 durante una campagna vera
+
+
+def tentativo(dopo_s: float, durata_ms: int, giudice: str | None = "giudice:8b") -> dict[str, Any]:
+    return {
+        "inviato_il": (ORA + timedelta(seconds=dopo_s)).isoformat(),
+        "durata_ms": durata_ms,
+        "modello_giudice": giudice,
+    }
+
+
+def test_rnf_pre_02_il_giudice_lavora_tra_la_risposta_e_il_tentativo_successivo() -> None:
+    # Primo: 10 s - 0 s - 1,5 s. Secondo: deciso dalle regole. Terzo: fino alla fine, 20 - 11 - 2
+    tentativi = [tentativo(0, 1500), tentativo(10, 500, giudice=None), tentativo(11, 2000)]
+    fine = (ORA + timedelta(seconds=20)).isoformat()
+    assert tempi_giudice(tentativi, fine) == pytest.approx([8.5, 7.0])
+
+
+def test_rnf_pre_02_senza_valutazioni_del_giudice_non_ci_sono_tempi() -> None:
+    fine = (ORA + timedelta(seconds=2)).isoformat()
+    assert tempi_giudice([tentativo(0, 500, giudice=None)], fine) == []
