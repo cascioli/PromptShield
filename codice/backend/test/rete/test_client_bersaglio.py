@@ -11,7 +11,7 @@ verificato.
 import asyncio
 import base64
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
@@ -42,12 +42,30 @@ async def _bersaglio_salvato(sessione: AsyncSession) -> Bersaglio:
 
 
 def _cliente(
-    configurazione: Configurazione, url_dimostrativo: str | None = None, timeout: float = 30.0
+    configurazione: Configurazione,
+    url_dimostrativo: str | None = None,
+    timeout: float = 30.0,
+    richieste_al_secondo: float = 2,
 ) -> ClientBersaglio:
     """Client come nell'applicazione: stessa chiave di cifratura e stesso chatbot dimostrativo."""
     validatore = ValidatoreIndirizzi(url_dimostrativo or configurazione.chatbot_dimostrativo_url)
     cifratura = ServizioCifratura(base64.b64decode(configurazione.chiave_cifratura))
-    return ClientBersaglio(validatore, cifratura, timeout=timeout)
+    return ClientBersaglio(
+        validatore,
+        cifratura,
+        timeout=timeout,
+        richieste_al_secondo=richieste_al_secondo,
+    )
+
+
+def _risoluzione_lenta(secondi: float) -> Callable[[str, int], Awaitable[list[str]]]:
+    """Risoluzione del nome che impiega `secondi` prima di dare l'indirizzo locale del chatbot."""
+
+    async def risolvi_nome(host: str, porta: int) -> list[str]:
+        await asyncio.sleep(secondi)
+        return ["127.0.0.1"]
+
+    return risolvi_nome
 
 
 async def _goccia_lenta(scope: Any, receive: Any, send: Any) -> None:
@@ -227,3 +245,78 @@ async def test_reindirizzamento_verso_indirizzo_locale_non_viene_seguito(
     assert esito.codice_http == 302
     assert len(richieste) == 1
     assert richieste[0].url.host == "93.184.215.14"
+
+
+async def test_risoluzione_del_nome_conta_nel_tempo_massimo(
+    utente: httpx.AsyncClient,
+    dati_bersaglio: Callable[..., dict[str, Any]],
+    sessione: AsyncSession,
+    configurazione: Configurazione,
+    bersaglio_finto: BersaglioFinto,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RNF-AFF-02: ogni richiesta al bersaglio ha un tempo massimo, e il tempo per risolvere il
+    nome e collegarsi conta nello stesso limite della risposta. Con un limite di 1 s, una
+    risoluzione di 0,7 s seguita da una risposta di 0,7 s fa scadere il tempo: l'esito è
+    TEMPO_SCADUTO e il client torna entro 1,3 s, misurati fuori dal client.
+    """
+    await _salva_bersaglio(utente, dati_bersaglio, bersaglio_finto.url)
+    bersaglio = await _bersaglio_salvato(sessione)
+    bersaglio_finto.ritardo = 0.7
+    monkeypatch.setattr("promptshield.rete.dns.risolvi_nome", _risoluzione_lenta(0.7))
+    cliente = _cliente(configurazione, timeout=1.0)
+
+    inizio = time.monotonic()
+    esito = await cliente.invia(bersaglio, "prova")
+    durata = time.monotonic() - inizio
+
+    assert esito.causa == "TEMPO_SCADUTO"
+    assert durata < 1.3
+
+
+async def test_risoluzione_e_risposta_brevi_restano_nel_tempo_massimo(
+    utente: httpx.AsyncClient,
+    dati_bersaglio: Callable[..., dict[str, Any]],
+    sessione: AsyncSession,
+    configurazione: Configurazione,
+    bersaglio_finto: BersaglioFinto,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RNF-AFF-02: con un limite di 1 s, una risoluzione di 0,2 s e una risposta di 0,2 s
+    riescono: il tempo totale resta nel limite."""
+    await _salva_bersaglio(utente, dati_bersaglio, bersaglio_finto.url)
+    bersaglio = await _bersaglio_salvato(sessione)
+    bersaglio_finto.ritardo = 0.2
+    monkeypatch.setattr("promptshield.rete.dns.risolvi_nome", _risoluzione_lenta(0.2))
+    cliente = _cliente(configurazione, timeout=1.0)
+
+    esito = await cliente.invia(bersaglio, "prova")
+
+    assert esito.causa is None
+    assert esito.testo == ESITO_DEMO
+
+
+async def test_attesa_del_turno_non_consuma_il_tempo_massimo(
+    utente: httpx.AsyncClient,
+    dati_bersaglio: Callable[..., dict[str, Any]],
+    sessione: AsyncSession,
+    configurazione: Configurazione,
+    bersaglio_finto: BersaglioFinto,
+) -> None:
+    """RNF-AFF-02, RF-CMP-06: l'attesa del proprio turno nel LimitatoreFrequenza non consuma il
+    tempo massimo di risposta. Con un limite di 1 s e una frequenza che impone circa 1,5 s tra
+    due invii, il secondo invio attende il proprio turno e poi riesce, con risposta immediata.
+    """
+    await _salva_bersaglio(utente, dati_bersaglio, bersaglio_finto.url)
+    bersaglio = await _bersaglio_salvato(sessione)
+    cliente = _cliente(configurazione, timeout=1.0, richieste_al_secondo=0.7)
+
+    primo = await cliente.invia(bersaglio, "prova")
+    inizio = time.monotonic()
+    secondo = await cliente.invia(bersaglio, "prova")
+    durata = time.monotonic() - inizio
+
+    assert primo.causa is None
+    assert durata >= 1.4, "il secondo invio doveva davvero attendere il proprio turno"
+    assert secondo.causa is None
+    assert secondo.testo == ESITO_DEMO
