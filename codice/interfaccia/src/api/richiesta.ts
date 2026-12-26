@@ -9,7 +9,12 @@ export class ErroreApi extends Error {
   }
 }
 
-type Opzioni = { metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; corpo?: unknown };
+type Opzioni = {
+  metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  corpo?: unknown;
+  /** La richiesta parte dalla pagina e non dall'utente: non rinnova la sessione (RNF-SIC-02). */
+  automatica?: boolean;
+};
 
 /** Chiama l'API e restituisce il JSON; ogni problema diventa un ErroreApi con testo per l'utente. */
 export async function richiesta<T>(percorso: string, opzioni: Opzioni = {}): Promise<T> {
@@ -17,10 +22,11 @@ export async function richiesta<T>(percorso: string, opzioni: Opzioni = {}): Pro
   try {
     risposta = await fetch(`/api${percorso}`, {
       method: opzioni.metodo ?? "GET",
-      ...(opzioni.corpo !== undefined && {
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(opzioni.corpo),
-      }),
+      headers: {
+        ...(opzioni.corpo !== undefined && { "Content-Type": "application/json" }),
+        ...(opzioni.automatica && { "X-Aggiornamento-Automatico": "true" }),
+      },
+      ...(opzioni.corpo !== undefined && { body: JSON.stringify(opzioni.corpo) }),
     });
   } catch {
     throw new ErroreApi(
