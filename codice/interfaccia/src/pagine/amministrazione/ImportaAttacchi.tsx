@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { ErroreApi } from "../../api/richiesta";
 import { useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { Avviso } from "./Avviso";
 import type { EsitoImportazioneAttacchi } from "./tipiAttacco";
 
@@ -90,7 +91,7 @@ export function ImportaAttacchi({ onImportato }: Props) {
             {`Attacchi importati: ${esito.importati.length}. Voci non valide: ${esito.non_valide.length}.`}
           </p>
           {esito.non_valide.length > 0 && (
-            <div className="tabella-scorrevole">
+            <TabellaScorrevole nome="Voci da correggere">
               <table className="tabella">
                 <caption>Voci da correggere nel file e importare di nuovo</caption>
                 <thead>
@@ -109,7 +110,7 @@ export function ImportaAttacchi({ onImportato }: Props) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabellaScorrevole>
           )}
         </>
       )}

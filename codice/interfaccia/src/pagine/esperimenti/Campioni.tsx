@@ -4,6 +4,7 @@ import { ErroreApi } from "../../api/richiesta";
 import { useDati, useRichiesta } from "../../api/useRichiesta";
 import { CampoTesto } from "../../componenti/CampoTesto";
 import { Glossario } from "../../componenti/Glossario";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { useTitolo } from "../../componenti/useTitolo";
 import { leggiIntero } from "../campagne/comune";
 import type { CampioneDettaglio, CampioneElenco } from "./tipi";
@@ -123,7 +124,7 @@ function ElencoCampioni({ campioni }: { campioni: CampioneElenco[] }) {
     return <p>Non ci sono ancora campioni.</p>;
   }
   return (
-    <div className="tabella-scorrevole">
+    <TabellaScorrevole nome="Elenco dei campioni">
       <table className="tabella">
         <thead>
           <tr>
@@ -144,6 +145,6 @@ function ElencoCampioni({ campioni }: { campioni: CampioneElenco[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TabellaScorrevole>
   );
 }

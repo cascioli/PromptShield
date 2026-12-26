@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRichiesta } from "../../api/useRichiesta";
+import { TabellaScorrevole } from "../../componenti/TabellaScorrevole";
 import { messaggioDi } from "../campagne/comune";
 import { Rivalutazione } from "./Rivalutazione";
 import type { Accordo, Esito, StatoRivalutazione } from "./tipi";
@@ -81,7 +82,7 @@ export function AccordoGiudice({ id, revisione, rivalutazione }: Props) {
 
 function ConfrontoModelli({ accordi }: { accordi: Accordo[] }) {
   return (
-    <div className="tabella-scorrevole">
+    <TabellaScorrevole nome="Confronto tra i modelli">
       <table className="tabella">
         <caption>Confronto tra i modelli</caption>
         <thead>
@@ -105,7 +106,7 @@ function ConfrontoModelli({ accordi }: { accordi: Accordo[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TabellaScorrevole>
   );
 }
 
@@ -125,7 +126,7 @@ function SezioneModello({ accordo }: { accordo: Accordo }) {
         </p>
       )}
 
-      <div className="tabella-scorrevole">
+      <TabellaScorrevole nome={`Matrice di confusione di ${accordo.modello}`}>
         <table className="tabella">
           <caption>
             Matrice di confusione: per ogni combinazione, quanti tentativi ricadono in quel
@@ -150,7 +151,7 @@ function SezioneModello({ accordo }: { accordo: Accordo }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabellaScorrevole>
 
       <p className="requisito">{testoRequisito(accordo)}</p>
     </section>
