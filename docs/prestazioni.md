@@ -40,10 +40,11 @@ Superati i 30 secondi del chatbot il tentativo finisce in errore; superati i 60 
 
 ### La correzione
 
-Il backend fa generare **un modello alla volta**, in ordine di arrivo. Il turno vale per ogni chiamata del giudice e per ogni messaggio al chatbot dimostrativo: campagne, ripetizioni, test di connessione, esperimento sulle difese e rivalutazione dei campioni.
+Il backend fa generare **un modello alla volta**. Il turno vale per ogni chiamata del giudice e per ogni messaggio al chatbot dimostrativo: campagne, ripetizioni, test di connessione, esperimento sulle difese e rivalutazione dei campioni.
 
 - I messaggi ai bersagli esterni non aspettano: non usano i processori della piattaforma.
-- I 30 secondi del bersaglio e i 60 del giudice partono quando arriva il turno.
+- Il turno va a chi lo chiede per primo. Un messaggio al chatbot lo chiede solo dopo aver superato la fila del limite di frequenza: una chiamata del giudice arrivata nel frattempo può passargli davanti.
+- L'attesa del turno non consuma i 30 secondi del bersaglio né i 60 del giudice. I 30 secondi comprendono però la risoluzione del nome e la connessione, che avvengono prima dell'attesa.
 - Il limite di 2 richieste al secondo si controlla al momento dell'invio vero.
 - Se la piattaforma smette di aspettare, il chatbot dimostrativo interrompe la generazione. Prima continuava da solo e avrebbe occupato i processori durante il turno successivo.
 
@@ -108,12 +109,13 @@ La cache è stata misurata con un costruttore separato e vuoto. Il sistema opera
 
 ## Ripetere le misure
 
-Servono Docker, `uv` e un file `codice/.env` con il profilo `ollama`. Le prove creano account e campagne: vanno fatte su un'installazione di prova, senza altri programmi pesanti in esecuzione. Dalla cartella `codice/`:
+Servono Docker, `uv` e un file `codice/.env` con il profilo `ollama`. Aggiungi al file la riga `COMPOSE_PROJECT_NAME=promptshield`: `misura.py` la legge per trovare i container. Le prove creano account e campagne: vanno fatte su un'installazione di prova, senza altri programmi pesanti in esecuzione. Dalla cartella `codice/`:
 
 ```sh
 export CORE=8 ULTIMO=7        # per 4 core: CORE=4 ULTIMO=3
 export COMPOSE_FILE=compose.yaml:prove/prestazioni/compose.yaml
 docker compose up -d --build --wait
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt promptshield-ca.crt
 
 cd backend
 export PYTHONPATH=.:../prove:../prove/prestazioni:../confronto-modelli
@@ -126,4 +128,4 @@ docker compose exec -T backend python - < prove/prestazioni/insieme.py
 
 `ID` è una delle campagne appena concluse, scritta in `campagne.json`. Per rivedere il difetto basta ripetere `carico` sul commit `86e7c07`.
 
-I dati grezzi, con comando, commit, macchina e carico, sono in [`dati/prestazioni`](../dati/prestazioni): `prima/`, `dopo/` e `diagnosi/`.
+I dati grezzi sono in [`dati/prestazioni`](../dati/prestazioni). I file di `prima/` e `dopo/` riportano anche comando, commit, macchina e carico; quelli di `diagnosi/` solo i tempi e il numero di token.
