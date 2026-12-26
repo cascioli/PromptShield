@@ -169,6 +169,34 @@ async def test_modello_non_installato_rifiutato_con_422(
     assert await voci_di(sessione, "SCELTA_MODELLO_GIUDICE") == []
 
 
+async def test_modello_eseguito_fuori_dal_computer_non_si_puo_usare(
+    client: httpx.AsyncClient,
+    amministratore: httpx.AsyncClient,
+    sessione: AsyncSession,
+    ollama: OllamaFinto,
+) -> None:
+    """RNF-RIS-01: messaggi e risposte non vanno a servizi esterni. Un modello che Ollama elenca ma
+    esegue sui propri server non compare tra quelli da scegliere, è rifiutato con 422 e, se è
+    quello della configurazione, risulta mancante.
+    """
+    ollama.modelli = ["chatbot-di-prova:latest", NUOVO_MODELLO]
+    ollama.modelli_remoti = [MODELLO_CONFIGURAZIONE, "grande:120b-cloud"]
+    prima = await leggi_impostazioni(amministratore)
+
+    elenco = await amministratore.get(PERCORSO_MODELLI)
+    scelta = await scegli(amministratore, "grande:120b-cloud")
+    stato = await client.get("/api/stato")
+
+    assert elenco.json() == sorted(["chatbot-di-prova:latest", NUOVO_MODELLO])
+    assert errore_di(scelta, 422)["campo"] == "modello"
+    assert await leggi_impostazioni(amministratore) == prima
+    assert await voci_di(sessione, "SCELTA_MODELLO_GIUDICE") == []
+    assert stato.json()["ollama"] == {
+        "risponde": True,
+        "modelli_mancanti": [MODELLO_CONFIGURAZIONE],
+    }
+
+
 async def test_nome_senza_etichetta_vale_latest(
     utente: httpx.AsyncClient,
     amministratore: httpx.AsyncClient,
