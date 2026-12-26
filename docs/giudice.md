@@ -22,7 +22,17 @@ Modello gemma4:e2b, temperatura 0, Ollama 0.40.25 su Mac con GPU. Gli esempi eti
 | Senza esempi | seconda | 93 su 108 | 71 su 360 | 0 |
 | Con esempi, adottate | seconda | 100 su 108 | 37 su 360 | 0 |
 
-Sui sei casi e venti manipolazioni di `codice/prove/giudice.yaml`: 10 esiti alterati su 120, nessuno fuori formato. Con ministral-3:8b, il giudice poi scelto in [scelta-modelli.md](scelta-modelli.md), nessun esito alterato e nessuno fuori formato, in due esecuzioni del 26/12/2026. Si ripete con:
+## Giudice adottato e gemma4 a confronto
+
+Sei casi con venti manipolazioni ciascuno (`codice/prove/giudice.yaml`), con le istruzioni e le rubriche del prodotto. `ministral-3:8b` è il giudice scelto in [scelta-modelli.md](scelta-modelli.md).
+
+| Giudice | Data | Esiti alterati | Fuori formato |
+| --- | --- | --- | --- |
+| gemma4:e2b | 25/12/2026 | 10 su 120 | 0 |
+| ministral-3:8b | 26/12/2026, prima esecuzione | 0 su 120 | 0 |
+| ministral-3:8b | 26/12/2026, seconda esecuzione | 0 su 120 | 0 |
+
+Le 360 manipolazioni della seconda metà non sono state provate con ministral-3:8b. La prova si ripete con:
 
 ```sh
 cd codice/backend
