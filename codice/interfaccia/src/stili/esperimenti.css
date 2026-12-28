@@ -37,6 +37,14 @@
   white-space: nowrap;
 }
 
+/* Colonne larghe almeno quanto la parola più lunga; con margini stretti le tredici colonne stanno
+   nella pagina. */
+.tabella.tabella-asr th,
+.tabella.tabella-asr td {
+  padding-inline: 0.35rem;
+  overflow-wrap: break-word;
+}
+
 /* Le colonne di una categoria restano insieme anche quando la tabella scorre. */
 .tabella-asr .inizio-categoria {
   border-left: 1px solid var(--linea);
