@@ -9,6 +9,17 @@ Le frasi indicate come "Leggere" vanno lette ad alta voce, così come sono scrit
 - Assegnare il codice P1..P5 al partecipante. Il codice va scritto sul foglio di rilevazione e sul questionario SUS, mai sul modulo di consenso.
 - Accendere il computer con la piattaforma già avviata e l'account di preparazione pronto, ma non aperto.
 
+## Se la sessione è a distanza
+
+Il partecipante usa il proprio computer, apre il link di invito dato da Simone e condivide lo schermo in videochiamata. Chi conduce guarda e non registra. Compiti, domande, cronometro e regole sugli aiuti non cambiano. Cambia solo questo:
+
+- **Materiali.** Informativa, scheda dati (senza la parte riservata) e questionario SUS (senza la parte di calcolo) si mandano prima, per messaggio. L'email si completa a voce, prima del Compito 1: "Il tuo numero è 1, quindi il tuo indirizzo è p1@example.org". Il codice P non si scrive nella chat, perché la chat contiene il nome.
+- **Consenso.** Al posto della firma, il partecipante risponde per iscritto con il messaggio in fondo all'informativa, prima di cominciare. Il messaggio si conserva separato dai fogli dati e senza il codice P. Nella sezione 1, al posto della seconda frase, leggere: "Non registriamo audio né video. Ti chiedo di leggere l'informativa che ti ho mandato. Se sei d'accordo, scrivimi il messaggio che trovi in fondo. Se non lo sei, non c'è nessun problema."
+- **Home page.** Il partecipante apre il link prima del Compito 1. Il cronometro parte come nella sezione 2: solo quando, finita la lettura del compito, vede la home page.
+- **Account di preparazione.** Le credenziali si danno a voce, non nella chat.
+- **Questionario SUS.** Il partecipante lo compila da solo, poi legge a voce i dieci numeri. Chi conduce li scrive sul foglio senza commentarli.
+- **Se la chiamata cade** è un guasto: vale la regola 7.
+
 ## 1. Benvenuto e consenso
 
 Leggere:
@@ -84,6 +95,8 @@ Leggere:
 Scrivere le risposte, anche parziali, nel campo `note_difficolta`, con le parole del partecipante. Non commentare le risposte.
 
 ## 7. Chiusura
+
+Dopo il Compito 2 il partecipante è ancora dentro l'account di preparazione. Prima di eliminare deve uscire e accedere con il proprio indirizzo di prova: in alto a destra si legge quale account è aperto.
 
 Leggere:
 

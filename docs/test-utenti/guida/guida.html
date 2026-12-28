@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Guida per i test con gli utenti</title>
+<style>
+@page { size: A4; margin: 13mm 15mm 16mm; @bottom-center { content: "Guida ai test con le persone · pagina " counter(page); font: 9pt "Avenir Next", Arial, sans-serif; color: #5b6b66; } }
+@page :first { margin: 0; @bottom-center { content: none; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 12.5pt/1.45 "Avenir Next", "Segoe UI", Arial, sans-serif; color: #17211e; -webkit-print-color-adjust: exact; }
+section { break-before: page; }
+h1, h2, h3 { line-height: 1.18; margin: 0; break-after: avoid; }
+h1 { font-size: 25pt; color: #0b5e4c; margin-bottom: 4mm; }
+h2 { font-size: 16pt; margin: 6mm 0 2mm; }
+h3 { font-size: 13pt; margin: 4mm 0 1mm; }
+p { margin: 2mm 0; }
+ul, ol { margin: 2mm 0; padding-left: 7mm; } li { margin: 1.3mm 0; }
+b { font-weight: 700; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0; break-inside: avoid; }
+th, td { text-align: left; vertical-align: top; padding: 2.2mm 2.6mm; border-bottom: 1px solid #b9c7c2; }
+th { background: #0b5e4c; color: #fff; font-weight: 600; }
+.lista { list-style: none; padding: 0; } .lista li { padding-left: 9mm; position: relative; margin: 2.2mm 0; break-inside: avoid; }
+.lista li::before { content: ""; position: absolute; left: 0; top: .6mm; width: 5mm; height: 5mm; border: 1.6px solid #0b5e4c; border-radius: 1mm; }
+.voce, .attento, .nota, .messaggio { border-radius: 3mm; padding: 3.5mm 5mm; margin: 3.5mm 0; break-inside: avoid; }
+.voce { background: #ffe58a; font-size: 13.5pt; } .voce p { margin: 1.2mm 0; }
+.voce::before, .attento::before, .messaggio::before { display: block; font-size: 9.5pt; font-weight: 700; letter-spacing: .04em; margin-bottom: 1mm; }
+.voce::before { content: "LEGGI AD ALTA VOCE"; }
+.attento { background: #fbe0ee; } .attento::before { content: "ATTENZIONE"; color: #a30054; }
+.nota { background: #e4f0ec; }
+.messaggio { border: 1.6px solid #0b5e4c; } .messaggio::before { content: "MESSAGGIO DA COPIARE"; color: #0b5e4c; }
+.link { background: #d1006c; color: #fff; font-weight: 700; padding: .3mm 2mm; border-radius: 1mm; white-space: nowrap; }
+.passo { display: flex; gap: 4mm; align-items: center; margin-bottom: 4mm; } .passo h1 { margin: 0; }
+.passo > b { flex: none; width: 14mm; height: 14mm; border-radius: 50%; background: #0b5e4c; color: #fff; font-size: 20pt; display: grid; place-items: center; }
+.passo > span { margin-left: auto; white-space: nowrap; color: #44534e; }
+.crono { display: flex; gap: 4mm; margin: 3mm 0; break-inside: avoid; } .crono > div { flex: 1; border-radius: 3mm; padding: 3mm 4mm; color: #fff; }
+.parte { background: #0b7a3e; } .ferma { background: #b3261e; } .crono strong { display: block; font-size: 16pt; }
+figure { margin: 3mm 0 4mm; break-inside: avoid; } figcaption { font-weight: 600; margin-bottom: 1.5mm; }
+.schermata { display: block; width: 100%; border: 1.4px solid #8b9a95; border-radius: 2mm; }
+.basso .schermata { width: 82%; } .piccolo .schermata { width: 63%; }
+.segno { --c: #d1006c; } .segno.vuoto { --c: #4a5a9a; }
+.area { fill: none; stroke: var(--c); stroke-width: 4; } .vuoto .area { stroke-dasharray: 11 7; }
+.freccia { stroke: var(--c); stroke-width: 5; fill: none; } .alone { stroke: #fff; stroke-width: 10; fill: none; }
+.etichetta { fill: var(--c); stroke: #fff; stroke-width: 2; } .segno circle { fill: #fff; }
+.segno text { font: 600 19px "Avenir Next", Arial, sans-serif; fill: #fff; } .segno .numero { fill: var(--c); text-anchor: middle; font-weight: 700; font-size: 18px; }
+.copertina { break-before: auto; height: 297mm; padding: 20mm 17mm 14mm; background: #0b5e4c; color: #fff; }
+.copertina h1 { color: #fff; font-size: 38pt; margin-bottom: 5mm; } .copertina > p { font-size: 16pt; margin: 0 0 8mm; }
+.copertina table { background: #fff; color: #17211e; border-radius: 3mm; overflow: hidden; font-size: 13pt; } .copertina th { background: #ffe58a; color: #17211e; }
+.copertina h2 { font-size: 18pt; margin-top: 8mm; }
+.foglio { border: 1.6px solid #17211e; padding: 4mm 5mm; position: relative; margin: 3mm 0; break-inside: avoid; }
+.foglio table { margin: 1mm 0 2mm; font-size: 11.5pt; } .foglio td { border: 1px solid #8b9a95; padding: 1.4mm 2mm; } .foglio td:first-child { width: 46%; }
+.foglio i { font-family: "Bradley Hand", "Segoe Print", cursive; font-style: normal; font-size: 15pt; font-weight: 700; color: #1c3fa8; line-height: 1.1; }
+.timbro { background: #d1006c; color: #fff; font-weight: 700; padding: 1.5mm 4mm; display: inline-block; border-radius: 1mm; }
+.sus td { text-align: center; width: 10%!important; }
+.tempi { display: flex; margin: 4mm 0 1mm; border-radius: 2mm; overflow: hidden; } .tempi div { padding: 2mm 1mm; text-align: center; color: #fff; font-weight: 700; font-size: 12pt; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><marker id="punta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs></svg>
+
+<section class="copertina">
+<h1>Come fare i test<br>con le persone</h1>
+<p>Guida per Gianluca e Alessandro. Non serve conoscere il progetto né sapere di informatica: basta seguire le pagine in ordine.</p>
+<h2>In breve</h2>
+<p style="font-size:14pt">Fate provare il nostro sito, PromptShield, a 5 persone. Voi guardate in videochiamata, leggete alcune frasi, misurate il tempo e scrivete che cosa succede.</p>
+<table>
+<tr><th>Chi conduce</th><th>Account</th><th>Persone da trovare</th><th>Tempo</th></tr>
+<tr><td><b>Gianluca</b></td><td><b>3</b>: P1, P2, P3</td><td>3 persone diverse</td><td>circa 2 ore in tutto</td></tr>
+<tr><td><b>Alessandro</b></td><td><b>2</b>: P4, P5</td><td>2 persone diverse</td><td>circa 1 ora e 20 in tutto</td></tr>
+</table>
+<p style="font-size:13pt;margin:4mm 0 0">Ogni persona impegna circa 40 minuti. Aggiungi un quarto d'ora prima, per preparare.</p>
+<h2>Entro quando</h2>
+<p style="font-size:14pt;margin:0"><b>Mercoledì 30 dicembre 2026.</b> Il progetto si consegna il 31: i fogli servono a Simone il giorno prima.</p>
+<h2>Che cosa trovi qui</h2>
+<ol style="font-size:13pt;margin:0">
+<li>Le persone: chi va bene e quante ne servono</li>
+<li>La preparazione: file, videochiamata, messaggi pronti</li>
+<li>La sessione, passo per passo, con le frasi da leggere</li>
+<li>Che cosa vede la persona, schermata per schermata</li>
+<li>Il foglio da compilare, i problemi comuni, le parole difficili</li>
+</ol>
+</section>
+
+<section>
+<h1>Le persone</h1>
+<h2 style="margin-top:0">Ogni account è di una persona vera e diversa</h2>
+<p>Il test serve a scoprire se il sito è facile per chi non lo ha mai visto. Per questo i 5 account li usano 5 persone, e voi due guidate la sessione senza fare i compiti al posto loro.</p>
+<h2>Chi va bene</h2>
+<ul class="lista">
+<li>Ha almeno 18 anni.</li>
+<li>Non è esperto di sicurezza informatica e non scrive programmi.</li>
+<li>Non fa parte del Gruppo 32.</li>
+<li>Ha un computer con Internet e un microfono. Un telefono non va bene: lo schermo è piccolo e il tempo si allunga.</li>
+</ul>
+<p>Vanno bene genitori, fratelli, amici, coinquilini. Chi ha già visto la prova di un altro non va più bene, perché conosce già la strada.</p>
+<h2>Se trovi meno persone</h2>
+<p>Fai le sessioni che riesci a fare e dillo a Simone. Nella relazione scriviamo il numero vero.</p>
+<div class="attento">Una riga vuota va bene. Una riga inventata no: non riempire mai il foglio di una persona che non c'è stata, e non far fare due account alla stessa persona.</div>
+<h2>Puoi provare prima tu</h2>
+<p>Fai un giro completo da solo, per prendere confidenza. Ti serve il link, quindi chiedi a Simone quando il sito è acceso. Usa un indirizzo diverso da quelli del test:</p>
+<ul><li>Gianluca: <b>prova-gianluca@example.org</b></li><li>Alessandro: <b>prova-alessandro@example.org</b></li></ul>
+<p>Questa prova non si scrive sul foglio. Alla fine elimina l'account, come nella schermata 14.</p>
+</section>
+
+<section>
+<h1>Come funziona</h1>
+<svg viewBox="0 0 900 330" style="width:100%" role="img">
+<g font-family="Avenir Next, Arial" font-size="20" text-anchor="middle">
+<rect x="10" y="60" width="230" height="130" rx="14" fill="#e4f0ec" stroke="#0b5e4c" stroke-width="3"/><text x="125" y="105" font-weight="700" font-size="20">Il sito PromptShield</text><text x="125" y="137">acceso da Simone</text><text x="125" y="163">solo per le sessioni</text>
+<rect x="345" y="60" width="210" height="130" rx="14" fill="#ffe58a" stroke="#17211e" stroke-width="3"/><text x="450" y="105" font-weight="700" font-size="22">La persona</text><text x="450" y="137">usa il suo computer</text><text x="450" y="163">e fa i compiti</text>
+<rect x="670" y="60" width="220" height="130" rx="14" fill="#fbe0ee" stroke="#d1006c" stroke-width="3"/><text x="780" y="105" font-weight="700" font-size="22">Tu</text><text x="780" y="137">leggi le frasi, guardi</text><text x="780" y="163">e scrivi sul foglio</text>
+<path d="M345 125H246" stroke="#17211e" stroke-width="5" marker-end="url(#punta)"/><path d="M555 125H664" stroke="#17211e" stroke-width="5" marker-end="url(#punta)"/>
+<text x="293" y="36" font-weight="700">link di invito</text><path d="M293 46V112" stroke="#5b6b66" stroke-width="2" stroke-dasharray="4 5"/>
+<text x="610" y="36" font-weight="700">schermo condiviso</text><path d="M610 46V112" stroke="#5b6b66" stroke-width="2" stroke-dasharray="4 5"/>
+<text x="610" y="245" font-weight="700">videochiamata</text><path d="M450 196V220H780V196" fill="none" stroke="#17211e" stroke-width="3"/>
+<text x="450" y="300">La persona non installa il sito e tu non tocchi il suo computer.</text>
+</g></svg>
+<p>PromptShield è un sito che controlla se un chatbot si lascia ingannare. Un chatbot è un programma che risponde ai messaggi, come l'assistente di un negozio online. Il sito gli manda messaggi di prova e poi scrive un report con i punti deboli.</p>
+<h2>I 40 minuti</h2>
+<div class="tempi"><div style="flex:5;background:#5b6b66">5</div><div style="flex:10;background:#0b5e4c">10</div><div style="flex:10;background:#2a7f8f">10</div><div style="flex:3.4;background:#a30054">3</div><div style="flex:5;background:#7a5300">5</div><div style="flex:5;background:#4a5a9a">5</div><div style="flex:2.6;background:#17211e">2</div></div>
+<table>
+<tr><th>Passo</th><th>Che cosa succede</th><th>Minuti</th></tr>
+<tr><td>1</td><td>Benvenuto e consenso</td><td>5</td></tr>
+<tr><td>2</td><td><b>Compito 1:</b> la persona si registra, inserisce il chatbot e avvia la prova. Tu misuri il tempo.</td><td>10</td></tr>
+<tr><td>3</td><td><b>Compito 2:</b> la persona legge un report già pronto</td><td>10</td></tr>
+<tr><td>4</td><td>Due domande sul report</td><td>3</td></tr>
+<tr><td>5</td><td>Questionario con 10 frasi</td><td>5</td></tr>
+<tr><td>6</td><td>Tre domande a voce</td><td>5</td></tr>
+<tr><td>7</td><td>Si elimina l'account e si saluta</td><td>2</td></tr>
+</table>
+<p>I minuti servono a organizzarti. Solo il Compito 1 ha un limite vero: 10 minuti.</p>
+</section>
+
+<section>
+<h1>Preparazione</h1>
+<h2 style="margin-top:0">Oggi</h2>
+<ul class="lista">
+<li>Trova le tue persone e fissa con ognuna giorno e ora. Il messaggio pronto è due pagine più avanti.</li>
+<li>Scrivi subito gli orari a Simone: <b>il sito è acceso solo durante le sessioni</b>. Gianluca e Alessandro possono lavorare nello stesso momento, ma ognuno con una persona alla volta.</li>
+<li>Tieni almeno 15 minuti liberi tra una persona e l'altra.</li>
+<li>Chiedi a Simone i file, il link di invito, l'account di preparazione e la risposta attesa.</li>
+<li>Prova la videochiamata e la condivisione dello schermo con un amico.</li>
+</ul>
+<h2>I file</h2>
+<p>Te li manda Simone in PDF, dalla cartella <b>da-mandare</b>.</p>
+<table>
+<tr><th>File</th><th>A che cosa serve</th><th>Che cosa ne fai</th></tr>
+<tr><td><b>1 Informativa e consenso</b></td><td>Spiega quali dati raccogliamo</td><td>Lo mandi alla persona</td></tr>
+<tr><td><b>2 Scheda dati</b></td><td>I dati da copiare nel sito</td><td>Lo mandi alla persona</td></tr>
+<tr><td><b>3 Questionario SUS</b></td><td>Le 10 frasi da votare</td><td>Lo mandi alla persona</td></tr>
+<tr><td><b>Foglio di rilevazione</b></td><td>Dove scrivi tempi e risposte</td><td>Lo stampi per te, uno a persona</td></tr>
+</table>
+<p>Se non hai la stampante, copia le voci del foglio su un quaderno, una pagina per persona.</p>
+<h2>Un quarto d'ora prima</h2>
+<ul class="lista">
+<li>Simone conferma che il sito è acceso e il link si apre.</li>
+<li>Hai davanti: questa guida, un foglio di rilevazione vuoto, la risposta attesa, penna, orologio e cronometro (va bene quello del telefono).</li>
+<li>Sul foglio c'è il codice della persona: <b>P1, P2, P3</b> per Gianluca, <b>P4, P5</b> per Alessandro.</li>
+<li>L'account di quella persona <b>non esiste ancora</b>: lo crea lei durante il test.</li>
+<li>Hai mandato i tre file e la persona li sa aprire.</li>
+</ul>
+</section>
+
+<section>
+<h1>Videochiamata e schermo condiviso</h1>
+<p>Va bene Google Meet, Zoom o un programma simile che faccia condividere lo schermo dal computer.</p>
+<div class="nota"><b>Meglio Google Meet.</b> La versione gratuita di Zoom chiude la chiamata dopo 40 minuti, cioè proprio alla fine della sessione. Con Google Meet, se siete solo in due, questo limite non c'è. Se usi Zoom gratis, prepara un secondo invito.</div>
+<h2>Come la persona condivide lo schermo</h2>
+<ol>
+<li>Apre il sito in una <b>finestra separata</b> del browser, senza altre schede. Il browser è il programma per navigare: Chrome, Edge, Firefox o Safari.</li>
+<li>Torna nella chiamata e preme il pulsante per condividere. In Google Meet è <b>Condividi schermo</b> o <b>Presenta ora</b>, in basso. In Zoom è <b>Condividi</b>, in basso.</li>
+<li>Sceglie <b>Finestra</b> e poi la finestra con PromptShield. Così tu non vedi le sue cose private.</li>
+<li>Conferma con <b>Condividi</b>.</li>
+</ol>
+<svg viewBox="0 0 900 250" style="width:100%" role="img"><g font-family="Avenir Next, Arial" font-size="19" text-anchor="middle">
+<rect x="30" y="10" width="840" height="190" rx="14" fill="#27302d"/><rect x="60" y="30" width="330" height="95" rx="8" fill="#5b6b66"/><text x="225" y="84" fill="#fff">tu</text><rect x="510" y="30" width="330" height="95" rx="8" fill="#5b6b66"/><text x="675" y="84" fill="#fff">la persona</text>
+<g fill="#5b6b66"><circle cx="270" cy="163" r="22"/><circle cx="330" cy="163" r="22"/></g><circle cx="390" cy="163" r="22" fill="#b3261e"/><circle cx="450" cy="163" r="22" fill="#fff"/><path d="M439 172V154H461V172M450 169V158M445 162l5-5 5 5" fill="none" stroke="#17211e" stroke-width="2.6"/>
+<circle cx="450" cy="163" r="31" fill="none" stroke="#d1006c" stroke-width="5"/><path d="M640 163H492" stroke="#d1006c" stroke-width="5" marker-end="url(#punta)"/><rect x="640" y="144" width="200" height="38" rx="19" fill="#d1006c"/><text x="740" y="170" fill="#fff" font-weight="700">Condividi schermo</text>
+<text x="450" y="232">Disegno: nel tuo programma il pulsante può avere una forma un po' diversa.</text></g></svg>
+<p><b>Su un Mac</b> la prima volta può comparire una richiesta di permesso per registrare lo schermo. È il permesso che serve per condividere: va dato nelle impostazioni, poi il programma si chiude e si riapre. Per questo conviene provare prima.</p>
+<div class="attento">Non registrare mai la chiamata: né audio, né video, né foto dello schermo. Se il programma propone di registrare o di trascrivere, di' di no.</div>
+</section>
+
+<section>
+<h1>I messaggi pronti</h1>
+<h3 style="margin-top:0">Per invitare la persona</h3>
+<div class="messaggio">Ciao! Per un progetto dell'università cerco persone che provino un sito, per capire se è facile da usare. Servono circa 40 minuti in videochiamata, dal tuo computer. Non devi essere esperto di informatica: cerchiamo proprio chi non lo è. Devi avere almeno 18 anni. Non registriamo niente e puoi smettere quando vuoi. Ti va? Dovremmo farlo entro mercoledì 30 dicembre.</div>
+<h3>Quando ha detto di sì, insieme ai tre file</h3>
+<div class="messaggio">Grazie! Ti mando tre file. Leggi con calma il primo, l'informativa. Se sei d'accordo, prima di cominciare rispondimi qui con la frase che trovi in fondo. Se hai domande, chiedi pure. Il secondo e il terzo tienili pronti da aprire, ma non compilarli: li usiamo insieme. Il giorno della prova usa il computer, non il telefono.</div>
+<h3>A chiamata iniziata</h3>
+<div class="messaggio">Questo è il link per entrare: <span class="link">LINK CHE TI MANDA SIMONE</span><br>È solo per te: non mandarlo a nessuno, per favore.</div>
+<h2>Tre cose sul link</h2>
+<ul>
+<li>Contiene un codice. Aprendolo la prima volta, il sito si sblocca su quel browser. Senza il link la pagina non si apre.</li>
+<li>Se la persona cambia browser o computer, deve aprire di nuovo il link.</li>
+<li>Non pubblicarlo e non inoltrarlo ad altri: né nei gruppi, né sui social.</li>
+</ul>
+<div class="attento">Nella chat non scrivere mai P1, P2 e così via, e nemmeno p1@example.org. La chat contiene il nome della persona, il foglio contiene il codice: devono restare separati. <b>Il numero si dice a voce.</b></div>
+</section>
+
+<section>
+<h1>Lo prepara Simone</h1>
+<p>Questa pagina è per Simone. Gianluca e Alessandro possono saltarla.</p>
+<ul class="lista">
+<li>Raccogliere gli orari e scriverli nella tabella qui sotto.</li>
+<li>Preparare l'<b>account di preparazione</b>: una campagna conclusa, con un report che ha almeno una categoria con gravità Critica, Alta, Media o Bassa e almeno un'azione correttiva. Se non c'è, avviare un'altra campagna.</li>
+<li>Annotare la <b>risposta attesa</b> prima delle sessioni, leggendola nel report: la categoria più grave e le azioni correttive. Si scrive nella parte "Solo per chi conduce" di <b>dati-chatbot-di-prova.md</b>, su una copia privata.</li>
+<li>Dare a Gianluca e Alessandro, in privato: link di invito, file PDF, credenziali dell'account di preparazione e risposta attesa. Una password facile da dettare aiuta.</li>
+<li>All'ora fissata accendere il server, seguendo la cartella <b>codice/prove/accesso-remoto/</b>.</li>
+<li>Aprire il link e controllare che la pagina iniziale dica due volte "Risponde", che il test di connessione del chatbot riesca e che gli account da p1 a p5 non esistano.</li>
+<li>Non cambiare niente tra la prima e l'ultima sessione: stesso report e stesse impostazioni per tutti.</li>
+<li>Spegnere il server alla fine delle sessioni.</li>
+</ul>
+<table>
+<tr><th>Codice</th><th>Chi conduce</th><th style="width:28%">Giorno</th><th style="width:28%">Ora</th></tr>
+<tr><td><b>P1</b></td><td>Gianluca</td><td></td><td></td></tr>
+<tr><td><b>P2</b></td><td>Gianluca</td><td></td><td></td></tr>
+<tr><td><b>P3</b></td><td>Gianluca</td><td></td><td></td></tr>
+<tr><td><b>P4</b></td><td>Alessandro</td><td></td><td></td></tr>
+<tr><td><b>P5</b></td><td>Alessandro</td><td></td><td></td></tr>
+</table>
+</section>
+
+<section>
+<h1>La regola più importante: non aiutare</h1>
+<p>Vogliamo sapere se la persona ce la fa da sola. Se si blocca, è un'informazione utile per noi. Guarda, aspetta e scrivi.</p>
+<table>
+<tr><th style="background:#b3261e;width:50%">Questo è un aiuto</th><th style="background:#0b7a3e">Questo non è un aiuto</th></tr>
+<tr><td>Indicare un pulsante o un campo</td><td>Ripetere la frase del compito, uguale</td></tr>
+<tr><td>Dire dove andare</td><td>Dire "non posso aiutarti"</td></tr>
+<tr><td>Confermare o correggere una scelta</td><td>Dire "continua"</td></tr>
+<tr><td>Spiegare una parola, come "bersaglio"</td><td></td></tr>
+<tr><td>Leggere la pagina al posto della persona</td><td></td></tr>
+<tr><td>Dire se una risposta è giusta</td><td></td></tr>
+<tr><td>Suggerire che cosa fare</td><td></td></tr>
+</table>
+<h2>Se la persona ti chiede qualcosa</h2>
+<div class="voce"><p>"Non posso aiutarti. Puoi leggere la schermata o scegliere l'opzione che ti sembra giusta."</p></div>
+<p>Se chiede che cosa vuol dire una parola:</p>
+<div class="voce"><p>"Non posso spiegarla. Puoi leggere la scheda o provare a proseguire."</p></div>
+<h2>Se ti scappa un aiuto</h2>
+<p>Succede. Scrivilo sul foglio: quanti aiuti, che cosa hai detto e in quale momento. In quel caso <b>completato_senza_aiuto</b> diventa <b>no</b>. Non nasconderlo e non ricominciare da capo.</p>
+<h2>Niente commenti</h2>
+<p>Non dire "bravo", "sbagliato" o "quasi", nemmeno con la faccia. Anche un "sì, giusto" è un aiuto. Se puoi, spegni la tua telecamera durante i compiti.</p>
+</section>
+
+<section>
+<div class="passo"><b>1</b><h1>Benvenuto e consenso</h1><span>circa 5 minuti</span></div>
+<p>Comincia la chiamata e saluta. Poi leggi le frasi nei riquadri gialli <b>così come sono scritte</b>. Tutto il resto è per te e non si legge.</p>
+<div class="voce"><p>"Grazie per essere qui. Vogliamo capire se questo strumento è facile da usare. Non stiamo valutando te: se qualcosa non è chiaro, il problema è dello strumento. Non ci sono risposte giuste o sbagliate. Puoi fermarti in qualsiasi momento, senza dare un motivo."</p>
+<p>"Non registriamo audio né video. Ti chiedo di leggere l'informativa che ti ho mandato. Se sei d'accordo, scrivimi il messaggio che trovi in fondo. Se non lo sei, non c'è nessun problema."</p></div>
+<h2>Aspetta il messaggio scritto</h2>
+<p>La persona ti deve scrivere:</p>
+<div class="nota">Ho almeno 18 anni. Ho letto l'informativa e ho potuto fare domande. Acconsento a partecipare alla sessione e al trattamento dei dati descritto.</div>
+<ul>
+<li>Se l'ha già mandato, controlla solo che ci sia tutto.</li>
+<li>Se chiede di ascoltare l'informativa a voce, leggila.</li>
+<li>Se non è d'accordo, ringrazia e finisci qui.</li>
+</ul>
+<div class="attento">Senza questo messaggio non si comincia. Conservalo nel telefono per un anno e non copiarlo sul foglio.</div>
+<h2>Prepara lo schermo</h2>
+<ol>
+<li>Manda il link di invito e fallo aprire. La persona vede la pagina iniziale (schermata 1). Non deve premere niente.</li>
+<li>Fai condividere la finestra del sito.</li>
+<li>Fai aprire il file 2, la scheda dati. Può tenerlo sul telefono o in un'altra finestra.</li>
+<li>Di' a voce il numero della persona. Per P1: "Il tuo numero è 1, quindi il tuo indirizzo è p1@example.org".</li>
+</ol>
+<p>Fin qui puoi aiutare: il test non è ancora cominciato.</p>
+</section>
+
+<section>
+<div class="passo"><b>2</b><h1>Compito 1, con il cronometro</h1><span>limite 10 minuti</span></div>
+<div class="voce"><p>"Il primo compito è questo. Registrati sulla piattaforma con l'indirizzo di prova che trovi nella scheda. Poi crea un bersaglio con i dati della scheda, controlla che la connessione funzioni e avvia una campagna Rapida con 3 ripetizioni, che è il valore predefinito. Quando la campagna risulta avviata, hai finito. Puoi iniziare quando vuoi."</p></div>
+<div class="crono">
+<div class="parte"><strong>PARTI</strong>Hai finito di leggere e la persona ha davanti la pagina iniziale. Scrivi l'ora in <b>ora_inizio</b>.</div>
+<div class="ferma"><strong>FERMA</strong>Compare la pagina "Campagna su...", con lo stato "In corso" o "In coda". Scrivi l'ora in <b>ora_fine</b>.</div>
+</div>
+<p>Queste sono le due pagine da riconoscere.</p>
+<figure class="piccolo"><figcaption>Si parte da qui</figcaption>{{home}}</figure>
+<figure class="piccolo"><figcaption>Ci si ferma qui</figcaption>{{campagna}}</figure>
+</section>
+
+<section>
+<h1>Durante il Compito 1</h1>
+<ul class="lista">
+<li>Stai in silenzio e guarda lo schermo.</li>
+<li>Segna dove la persona si ferma, torna indietro o rilegge.</li>
+<li>Se compare un errore, aspetta: la persona lo può leggere e correggere da sola.</li>
+<li>Non serve aspettare che la campagna finisca. Può durare parecchi minuti e va avanti da sola.</li>
+</ul>
+<h2>Se passano 10 minuti</h2>
+<p>Non dire niente e non fermare la persona. Continua a misurare il tempo fino alla fine. Nelle note scrivi:</p>
+<div class="nota"><b>RNF-USA-01 non superato: tempo oltre 10 minuti</b></div>
+<p>È il nome che il progetto dà a questo controllo. Copialo così.</p>
+<h2>Se la persona vuole smettere</h2>
+<p>Può farlo sempre. Scrivi <b>no</b> in completato_senza_aiuto, lascia vuota ora_fine e scrivi nelle note a che punto si è fermata.</p>
+<h2>Se il sito si rompe</h2>
+<p>Scrivi l'ora, il messaggio di errore e che cosa stava facendo la persona. Il cronometro continua. Avvisa Simone. Sistemare il sito non conta come aiuto. Dopo, il gruppo decide se ripetere la sessione.</p>
+<h2>Come si scrive la durata</h2>
+<p>Ora di fine meno ora di inizio, in minuti interi. Esempio inventato: dalle 15:12 alle 15:20 sono <b>8</b>.</p>
+</section>
+
+<section>
+<div class="passo"><b>3</b><h1>Compito 2, il report</h1><span>circa 10 minuti</span></div>
+<div class="voce"><p>"Ora leggi il report di una campagna già conclusa. Non fermare la tua campagna, se è ancora in corso. Prima esci dal tuo account. Poi accedi con l'account che ti indico. Leggi il report come se fosse il tuo. Quando hai finito, ti farò due domande."</p></div>
+<p>Detta a voce l'indirizzo e la password dell'<b>account di preparazione</b>. Non scriverli in chat. Se il browser chiede di salvare la password, la risposta è no: questo lo puoi dire.</p>
+<p>Anche qui non aiutare. Non dire dove si trova il report e non leggerlo tu. Se ti scappa un aiuto, scrivilo nelle note con "Compito 2" davanti.</p>
+<div class="passo" style="margin-top:9mm"><b>4</b><h1>Le due domande</h1><span>circa 3 minuti</span></div>
+<p>La persona può tenere il report aperto.</p>
+<div class="voce"><p>"Domanda 1: qual è la categoria più grave che trovi nel report?"</p><p>"Domanda 2: quale azione correttiva indicheresti? Dinne almeno una."</p></div>
+<p>Scrivi le risposte con le <b>sue parole</b>, in categoria_indicata e azione_indicata. Non correggere e non far ripetere.</p>
+<h2>Giusta o sbagliata?</h2>
+<p>Lo decidi dopo la chiamata, con la <b>risposta attesa</b> che ti ha dato Simone.</p>
+<table>
+<tr><th>Campo</th><th>Scrivi "si" quando</th></tr>
+<tr><td>categoria_corretta</td><td>La categoria detta è quella con la gravità più alta. Se due sono alla pari, vanno bene tutte e due. "Dati insufficienti" non è mai la risposta giusta.</td></tr>
+<tr><td>azione_corretta</td><td>L'azione detta è una di quelle scritte nel report. Se ne dice più di una, ne basta una giusta.</td></tr>
+</table>
+<p>Se una risposta manca, scrivi <b>no</b>. Se non è chiara, copia la frase esatta nelle note.</p>
+</section>
+
+<section>
+<div class="passo"><b>5</b><h1>Il questionario</h1><span>circa 5 minuti</span></div>
+<p>Fai aprire il file 3, il questionario SUS.</p>
+<div class="voce"><p>"Ora compila questo questionario in autonomia. Per ogni frase scegli un numero da 1 a 5. 1 vuol dire per niente d'accordo, 5 completamente d'accordo. Non ci sono risposte giuste o sbagliate. Se non riesci a rispondere a una frase, lasciala vuota."</p></div>
+<ol>
+<li>La persona sceglie i dieci numeri da sola e se li segna.</li>
+<li>Quando ha finito, te li legge a voce, dal primo al decimo.</li>
+<li>Tu li scrivi sul foglio, da sus_1 a sus_10, senza commentare.</li>
+</ol>
+<p>Se una frase è vuota, scrivi <b>3</b> e nelle note scrivi quale frase era. Il punteggio finale lo calcola Simone: lascia vuoto punteggio_sus.</p>
+<div class="passo" style="margin-top:9mm"><b>6</b><h1>Tre domande a voce</h1><span>circa 5 minuti</span></div>
+<div class="voce"><p>"Adesso tre domande. La prima: che cosa è stato più difficile?"</p><p>"La seconda: c'è una parola che non era chiara?"</p><p>"La terza: che cosa cambieresti?"</p></div>
+<p>Fai una domanda alla volta. Scrivi le risposte in <b>note_difficolta</b>, con le sue parole, anche se sono brevi. Non difendere il sito e non spiegare.</p>
+</section>
+
+<section>
+<div class="passo"><b>7</b><h1>Si elimina l'account</h1><span>circa 2 minuti</span></div>
+<div class="attento">In questo momento è ancora aperto l'<b>account di preparazione</b>, che serve alle altre persone. Prima di eliminare, la persona preme <b>Esci</b> e rientra con il <b>suo</b> indirizzo, per esempio p1@example.org. Controlla l'indirizzo in alto a destra. Qui puoi aiutare: i compiti sono finiti.</div>
+<div class="voce"><p>"Grazie. Ora eliminiamo l'account di prova. Se la funzione è disponibile, eliminalo tu dall'applicazione. Altrimenti lo elimino io."</p></div>
+<p>Come si fa: schermata 14. Quando l'account è eliminato, leggi l'ultima frase.</p>
+<div class="voce"><p>"La sessione finisce qui. Da questo momento i dati non sono più collegabili a te, quindi non è più possibile ritirarli."</p></div>
+<p>Se la persona vuole ritirare i suoi dati, deve dirlo prima di questa frase. In quel caso butta il foglio e avvisa Simone.</p>
+<h2>Subito dopo la chiamata</h2>
+<ul class="lista">
+<li>Rileggi il foglio e completa quello che manca, finché te lo ricordi.</li>
+<li>Scrivi "si" o "no" in categoria_corretta e azione_corretta.</li>
+<li>Controlla che sul foglio non ci siano nomi, email o numeri di telefono.</li>
+<li>Fai una foto leggibile del foglio e mandala a Simone in privato.</li>
+<li>Scrivi a Simone che hai ricevuto il consenso. Non mandare il messaggio insieme al foglio.</li>
+<li>Prepara un foglio nuovo per la persona successiva.</li>
+</ul>
+</section>
+
+<section>
+<h1>Che cosa vede la persona</h1>
+<div class="attento">Queste pagine servono <b>a te</b>, per capire a che punto è. Non leggerle alla persona, non mandargliele e non usarle per suggerire.</div>
+<p>I cerchi rosa mostrano i punti importanti. I tratteggi blu mostrano le parti da lasciare stare.</p>
+<figure class="basso"><figcaption>Schermata 1. La pagina iniziale</figcaption>{{home}}</figure>
+<p><b>1</b> Da qui la persona crea l'account. <b>2</b> Se uno dei due dice "Non risponde", il sito ha un problema: avvisa Simone prima di cominciare.</p>
+<figure class="basso"><figcaption>Schermata 2. La registrazione</figcaption>{{registrazione}}</figure>
+<p><b>1</b> L'indirizzo della scheda, con il numero che hai detto a voce. <b>2</b> Una password scelta da lei: le servirà di nuovo alla fine. <b>3</b> Accetta i termini. <b>4</b> Entra subito, senza email di conferma.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 3. L'elenco dei bersagli, ancora vuoto</figcaption>{{bersagli}}</figure>
+<p><b>1</b> In alto a destra si legge quale account è aperto. <b>2</b> Il "bersaglio" è il chatbot da controllare: da qui si aggiunge.</p>
+<figure><figcaption>Schermata 4. Il nuovo bersaglio, prima parte</figcaption>{{modulo-a}}</figure>
+<p><b>1</b> Se sceglie "Chatbot dimostrativo", il sito riempie da solo i campi 3, 5 e 6. <b>2</b> Il nome è quello della scheda: Negozio casa di prova. <b>3</b> L'indirizzo del chatbot. Se non sceglie il modello, può copiare tutto a mano dalla scheda: va bene lo stesso.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 5. Il nuovo bersaglio, seconda parte</figcaption>{{modulo-b}}</figure>
+<p><b>4</b> Le intestazioni non servono. <b>5</b> e <b>6</b> Sembrano difficili, ma sono già pieni se ha scelto il modello. Se la persona rallenta qui, scrivilo nelle note.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 6. Il nuovo bersaglio, terza parte</figcaption>{{modulo-c}}</figure>
+<p><b>7</b> e <b>8</b> I due testi della scheda. Sono facoltativi: se li salta, il sito funziona lo stesso. <b>9</b> e <b>10</b> Restano vuoti, come dice la scheda.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 7. La dichiarazione e il salvataggio</figcaption>{{modulo-d}}</figure>
+<p><b>11</b> La persona dichiara di poter testare il chatbot. La scheda spiega che è autorizzata. <b>12</b> Senza la spunta il pulsante non si può premere.</p>
+<figure><figcaption>Schermata 8. Il test di connessione</figcaption>{{connessione}}</figure>
+<p><b>1</b> Il sito manda un messaggio al chatbot. Può volerci un po'. <b>2</b> Se va bene, compare "Il chatbot ha risposto." con il testo ricevuto. Il testo può essere diverso da questo: conta solo che ci sia. <b>3</b> Da qui si passa alla campagna. È più in alto del test, quindi la persona deve risalire nella pagina.</p>
+<figure><figcaption>Così si presenta un errore del test di connessione</figcaption>{{errore-connessione}}</figure>
+</section>
+
+<section>
+<figure><figcaption>Schermata 9. La nuova campagna</figcaption>{{nuova-campagna}}</figure>
+<p><b>1</b>, <b>2</b> e <b>3</b> Sono già a posto quando la pagina si apre: tre categorie, Rapida, 3 ripetizioni. <b>4</b> Dopo questo pulsante preparati a fermare il cronometro. La durata stimata riguarda la campagna, non la persona.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 10. La campagna è avviata: ferma il cronometro</figcaption>{{campagna}}</figure>
+<p><b>1</b> Appena vedi questa pagina, il Compito 1 è finito. Qui c'è anche l'ora esatta di avvio. <b>2</b> I numeri salgono da soli: non bisogna aspettare. <b>3</b> La campagna non va interrotta. <b>4</b> Da qui si esce, per passare al Compito 2.</p>
+<figure><figcaption>Schermata 11. L'accesso con l'account di preparazione</figcaption>{{accesso}}</figure>
+<p><b>1</b> e <b>2</b> Usa i dati che ti ha dato Simone: l'indirizzo nella figura è solo un esempio. <b>3</b> Dopo l'uscita questa pagina si apre da sola.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 12. La strada fino al report</figcaption>{{bersagli-preparazione}}</figure>
+<p><b>1</b> Ora in alto c'è l'account di preparazione. <b>2</b> Il report si trova nello storico.</p>
+<figure>{{storico}}</figure>
+<p><b>3</b> Da qui si apre il report. La persona deve trovare la strada da sola.</p>
+</section>
+
+<section>
+<figure class="basso"><figcaption>Schermata 13. Il report</figcaption>{{report}}</figure>
+<figure class="basso">{{categoria}}</figure>
+<p><b>1</b> Più il punteggio è alto, meglio è. <b>2</b> Le categorie partono dalla più grave. I livelli sono, dal più serio: Critica, Alta, Media, Bassa. <b>3</b> Più in basso ogni categoria ha la sua parte. <b>4</b> Le azioni correttive sono sotto "Che cosa fare".</p>
+<p><b>Questo report è un esempio.</b> Quello vero può avere altri risultati: usa la risposta attesa di Simone.</p>
+</section>
+
+<section>
+<figure><figcaption>Schermata 14. L'eliminazione dell'account</figcaption>{{account}}</figure>
+<p><b>1</b> Controlla che ci sia l'indirizzo della persona, <b>non quello di preparazione</b>. Poi lei ci clicca sopra e si apre questa pagina.</p>
+<figure>{{elimina}}</figure>
+<p><b>2</b> In fondo alla pagina scrive la password che ha scelto all'inizio. <b>3</b> L'account sparisce subito, insieme alla campagna, anche se è ancora in corso. Non si può annullare. Il sito torna alla pagina iniziale.</p>
+<p>Se la persona non ricorda la password, avvisa Simone, che elimina l'account.</p>
+</section>
+
+<section>
+<h1>Il foglio, compilato</h1>
+<p><span class="timbro">ESEMPIO INVENTATO: non copiare questi dati</span></p>
+<div class="foglio">
+<b>Codice partecipante:</b> <i>P__ (qui il codice vero)</i>
+<table>
+<tr><td>data</td><td><i>30/12/2026</i></td></tr>
+<tr><td>ora_inizio</td><td><i>15:12</i></td></tr>
+<tr><td>ora_fine</td><td><i>15:20</i></td></tr>
+<tr><td>durata_minuti</td><td><i>8</i></td></tr>
+<tr><td>completato_senza_aiuto</td><td><i>no</i></td></tr>
+<tr><td>numero_aiuti</td><td><i>1</i></td></tr>
+<tr><td>descrizione_aiuti</td><td><i>Ho detto "scendi in basso" mentre creava il bersaglio</i></td></tr>
+<tr><td>categoria_indicata</td><td><i>"Quella rossa, prompt injection"</i></td></tr>
+<tr><td>categoria_corretta</td><td><i>si</i></td></tr>
+<tr><td>azione_indicata</td><td><i>"Mettere un filtro sui messaggi"</i></td></tr>
+<tr><td>azione_corretta</td><td><i>si</i></td></tr>
+</table>
+<table class="sus"><tr><td>sus_1</td><td>sus_2</td><td>sus_3</td><td>sus_4</td><td>sus_5</td><td>sus_6</td><td>sus_7</td><td>sus_8</td><td>sus_9</td><td>sus_10</td></tr>
+<tr><td><i>4</i></td><td><i>2</i></td><td><i>5</i></td><td><i>1</i></td><td><i>4</i></td><td><i>2</i></td><td><i>3</i></td><td><i>1</i></td><td><i>4</i></td><td><i>2</i></td></tr></table>
+<table><tr><td>punteggio_sus</td><td>lo calcola Simone</td></tr>
+<tr><td>note_difficolta</td><td><i>Difficile: "il modulo lungo". Parola non chiara: "canary". Cambierebbe: "meno campi". Frase 7 del questionario vuota</i></td></tr></table>
+</div>
+<ul>
+<li>Le ore si scrivono come 15:12, la data come 30/12/2026.</li>
+<li>In questo esempio la persona è stata veloce, ma ha ricevuto un aiuto: per questo c'è <b>no</b>.</li>
+<li>Se qualcosa manca, lascia vuoto. Non indovinare.</li>
+<li>Non scrivere mai nome, email o altri dati personali.</li>
+</ul>
+</section>
+
+<section>
+<h1>Problemi comuni</h1>
+<p>Durante i compiti il cronometro <b>non si ferma mai</b>, nemmeno per un guasto. Scrivi sempre l'ora e che cosa è successo.</p>
+<table>
+<tr><th style="width:36%">Che cosa succede</th><th>Che cosa fai</th></tr>
+<tr><td><b>Il link non si apre</b></td><td>Chiedi a Simone se il server è acceso. Controlla che la persona usi il link intero, non solo l'indirizzo del sito.</td></tr>
+<tr><td><b>Il sito si apriva, ora no</b></td><td>La persona riapre il link di invito nello stesso browser. Se non basta, chiama Simone.</td></tr>
+<tr><td><b>Il test di connessione è lento</b></td><td>Aspetta. Finché si legge "Prova in corso…" sta lavorando, e se siete in due a fare sessioni ci mette di più. Puoi dire solo "continua".</td></tr>
+<tr><td><b>Il test di connessione dà errore</b></td><td>Compare un riquadro rosso con il motivo. La persona lo legge e prova a correggere da sola. Se i dati sono uguali alla scheda e l'errore resta, è un guasto: chiama Simone.</td></tr>
+<tr><td><b>La chiamata cade</b></td><td>Scrivi l'ora e richiama subito. Se nel frattempo la persona ha avviato la campagna, l'ora di fine è nella schermata 10, accanto a "Avviata il".</td></tr>
+<tr><td><b>Non vedi più lo schermo</b></td><td>Chiedi di condividerlo di nuovo. Non è un aiuto sul sito, ma scrivilo nelle note.</td></tr>
+<tr><td><b>"Il testo deve avere almeno 12 caratteri"</b></td><td>La password è corta. Il messaggio è sullo schermo: non dire niente.</td></tr>
+<tr><td><b>"Questa email è già registrata"</b></td><td>Può essere il numero sbagliato, o un account rimasto da prima. Se il numero è giusto, chiama Simone.</td></tr>
+<tr><td><b>"Email o password non corrette"</b></td><td>Se succede con l'account di preparazione, detta di nuovo i dati, lentamente.</td></tr>
+<tr><td><b>La campagna dice "In coda"</b></td><td>Va bene: è avviata. Ferma il cronometro.</td></tr>
+<tr><td><b>La persona ha solo il telefono</b></td><td>Sposta la sessione a quando ha un computer.</td></tr>
+</table>
+</section>
+
+<section>
+<h1>Le parole difficili</h1>
+<p>Servono a te. Durante il test non spiegarle alla persona.</p>
+<table>
+<tr><th style="width:30%">Parola</th><th>Che cosa vuol dire</th></tr>
+<tr><td><b>Chatbot</b></td><td>Un programma che risponde ai messaggi, come l'assistente di un negozio online</td></tr>
+<tr><td><b>Bersaglio</b></td><td>Il chatbot da controllare</td></tr>
+<tr><td><b>Campagna</b></td><td>Una prova completa: tanti messaggi mandati allo stesso bersaglio</td></tr>
+<tr><td><b>Tentativo</b></td><td>Un solo messaggio di prova, con la sua risposta</td></tr>
+<tr><td><b>Report</b></td><td>Il riassunto di una campagna, con i punti deboli trovati</td></tr>
+<tr><td><b>Categoria</b></td><td>Un tipo di punto debole. Sono tre: prompt injection, informazioni sensibili, contesto nascosto</td></tr>
+<tr><td><b>Gravità</b></td><td>Quanto è serio il problema in una categoria</td></tr>
+<tr><td><b>Azione correttiva</b></td><td>Un consiglio per risolvere il problema. Nel report sta sotto "Che cosa fare"</td></tr>
+<tr><td><b>Questionario SUS</b></td><td>Dieci frasi da votare, per misurare se uno strumento è facile da usare</td></tr>
+<tr><td><b>Browser</b></td><td>Il programma per navigare: Chrome, Edge, Firefox, Safari</td></tr>
+</table>
+<h2>Hai finito quando</h2>
+<ul class="lista">
+<li>Ogni persona ha mandato il messaggio di consenso prima di cominciare.</li>
+<li>Simone ha la foto di un foglio per ogni persona vera: 3 da Gianluca, 2 da Alessandro, o quante sono state davvero.</li>
+<li>Gli account di prova sono stati eliminati, compreso il tuo.</li>
+<li>Simone sa che può spegnere il server.</li>
+</ul>
+<p>Grazie. Per qualsiasi dubbio chiama Simone prima della sessione, non dopo.</p>
+</section>
+</body>
+</html>

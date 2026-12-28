@@ -31,13 +31,19 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 - Non esperti di sicurezza informatica né di sviluppo software.
 - Non membri del Gruppo 32.
 
+## Modalità
+
+Le sessioni si possono fare di persona o a distanza. A distanza il partecipante usa il proprio computer, apre un link di invito e condivide lo schermo in videochiamata. Che cosa cambia è scritto nella traccia, alla sezione "Se la sessione è a distanza"; soglie, compiti e domande sono gli stessi.
+
 ## File di questa cartella
 
 | File | A che cosa serve | Chi lo usa |
 | --- | --- | --- |
+| `guida/guida-test-utenti.pdf` | Guida illustrata e semplice per condurre le sessioni a distanza, passo per passo. Il sorgente è nella stessa cartella | Gianluca e Alessandro |
+| `guida/da-mandare/` | Informativa, scheda dati, questionario SUS e foglio di rilevazione in PDF, senza le parti riservate. Li crea `guida/crea_pdf.py` da questi file | Chi conduce |
 | `README.md` | Questo documento: scopo, soglie, checklist, ordine della sessione | Chi conduce, il gruppo |
 | `traccia-conduttore.md` | Parole da leggere ad alta voce, regole, compiti, domande | Chi conduce |
-| `informativa-consenso.md` | Informativa e modulo di consenso, da stampare in due copie | Partecipante, firmato su carta |
+| `informativa-consenso.md` | Informativa e modulo di consenso, da stampare in due copie o da mandare per messaggio | Partecipante, firmato su carta o accettato per iscritto a distanza |
 | `questionario-sus.md` | Le 10 domande SUS in italiano e la regola di calcolo | Partecipante, poi il gruppo |
 | `foglio-rilevazione.csv` | Un'unica tabella con una riga per partecipante (P1..P5), separatore `;` | Il gruppo |
 | `foglio-rilevazione.md` | Versione stampabile per un partecipante, con istruzioni per copiare i dati nel CSV | Chi conduce |
@@ -51,7 +57,7 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 - [ ] Il report di preparazione ha almeno una categoria con gravità Critica, Alta, Media o Bassa, e almeno un'azione correttiva. Altrimenti la domanda non si può valutare: si prepara un'altra campagna.
 - [ ] La parte "Solo per chi conduce" della scheda dati è compilata con la risposta attesa ricavata dal report di preparazione.
 - [ ] Il chatbot di prova risponde. Il suo indirizzo è quello indicato nella scheda.
-- [ ] Sono pronti: due copie di informativa e consenso, la scheda dati senza la parte riservata, il questionario SUS, il foglio di rilevazione del partecipante, un cronometro, penna.
+- [ ] Sono pronti: due copie di informativa e consenso, la scheda dati senza la parte riservata, il questionario SUS, il foglio di rilevazione del partecipante, un cronometro, penna. A distanza le copie si mandano prima, per messaggio.
 - [ ] Il partecipante non riceve nessuna registrazione audio o video.
 
 ## Ordine della sessione
@@ -73,7 +79,7 @@ Durata complessiva indicativa: circa 40 minuti.
 ## Dopo la sessione
 
 - Eliminare l'account di prova del partecipante, se il partecipante non lo ha già fatto con la funzione dell'applicazione.
-- Riportare i dati sul foglio CSV (vedi `foglio-rilevazione.md`). Il modulo firmato va conservato separatamente, senza il codice P.
+- Riportare i dati sul foglio CSV (vedi `foglio-rilevazione.md`). Il modulo firmato, o il messaggio di consenso, va conservato separatamente, senza il codice P.
 - Chiudere la sessione solo dopo questi passaggi: da quel momento i dati non sono più collegabili alla persona.
 
 ## Note sulla riservatezza

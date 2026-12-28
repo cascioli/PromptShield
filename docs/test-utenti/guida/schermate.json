@@ -1,0 +1,153 @@
+{
+  "home": {
+    "file": "01-home",
+    "ritaglio": [0, 0, 900, 360],
+    "segni": [
+      {"n": 1, "area": [809, 10, 81, 37], "testo": "Registrati", "etichetta": [640, 74]},
+      {"n": 2, "area": [762, 244, 112, 92], "testo": "Tutti e due «Risponde»", "etichetta": [440, 196]}
+    ]
+  },
+  "registrazione": {
+    "file": "02-registrazione",
+    "ritaglio": [0, 74, 900, 480],
+    "segni": [
+      {"n": 1, "area": [31, 230, 418, 52], "testo": "L'indirizzo di prova", "etichetta": [560, 236]},
+      {"n": 2, "area": [31, 353, 418, 52], "testo": "Almeno 12 caratteri", "etichetta": [560, 359]},
+      {"n": 3, "area": [31, 417, 418, 56], "testo": "La casella da spuntare", "etichetta": [560, 425]},
+      {"n": 4, "area": [31, 485, 150, 56], "testo": "Crea account", "etichetta": [560, 493]}
+    ]
+  },
+  "bersagli": {
+    "file": "03-bersagli-vuoto",
+    "ritaglio": [0, 0, 900, 320],
+    "segni": [
+      {"n": 1, "area": [676, 14, 134, 37], "testo": "Il suo account", "etichetta": [600, 84]},
+      {"n": 2, "area": [10, 212, 170, 56], "testo": "Nuovo bersaglio", "etichetta": [330, 222]}
+    ]
+  },
+  "modulo-a": {
+    "file": "06-modulo-pieno",
+    "ritaglio": [0, 80, 900, 466],
+    "segni": [
+      {"n": 1, "area": [31, 246, 838, 52], "testo": "Chatbot dimostrativo", "etichetta": [610, 176]},
+      {"n": 2, "area": [31, 341, 838, 52], "testo": "Il nome della scheda", "etichetta": [600, 349]},
+      {"n": 3, "area": [31, 488, 838, 52], "testo": "Si riempie da solo", "etichetta": [640, 420]}
+    ]
+  },
+  "modulo-b": {
+    "file": "06-modulo-pieno",
+    "ritaglio": [0, 545, 900, 700],
+    "segni": [
+      {"n": 4, "area": [31, 550, 838, 200], "testo": "Non serve", "etichetta": [660, 680], "vuoto": true},
+      {"n": 5, "area": [31, 867, 838, 175], "testo": "Si riempie da solo", "etichetta": [640, 970]},
+      {"n": 6, "area": [31, 1184, 838, 52], "testo": "Si riempie da solo", "etichetta": [640, 1122]}
+    ]
+  },
+  "modulo-c": {
+    "file": "06-modulo-pieno",
+    "ritaglio": [0, 1245, 900, 870],
+    "segni": [
+      {"n": 7, "area": [48, 1368, 804, 76], "testo": "Scopo", "etichetta": [720, 1290]},
+      {"n": 8, "area": [48, 1511, 804, 76], "testo": "Argomenti", "etichetta": [700, 1454]},
+      {"n": 9, "area": [48, 1701, 804, 175], "testo": "Resta vuoto", "etichetta": [640, 1770], "vuoto": true},
+      {"n": 10, "area": [48, 1884, 804, 220], "testo": "Resta vuoto", "etichetta": [640, 2035], "vuoto": true}
+    ]
+  },
+  "modulo-d": {
+    "file": "06-modulo-pieno",
+    "ritaglio": [0, 2122, 900, 145],
+    "segni": [
+      {"n": 11, "area": [31, 2136, 640, 36], "testo": "La spunta", "etichetta": [730, 2136]},
+      {"n": 12, "area": [31, 2199, 176, 56], "testo": "Salva il bersaglio", "etichetta": [360, 2208]}
+    ]
+  },
+  "connessione": {
+    "file": "08-connessione",
+    "ritaglio": [0, 500, 900, 425],
+    "segni": [
+      {"n": 1, "area": [10, 700, 209, 56], "testo": "Prova la connessione", "etichetta": [360, 710]},
+      {"n": 2, "area": [10, 760, 870, 145], "testo": "Il chatbot ha risposto", "etichetta": [560, 790]},
+      {"n": 3, "area": [10, 511, 178, 56], "testo": "Nuova campagna", "etichetta": [234, 561]}
+    ]
+  },
+  "nuova-campagna": {
+    "file": "09-nuova-campagna",
+    "ritaglio": [0, 80, 900, 970],
+    "segni": [
+      {"n": 1, "area": [48, 362, 230, 160], "testo": "Restano tutte e tre", "etichetta": [480, 424]},
+      {"n": 2, "area": [48, 605, 110, 38], "testo": "Rapida", "etichetta": [480, 605]},
+      {"n": 3, "area": [31, 873, 838, 52], "testo": "Resta 3", "etichetta": [640, 808]},
+      {"n": 4, "area": [31, 980, 173, 56], "testo": "Avvia campagna", "etichetta": [480, 988]}
+    ]
+  },
+  "campagna": {
+    "file": "10-campagna-avviata",
+    "ritaglio": [0, 0, 900, 510],
+    "segni": [
+      {"n": 1, "area": [28, 160, 210, 62], "testo": "Avviata: ferma il cronometro", "etichetta": [440, 170]},
+      {"n": 2, "area": [10, 342, 880, 82], "testo": "I messaggi inviati", "etichetta": [600, 278]},
+      {"n": 3, "area": [10, 440, 212, 56], "testo": "Non va premuto", "etichetta": [440, 450], "vuoto": true},
+      {"n": 4, "area": [816, 9, 74, 46], "testo": "Esci", "etichetta": [740, 84]}
+    ]
+  },
+  "accesso": {
+    "file": "20-accesso",
+    "ritaglio": [0, 74, 900, 460],
+    "segni": [
+      {"n": 1, "area": [31, 230, 418, 52], "testo": "L'indirizzo che detti tu", "etichetta": [560, 236]},
+      {"n": 2, "area": [31, 324, 418, 52], "testo": "La password che detti tu", "etichetta": [560, 330]},
+      {"n": 3, "area": [31, 463, 101, 56], "testo": "Accedi", "etichetta": [560, 471]}
+    ]
+  },
+  "bersagli-preparazione": {
+    "file": "20-bersagli",
+    "ritaglio": [0, 0, 900, 486],
+    "segni": [
+      {"n": 1, "area": [597, 14, 212, 37], "testo": "Account di preparazione", "etichetta": [540, 84]},
+      {"n": 2, "area": [31, 401, 64, 38], "testo": "Storico", "etichetta": [112, 447]}
+    ]
+  },
+  "storico": {
+    "file": "20-storico",
+    "ritaglio": [0, 80, 900, 422],
+    "segni": [
+      {"n": 3, "area": [31, 420, 112, 38], "testo": "Leggi il report", "etichetta": [168, 463]}
+    ]
+  },
+  "report": {
+    "file": "20-report",
+    "ritaglio": [0, 80, 900, 620],
+    "segni": [
+      {"n": 1, "area": [31, 307, 200, 78], "testo": "Il punteggio, da 0 a 100", "etichetta": [440, 326]},
+      {"n": 2, "area": [740, 396, 130, 160], "testo": "La gravità", "etichetta": [480, 455]}
+    ]
+  },
+  "categoria": {
+    "file": "20-report",
+    "ritaglio": [0, 760, 900, 600],
+    "segni": [
+      {"n": 3, "area": [10, 772, 200, 78], "testo": "Categoria e gravità", "etichetta": [480, 790]},
+      {"n": 4, "area": [10, 1088, 680, 266], "testo": "Le azioni", "etichetta": [750, 1190]}
+    ]
+  },
+  "account": {
+    "file": "12-account",
+    "ritaglio": [0, 0, 900, 265],
+    "segni": [
+      {"n": 1, "area": [676, 14, 134, 37], "testo": "Deve esserci p1, p2...", "etichetta": [540, 84]}
+    ]
+  },
+  "elimina": {
+    "file": "12-account",
+    "ritaglio": [0, 625, 900, 230],
+    "segni": [
+      {"n": 2, "area": [31, 717, 838, 52], "testo": "La sua password", "etichetta": [600, 652]},
+      {"n": 3, "area": [31, 779, 178, 56], "testo": "Elimina l'account", "etichetta": [400, 788]}
+    ]
+  },
+  "errore-connessione": {
+    "file": "30-connessione-errore",
+    "ritaglio": [0, 690, 900, 185],
+    "segni": []
+  }
+}
