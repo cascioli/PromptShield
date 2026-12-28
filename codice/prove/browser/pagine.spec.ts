@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import {
   leggibileA,
   leggibileConSpaziatura,
+  paroleIntere,
   percorriConTab,
   scorrevoliDaTastiera,
   senzaViolazioni,
@@ -53,6 +54,9 @@ for (const { nome, percorso, come, apri } of STATI) {
       );
       await verifica("RNF-USA-07: ogni riquadro che scorre si usa da tastiera", () =>
         scorrevoliDaTastiera(pagina),
+      );
+      await verifica("Leggibile a 1280 px: nelle tabelle nessuna parola è spezzata", () =>
+        paroleIntere(pagina),
       );
       await verifica("RNF-USA-08: leggibile a 360 px", () => leggibileA(pagina, 360));
       await verifica("WCAG 1.4.10: nessuno scorrimento orizzontale a 320 px", () =>

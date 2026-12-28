@@ -61,6 +61,29 @@ export async function leggibileA(pagina: Page, larghezza: number): Promise<void>
   if (prima) await pagina.setViewportSize(prima);
 }
 
+/** Le intestazioni delle tabelle si leggono: nessuna parola è spezzata a metà tra due righe. */
+export async function paroleIntere(pagina: Page): Promise<void> {
+  const spezzate = await pagina.evaluate(() => {
+    const trovate: string[] = [];
+    for (const cella of document.querySelectorAll(".tabella th")) {
+      const testi = document.createTreeWalker(cella, NodeFilter.SHOW_TEXT);
+      for (let testo = testi.nextNode(); testo; testo = testi.nextNode()) {
+        // Oltre 20 lettere sono nomi scritti dall'utente, che possono andare a capo
+        for (const parola of (testo.textContent ?? "").matchAll(/\p{L}+/gu)) {
+          if (parola[0].length > 20) continue;
+          const tratto = document.createRange();
+          tratto.setStart(testo, parola.index);
+          tratto.setEnd(testo, parola.index + parola[0].length);
+          const righe = new Set([...tratto.getClientRects()].map((r) => Math.round(r.top)));
+          if (righe.size > 1) trovate.push(parola[0]);
+        }
+      }
+    }
+    return trovate;
+  });
+  expect(spezzate, `parole spezzate nelle tabelle di ${pagina.url()}`).toEqual([]);
+}
+
 /** WCAG 1.4.12: con la spaziatura del testo aumentata non si perde contenuto. */
 export async function leggibileConSpaziatura(pagina: Page): Promise<void> {
   // La Content Security Policy vieta gli stili scritti nella pagina: si passa dal foglio di stile
