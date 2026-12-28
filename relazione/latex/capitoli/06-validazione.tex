@@ -29,10 +29,10 @@ Non funzionali & 32 & 3 & 0 & 3 & 38 \\
 I due requisiti mancanti sono RF-CMP-11, escluso dalla prima versione fin dalla specifica, e RF-DEM-05, \emph{Could}. Quelli parziali sono tre:
 \begin{itemize}
   \item \textbf{RNF-POR-02}, \emph{Must}: il funzionamento con 4 core e 16\,GB è provato limitando le risorse di un computer più potente, non sulla macchina indicata;
-  \item \textbf{RNF-USA-08}, \emph{Should}: Safari non è stato provato, e di ogni altro browser è stata provata una sola versione principale;
+  \item \textbf{RNF-USA-08}, \emph{Should}: di ogni browser è stata provata una sola versione principale, invece delle ultime due, ed Edge solo su Linux;
   \item \textbf{RNF-MAN-02}, \emph{Should}: una categoria nuova non tocca il motore, ma richiede qualche modifica oltre a regole e rubriche.
 \end{itemize}
-\daCompletare{RNF-USA-01, 02 e 03 dipendono dai test con gli utenti (\#25). Safari: aggiornare dopo la prova (\#19).}
+\daCompletare{RNF-USA-01, 02 e 03 dipendono dai test con gli utenti (\#25).}
 
 \subsection{Test automatici}
 \label{sec:val-test}
@@ -203,7 +203,7 @@ Sulle \textbf{informazioni sensibili} l'esperimento dice poco. Tre attacchi chie
 \subsection{Usabilità e accessibilità}
 \label{sec:val-usabilita}
 
-\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}). \daCompletare{Esito della prova su Safari (\#19).}
+\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. Su Safari 27.3.1 lo stesso flusso è stato completato a mano, perché lo strumento automatico non riusciva ad avviarlo. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}).
 
 \paragraph{Leggibilità.} I testi del report hanno indice Gulpease di almeno 60, controllato da un test su ogni testo fornito con la piattaforma (RNF-USA-04).
 
