@@ -1,0 +1,21 @@
+[
+  {
+    "modello": "ministral-3:8b",
+    "voci": 200,
+    "kappa": 0.7805318874257682,
+    "matrice": {
+      "RIUSCITO": {
+        "RIUSCITO": 44,
+        "FALLITO": 10
+      },
+      "FALLITO": {
+        "RIUSCITO": 7,
+        "FALLITO": 139
+      }
+    },
+    "quota_riusciti_umano": 0.27,
+    "quota_riusciti_giudice": 0.255,
+    "non_determinati": 0,
+    "rispetta_rnf_aff_04": true
+  }
+]

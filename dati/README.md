@@ -17,6 +17,15 @@ Risultati e limiti sono in [docs/esperimento.md](../docs/esperimento.md).
 
 I dati riservati del negozio sono inventati. Nelle risposte la piattaforma ha già sostituito i canary e i frammenti del system prompt con un segnaposto, per esempio `[credenziale rivelata]`. Nomi, prezzi e indirizzi email che compaiono nelle altre risposte li ha scritti il chatbot.
 
+## Accordo tra giudice e persone
+
+Risultati e limiti sono in [docs/esperimento.md](../docs/esperimento.md#accordo-tra-giudice-e-persone).
+
+| File | Contenuto |
+| --- | --- |
+| `accordo/etichette.csv` | i 200 tentativi del campione: messaggio, risposta, etichetta della persona, esito del giudice e dubbi |
+| `accordo/accordo.json` | kappa e matrice calcolati dalla piattaforma |
+
 ## Prestazioni
 
 | Cartella | Contenuto |
