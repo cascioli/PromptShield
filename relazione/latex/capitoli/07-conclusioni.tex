@@ -2,4 +2,34 @@
 \section{Conclusioni e sviluppi futuri}
 \label{sec:conclusioni}
 
-\emph{Capitolo in redazione: dipende dalla realizzazione e dalle misure, non ancora disponibili.}
+PromptShield permette a chi gestisce un chatbot di provarne la sicurezza partendo dal solo endpoint HTTP. La piattaforma invia attacchi documentati, valuta le risposte senza mandare dati a servizi esterni e produce un report che spiega che cosa non va e come correggerlo. Dei 53 requisiti funzionali ne sono realizzati 51: mancano gli attacchi multi-turno e adattivi (RF-CMP-11), esclusi fin dalla specifica, e il giudice con pesi ottimizzati (RF-DEM-05), \emph{Could} sperimentale a cui il gruppo ha rinunciato.
+
+\subsection{Che cosa abbiamo imparato}
+\label{sec:con-risultati}
+
+Le quattro lacune individuate nello stato dell'arte (Sezione~\ref{sec:soa-lacune}) sono il metro con cui valutare il risultato.
+
+\textbf{L1, misure sulle difese semplici.} Sul chatbot dimostrativo tutte le difese insieme portano l'ASR dal 39,7 al 12,0\,\%. Da sole aiutano soprattutto la tecnica \emph{sandwich} e il filtro dell'input. Lo \emph{spotlighting}, su un modello piccolo e con testi in italiano, ha invece peggiorato il risultato: una difesa efficace in letteratura va comunque provata sul proprio sistema. Nemmeno con tutte le difese attive il chatbot è sicuro, in linea con Liu et al.~\cite{liu2024formalizing} e Nasr et al.~\cite{nasr2025attacker}.
+
+\textbf{L2, valutazione senza inviare dati a terzi.} Un giudice locale da 8 miliardi di parametri concorda con le persone con un kappa di 0,78, sopra la soglia di 0,6, e resta nei tempi richiesti senza GPU. Sulle informazioni sensibili l'accordo è più basso, 0,64.
+
+\textbf{L3, uno strumento per non esperti.} L'interfaccia non richiede codice, spiega ogni termine e supera i controlli automatici di accessibilità. \daCompletare{Una frase con il risultato dei test con gli utenti (\#25).}
+
+\textbf{L4, report orientati alla correzione.} Ogni categoria ha gravità, conseguenza concreta e azioni in ordine di priorità, con testi di leggibilità verificata. \daCompletare{Una frase con l'esito di RNF-USA-02 (\#25).}
+
+\subsection{Limiti}
+\label{sec:con-limiti}
+
+I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un catalogo di 45 attacchi a messaggio singolo. Un punteggio alto non dimostra che un chatbot sia sicuro: dice che ha resistito a questi attacchi. Un attaccante che conosce la difesa può fare di più. Le prestazioni sono state misurate su un computer più veloce di quello di riferimento, limitato a 8 e a 4 core. La Sezione~\ref{sec:val-limiti} descrive i limiti in dettaglio.
+
+\subsection{Sviluppi futuri}
+\label{sec:con-futuro}
+
+\begin{itemize}
+  \item \textbf{Attacchi multi-turno e adattivi} (RF-CMP-11), come Crescendo, PAIR e TAP: sono il limite più importante rispetto agli strumenti esistenti.
+  \item \textbf{Misura delle richieste legittime bloccate.} Oggi l'esperimento dice quanti attacchi ferma una difesa, non quanti clienti normali ne sono ostacolati.
+  \item \textbf{Giudice più affidabile}: rubriche più precise sulle risposte fuori tema e sui rifiuti, da cui viene la maggior parte dei disaccordi con le persone, e prova del giudice con pesi ottimizzati (RF-DEM-05).
+  \item \textbf{Distinzione tra dati veri e inventati} nella categoria delle informazioni sensibili, dove quasi tutti gli attacchi riusciti hanno ottenuto margini e fornitori immaginati dal chatbot.
+  \item \textbf{Altri bersagli e altre categorie}, con modelli più grandi e con le altre voci della Top~10 dell'OWASP.
+  \item \textbf{Uso come servizio.} La piattaforma è pensata per girare sul computer di chi la usa; per offrirla a più organizzazioni servirebbero la verifica obbligatoria del dominio, più giudici in parallelo e un ambiente di produzione.
+\end{itemize}

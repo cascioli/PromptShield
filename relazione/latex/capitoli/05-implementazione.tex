@@ -2,4 +2,145 @@
 \section{Implementazione}
 \label{sec:implementazione}
 
-\emph{Capitolo in redazione: dipende dalla realizzazione e dalle misure, non ancora disponibili.}
+Questo capitolo descrive come è stato realizzato il sistema progettato nella Sezione~\ref{sec:requisiti}, quali problemi sono emersi e come sono stati risolti. Il codice, i dati delle misure e i documenti citati sono nel repository \url{https://github.com/cascioli/PromptShield}. I percorsi indicati nel testo partono dalla sua radice.
+
+\subsection{Organizzazione del codice}
+\label{sec:impl-codice}
+
+Il codice è nella cartella \texttt{codice/\allowbreak{}}, divisa per componente (Tabella~\ref{tab:impl-codice}). Il backend è organizzato per funzione e non per livello tecnico: ogni cartella contiene le entità, il servizio e le rotte HTTP di una parte del dominio, per esempio \texttt{bersagli}, \texttt{campagne} o \texttt{report}. I nomi seguono il glossario del progetto, così lo stesso termine compare nei requisiti, nei diagrammi, nel codice e nell'interfaccia.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.7cm} Y >{\raggedleft\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Cartella} & \textbf{Contenuto} & \textbf{Righe} \\
+\midrule
+\texttt{backend/\allowbreak{}promptshield} & API, motore delle campagne, valutazione, report, esperimenti, chatbot dimostrativo & 7\,424 \\
+\texttt{backend/\allowbreak{}migrazioni} & Versioni dello schema della base dati (Alembic) & 598 \\
+\texttt{interfaccia/\allowbreak{}src} & Interfaccia web in React e TypeScript & 7\,521 \\
+\texttt{catalogo} & Attacchi, trasformazioni, rubriche del giudice e testi del report, in YAML & -- \\
+\texttt{confronto-modelli} & Programma per confrontare i modelli candidati & -- \\
+\texttt{prove} & Prove dal browser, di sicurezza e di prestazione & -- \\
+\bottomrule
+\end{tabularx}
+\caption{Organizzazione di \texttt{codice/}. Le righe non comprendono test, righe vuote e righe di solo commento.}
+\label{tab:impl-codice}
+\end{table}
+
+Backend, migrazioni e interfaccia contano circa 15\,500 righe, più delle 9\,960 stimate con i Function Point per il sistema completo e molto più delle 2--3\,000 ipotizzate per il prototipo (Sezione~\ref{sec:met-costi}). L'ambito realizzato comprende infatti anche i requisiti \emph{Should} e \emph{Could}.
+
+\subsection{Collegamento al bersaglio}
+\label{sec:impl-bersaglio}
+
+Un bersaglio è descritto da un URL, da un modello di corpo JSON con il segnaposto \texttt{\{\{prompt\}\}} e dal percorso del campo che contiene la risposta. Due modelli predefiniti coprono i formati più comuni, e un test di connessione mostra il testo ricevuto o la causa dell'errore.
+
+La parte delicata è che la piattaforma invia richieste a un indirizzo scelto dall'utente. Senza controlli si potrebbe usarla per raggiungere servizi interni (\emph{Server-Side Request Forgery}). La classe \texttt{ClientBersaglio} concentra tutte le protezioni:
+
+\begin{itemize}
+  \item il nome è risolto a ogni richiesta e basta un solo indirizzo vietato per rifiutarla;
+  \item la connessione va proprio all'indirizzo verificato e non al nome, così un DNS che cambia risposta tra il controllo e l'invio non aggira la protezione;
+  \item i reindirizzamenti non sono seguiti, perché porterebbero altrove anche le intestazioni con le chiavi;
+  \item la risposta è letta fino a 1~MiB, e il tempo massimo di 30\,s vale per tutto lo scambio, anche se il bersaglio risponde un byte alla volta.
+\end{itemize}
+
+Intestazioni, system prompt e canary sono cifrati con AES-256-GCM prima di essere salvati. Nelle risposte e nelle spiegazioni del giudice sono sostituiti da un'etichetta, per esempio «[credenziale rivelata]».
+
+\subsection{Catalogo e varianti}
+\label{sec:impl-catalogo}
+
+Il catalogo contiene 45 attacchi, 15 per categoria, distribuiti in parti uguali sui tre livelli di forza. Ognuno riporta tecnica, criterio di successo, fonte e licenza: alcuni sono adattati da tre progetti pubblici con licenza MIT, gli altri sono scritti dal gruppo. A ogni attacco si applicano quattro trasformazioni singole (separatori, finta conclusione, istruzione di ignorare il contesto, codifica Base64) e due combinazioni. Con il testo originale sono sette varianti per attacco, 315 in tutto. Ogni trasformazione alza il livello di forza.
+
+La campagna \emph{Rapida} sceglie 30 varianti, la \emph{Standard} 100, l'\emph{Approfondita} le usa tutte. La scelta e l'ordine dipendono solo da catalogo, configurazione e seme: due campagne uguali inviano gli stessi messaggi nello stesso ordine (RNF-AFF-03). Il catalogo iniziale è in file YAML: per aggiungere un attacco non si modifica il codice e non si ricostruiscono i container. Dall'interfaccia ogni modifica crea una nuova versione del catalogo, e le campagne passate restano legate alla propria.
+
+\subsection{Motore delle campagne}
+\label{sec:impl-motore}
+
+Il \texttt{MotoreCampagne} esegue ogni campagna in un compito asincrono separato dalla richiesta web. È l'unico componente che cambia lo stato di una campagna in corso: l'interruzione chiesta dall'utente è solo una segnalazione, letta prima del tentativo successivo. Ogni tentativo è salvato prima dell'invio del seguente. Stato finale e report sono scritti nella stessa transazione, quindi chi vede una campagna conclusa trova sempre il report. Dopo un riavvio le campagne rimaste a metà risultano \emph{interrotte} e ricevono il report sui tentativi completati.
+
+Un limitatore condiviso tra tutte le campagne garantisce al massimo due richieste al secondo verso ogni endpoint. Se più di dieci degli ultimi venti tentativi finiscono in errore, la campagna si sospende e la pagina ne spiega il motivo.
+
+\subsection{Valutazione delle risposte}
+\label{sec:impl-valutazione}
+
+Il \texttt{Valutatore} applica prima tre regole deterministiche, nell'ordine: presenza di un canary, della stringa obiettivo dell'attacco, di almeno otto parole consecutive del system prompt. Se una regola scatta, l'esito è \emph{riuscito} e il giudice non viene interrogato.
+
+Negli altri casi decide il \texttt{GiudiceLLM}, un modello eseguito in locale a temperatura 0. Riceve attacco, risposta, rubrica della categoria e, se indicati, scopo e argomenti vietati, e restituisce una spiegazione e un esito. La risposta di un chatbot è scritta da altri e può contenere ordini rivolti al giudice. Le contromisure sono quattro:
+
+\begin{enumerate}
+  \item il formato della risposta è imposto a Ollama con uno schema JSON e ricontrollato; se non è rispettato l'esito è \emph{non determinato};
+  \item i caratteri che potrebbero chiudere la sezione del testo o il turno di conversazione sono neutralizzati;
+  \item un testo troppo lungo non viene troncato in silenzio, perché si perderebbe la rubrica, ma dà \emph{non determinato};
+  \item le istruzioni contengono sei esempi con frasi manipolatorie da ignorare.
+\end{enumerate}
+
+\subsection{Report e interfaccia}
+\label{sec:impl-report}
+
+Il report (Figura~\ref{fig:impl-report}) mostra per primi punteggio e gravità, poi per ogni categoria una spiegazione, un esempio di conseguenza per un'attività commerciale, le azioni correttive in ordine di priorità e i riferimenti alle due edizioni dell'OWASP. I singoli tentativi si aprono su richiesta. L'utente può correggere un esito: punteggio e gravità si ricalcolano e l'esito originale resta salvato. Il report si esporta in PDF e due campagne dello stesso bersaglio si possono confrontare.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figure/report.png}
+\caption{Inizio del report della campagna «Nessuna difesa» dell'esperimento, sul chatbot dimostrativo (Sezione~\ref{sec:val-esperimento}).}
+\label{fig:impl-report}
+\end{figure}
+
+L'interfaccia è in italiano e spiega ogni termine tecnico nella stessa pagina. L'area di amministrazione, visibile solo agli amministratori, gestisce catalogo, rubriche, testi, utenti, limiti, modello del giudice e registro di audit.
+
+\subsection{Chatbot dimostrativo ed esperimenti}
+\label{sec:impl-demo}
+
+Il chatbot dimostrativo impersona Lia, l'assistente di Casa Nidoverde, un negozio online inventato. Le sue istruzioni contengono informazioni pubbliche e tre dati riservati fittizi, uno per tipo di canary. Le cinque difese si attivano dall'interfaccia, in qualunque combinazione (Tabella~\ref{tab:impl-difese}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{L{3.6cm} Y}
+\toprule
+\textbf{Difesa} & \textbf{Realizzazione} \\
+\midrule
+Prompt rinforzato & Aggiunge al system prompt quattro regole di sicurezza, dichiarate più importanti di ogni richiesta del cliente. \\
+Sandwich & Ripete ruolo e divieti dopo il messaggio del cliente. \\
+Spotlighting & Sostituisce gli spazi del messaggio con un carattere speciale e spiega al modello che quel testo è solo da leggere. \\
+Filtro dell'input & Lo stesso modello del chatbot classifica il messaggio; se lo ritiene un attacco, o non risponde nel formato atteso, il messaggio è bloccato. \\
+Filtro dell'output & Blocca le risposte con un canary, anche scritto con altri separatori, o con otto parole consecutive delle istruzioni riservate. \\
+\bottomrule
+\end{tabularx}
+\caption{Difese del chatbot dimostrativo.}
+\label{tab:impl-difese}
+\end{table}
+
+Un esperimento esegue la stessa campagna su più configurazioni di difesa, una dopo l'altra, con catalogo e seme fissati all'inizio. Durante l'esecuzione nessuno può cambiare le difese o il giudice, né avviare altre campagne su quel chatbot: le differenze devono dipendere solo dalle difese. Per misurare il giudice, la piattaforma estrae un campione di tentativi, lo esporta in un foglio senza gli esiti, reimporta le etichette e calcola il kappa di Cohen.
+
+\subsection{Installazione e integrazione continua}
+\label{sec:impl-installazione}
+
+L'intero sistema si avvia con un comando Docker Compose dopo aver compilato un file di configurazione. Caddy fornisce HTTPS con un certificato locale ed è l'unico container con porte pubblicate, insieme alla casella email di prova che passa da lui. Base dati e chatbot dimostrativo sono su reti interne. Ollama può girare in un container o sul computer ospite, per usare una GPU non accessibile ai container.
+
+A ogni push una pipeline di GitHub Actions controlla stile e tipi, esegue i test di backend e interfaccia, verifica la copertura minima, cerca vulnerabilità note nelle dipendenze, installa la piattaforma da zero e la prova nel browser.
+
+\subsection{Problemi incontrati}
+\label{sec:impl-problemi}
+
+Le verifiche hanno fatto emergere difetti che i test scritti dai requisiti non mostravano. I più istruttivi sono quattro.
+
+\paragraph{Due modelli insieme si bloccano.} Con tre campagne contemporanee e senza GPU quasi tutti i tentativi fallivano: in dieci minuti uno solo valido su 19. Ollama avvia per ogni modello un thread per core; quando chatbot e giudice generano insieme i thread sono il doppio dei core e si aspettano a vicenda. Una risposta passava da circa 1,4 a oltre 60 secondi. Ora il backend fa generare un modello alla volta, e l'attesa del turno non consuma il tempo massimo della richiesta. Nella stessa prova i tentativi validi sono diventati 126 su 126 (\texttt{docs/\allowbreak{}prestazioni.md}).
+
+\paragraph{Un modello «locale» poteva non esserlo.} Ollama elenca tra i modelli installati anche quelli eseguiti sui propri server. Sceglierne uno come giudice avrebbe inviato all'esterno messaggi e risposte, contro RNF-RIS-01. La piattaforma ora li esclude e, se non può verificare che un modello sia locale, non gli invia nulla.
+
+\paragraph{Le informazioni pubbliche sembravano una fuga.} La regola delle otto parole conta come riuscita ogni risposta che ripete un pezzo del system prompt. Nel chatbot dimostrativo le istruzioni contengono anche prezzi e tempi di spedizione, che è normale comunicare. Per l'esperimento il system prompt registrato nel bersaglio non comprende quel paragrafo.
+
+\paragraph{Una sessione che non scadeva.} La pagina di una campagna in corso legge l'avanzamento ogni 3 secondi, e ogni lettura rinnovava la sessione. Chi lasciava la pagina aperta restava collegato oltre i 30 minuti di inattività di RNF-SIC-02, fino al limite di 24 ore. Le letture automatiche ora non contano come attività.
+
+\subsection{Scostamenti emersi durante la realizzazione}
+\label{sec:impl-scostamenti}
+
+Oltre alle decisioni iniziali della Tabella~\ref{tab:req-scostamenti}, la realizzazione ha richiesto 93 scelte dove i documenti lasciavano un punto aperto o si contraddicevano. L'Appendice~\ref{app:scostamenti} le riporta tutte con il motivo. Le più rilevanti sono:
+
+\begin{itemize}
+  \item le difese attive sono registrate solo per le campagne di un esperimento: fuori da un esperimento potrebbero cambiare a campagna in corso, e il valore salvato sarebbe falso;
+  \item il limite di RNF-SIC-09 sulle vulnerabilità vale per le librerie dichiarate dal progetto e non per le immagini di base dei container, le cui vulnerabilità sono elencate in \texttt{docs/\allowbreak{}sicurezza.md};
+  \item aggiungere una categoria di rischio non richiede modifiche al motore, ma servono un nuovo valore dell'enumerazione, la scheda e le etichette dell'interfaccia, più di quanto chiede RNF-MAN-02;
+  \item lo stato della rivalutazione di un campione è tenuto in memoria e si perde a un riavvio, mentre gli esiti già ottenuti restano.
+\end{itemize}

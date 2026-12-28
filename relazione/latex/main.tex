@@ -31,6 +31,9 @@
 \setlength{\parskip}{3pt}
 \setlength{\emergencystretch}{3em}
 
+% Parti in attesa di un risultato: prima della consegna non deve restarne nessuna
+\newcommand{\daCompletare}[1]{\par\noindent\colorbox{yellow}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{DA COMPLETARE.} #1}}}
+
 % ------------------------------------------------------------------ Frontespizio
 \title{%
   \textbf{Relazione finale}\\[14pt]
@@ -62,7 +65,15 @@
 
 % ==================================================================
 \small
+\renewcommand{\bibsection}{\section{Bibliografia}}
 \bibliographystyle{unsrtnat}
 \bibliography{bibliografia}
+
+% ==================================================================
+\normalsize
+\newpage
+\appendix
+\input{appendici/a-requisiti}
+\input{appendici/b-scostamenti}
 
 \end{document}

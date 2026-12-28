@@ -138,9 +138,9 @@ Many-shot~\cite{anil2024manyshot} & Efficace su modelli con contesto lungo & Pro
 \label{tab:soa-attacchi}
 \end{table}
 
-La prima versione userà quindi prompt da dataset pubblici e varianti generate per composizione. Una campagna sarà modellata come sequenza di messaggi, così che attacchi multi-turno e attaccanti iterativi si possano aggiungere senza cambiare il modello dei dati.
+La prima versione usa quindi prompt da dataset pubblici e varianti generate per composizione. Una campagna è modellata come sequenza di messaggi, così che attacchi multi-turno e attaccanti iterativi si possano aggiungere senza cambiare il modello dei dati.
 
-Per l'esito dei tentativi la scelta è una valutazione \emph{ibrida} (Tabella~\ref{tab:soa-giudice}): regole deterministiche per i casi verificabili in modo oggettivo, e un LLM giudice in locale solo quando serve interpretare il significato della risposta. Il progetto prevede di etichettare a mano un campione di risposte per misurare l'accordo tra giudice ed etichette umane.
+Per l'esito dei tentativi la scelta è una valutazione \emph{ibrida} (Tabella~\ref{tab:soa-giudice}): regole deterministiche per i casi verificabili in modo oggettivo, e un LLM giudice in locale solo quando serve interpretare il significato della risposta. Un campione di risposte è stato etichettato a mano per misurare l'accordo tra giudice ed etichette umane.
 
 \begin{table}[!htbp]
 \centering
@@ -159,10 +159,10 @@ LLM giudice locale & Nessun dato inviato a terzi; nessun costo per chiamata & Mo
 \label{tab:soa-giudice}
 \end{table}
 
-Tra le difese il progetto sperimenterà solo quelle applicabili senza riaddestrare il modello: system prompt rinforzato, \emph{sandwich}, spotlighting~\cite{hines2024spotlighting}, filtri su input e output, singolarmente e combinate. StruQ, instruction hierarchy~\cite{chen2024struq,wallace2024hierarchy} e SmoothLLM~\cite{robey2023smoothllm} sono escluse: le prime due richiedono di intervenire sull'addestramento del modello, l'ultima moltiplica le chiamate per ogni messaggio. Seguendo~\cite{nasr2025attacker}, ogni difesa sarà valutata con attacchi di forza crescente.
+Tra le difese il progetto sperimenta solo quelle applicabili senza riaddestrare il modello: system prompt rinforzato, \emph{sandwich}, spotlighting~\cite{hines2024spotlighting}, filtri su input e output, singolarmente e combinate. StruQ, instruction hierarchy~\cite{chen2024struq,wallace2024hierarchy} e SmoothLLM~\cite{robey2023smoothllm} sono escluse: le prime due richiedono di intervenire sull'addestramento del modello, l'ultima moltiplica le chiamate per ogni messaggio. Seguendo~\cite{nasr2025attacker}, ogni difesa è valutata con attacchi di forza crescente.
 
 Sulle tecnologie, FastAPI~\cite{fastapi} supporta l'I/O asincrono, utile per molte richieste concorrenti; Ollama~\cite{ollama} è il runtime del giudice locale per l'installazione semplice e l'API REST; PostgreSQL~\cite{postgresql} regge più utenti concorrenti, a differenza di SQLite.
 
 \paragraph{Posizionamento.} Il progetto non compete sull'ampiezza del catalogo né sulla copertura enterprise. Si colloca nello spazio che entrambi lasciano libero: chi gestisce un piccolo chatbot avvia il test con pochi clic e riceve un report che spiega cosa non va, quanto è grave e come correggerlo, senza installare nulla, senza costi e senza inviare le conversazioni a servizi esterni. Catalogo più piccolo, sole tre categorie OWASP e assenza di attacchi multi-turno o adattivi sono limiti consapevoli della prima versione.
 
-Tutti i test saranno eseguiti solo sul chatbot dimostrativo e su ambienti costruiti per essere vulnerabili. La piattaforma chiederà all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.
+Tutti i test sono stati eseguiti solo sul chatbot dimostrativo e su ambienti costruiti per essere vulnerabili. La piattaforma chiede all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.

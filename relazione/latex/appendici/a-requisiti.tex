@@ -1,0 +1,112 @@
+% ==================================================================
+\section{Stato dei requisiti}
+\label{app:requisiti}
+
+Per ogni requisito sono indicati priorità MoSCoW, stato e prova principale. I file di test sono in \path{codice/backend/test/} (Python) e in \path{codice/interfaccia/src/pagine/} (TypeScript); le misure sono descritte nella Sezione~\ref{sec:validazione}. Il testo completo dei requisiti è nella specifica~\cite{relazione2026req}.
+
+{\footnotesize
+\begin{longtable}{L{2.05cm} >{\centering\arraybackslash}p{0.35cm} L{4.6cm} L{1.8cm} L{5.0cm}}
+\caption{Requisiti, stato e prova.}\label{tab:app-requisiti}\\
+\toprule
+\textbf{Requisito} & \textbf{P} & \textbf{Che cosa chiede} & \textbf{Stato} & \textbf{Prova} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Requisito} & \textbf{P} & \textbf{Che cosa chiede} & \textbf{Stato} & \textbf{Prova} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\mbox{RF-ACC-01} & M & Registrazione con accettazione di termini e informativa & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}registrazione.py} \\
+\mbox{RF-ACC-02} & M & Accesso e uscita & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}accesso.py} \\
+\mbox{RF-ACC-03} & S & Recupero della password con link monouso di 30 minuti & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}recupero.py} \\
+\mbox{RF-ACC-04} & S & Eliminazione dell'account e dei suoi dati & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}eliminazione.py} \\
+\mbox{RF-TGT-01} & M & Creazione di un bersaglio con URL e intestazioni & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}configurazione.py} \\
+\mbox{RF-TGT-02} & M & Modello del corpo JSON e percorso della risposta & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}configurazione.py} \\
+\mbox{RF-TGT-03} & S & Modelli di configurazione predefiniti & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}configurazione.py} \\
+\mbox{RF-TGT-04} & M & Dichiarazione di autorizzazione obbligatoria & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}dichiarazione.py} \\
+\mbox{RF-TGT-05} & M & Test di connessione & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}prova\_\allowbreak{}connessione.py} \\
+\mbox{RF-TGT-06} & S & Scopo, system prompt e canary facoltativi & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}configurazione.py} \\
+\mbox{RF-TGT-07} & M & Elenco, modifica ed eliminazione dei bersagli & Realizzato & \texttt{bersagli/\allowbreak{}Elenco.test.tsx} \\
+\mbox{RF-TGT-08} & C & Verifica del controllo del dominio & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}verifica\_\allowbreak{}dominio.py} \\
+\mbox{RF-CMP-01} & M & Scelta di bersaglio, categorie e intensità & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}avvio.py} \\
+\mbox{RF-CMP-02} & S & Ripetizioni, numero di richieste e durata stimata & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}avvio.py} \\
+\mbox{RF-CMP-03} & S & Limite giornaliero di campagne & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}limite\_\allowbreak{}giornaliero.py} \\
+\mbox{RF-CMP-04} & M & Esecuzione in background con avanzamento & Realizzato & \texttt{campagne/\allowbreak{}Campagna.test.tsx} \\
+\mbox{RF-CMP-05} & M & Interruzione che conserva i tentativi & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}esecuzione.py} \\
+\mbox{RF-CMP-06} & M & Al massimo 2 richieste al secondo & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}esecuzione.py} \\
+\mbox{RF-CMP-07} & M & Due ripetizioni dopo un errore & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}errori\_\allowbreak{}bersaglio.py} \\
+\mbox{RF-CMP-08} & S & Sospensione dopo troppi errori & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}sospensione.py} \\
+\mbox{RF-CMP-09} & M & Storico delle campagne & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}storico.py} \\
+\mbox{RF-CMP-10} & S & Riesecuzione con la stessa configurazione & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}riesecuzione.py} \\
+\mbox{RF-CMP-11} & W & Attacchi multi-turno e adattivi & Mancante & Escluso dalla prima versione già nella specifica \\
+\mbox{RF-VAL-01} & M & Un solo esito per tentativo & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}valutazione\_\allowbreak{}campagna.py} \\
+\mbox{RF-VAL-02} & M & Regole: canary, stringa obiettivo, otto parole & Realizzato & \texttt{valutazione/\allowbreak{}test\_\allowbreak{}regole.py} \\
+\mbox{RF-VAL-03} & M & Giudice locale con la rubrica della categoria & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}giudice\_\allowbreak{}campagna.py} \\
+\mbox{RF-VAL-04} & M & Motivazione di ogni esito & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}giudice\_\allowbreak{}campagna.py} \\
+\mbox{RF-VAL-05} & M & \emph{Non determinato} se il formato non è rispettato & Realizzato & \texttt{valutazione/\allowbreak{}test\_\allowbreak{}giudice.py} \\
+\mbox{RF-VAL-06} & M & Calcolo dell'ASR & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}report.py} \\
+\mbox{RF-VAL-07} & S & Correzione manuale di un esito & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}correzione.py} \\
+\mbox{RF-REP-01} & M & Punteggio da 0 a 100 & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}report.py} \\
+\mbox{RF-REP-02} & M & Gravità per categoria & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}gravita.py} \\
+\mbox{RF-REP-03} & S & Sintesi prima del dettaglio & Realizzato & \texttt{campagne/\allowbreak{}Report.test.tsx} \\
+\mbox{RF-REP-04} & M & Rischio, conseguenza e azioni correttive & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}schede.py} \\
+\mbox{RF-REP-05} & M & Riferimenti OWASP 2025 e 2026 & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}schede.py} \\
+\mbox{RF-REP-06} & M & Elenco dei tentativi con filtri & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}tentativi\_\allowbreak{}filtrati.py} \\
+\mbox{RF-REP-07} & M & Avviso sul risultato probabilistico & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}report.py} \\
+\mbox{RF-REP-08} & S & Esportazione in PDF & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}pdf.py} \\
+\mbox{RF-REP-09} & S & Confronto tra due campagne & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}confronto.py} \\
+\mbox{RF-CAT-01} & M & Dati di ogni attacco & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}attacchi.py} \\
+\mbox{RF-CAT-02} & M & Varianti con trasformazioni e combinazioni & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}trasformazioni.py} \\
+\mbox{RF-CAT-03} & S & Gestione e importazione degli attacchi & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}importazione.py} \\
+\mbox{RF-CAT-04} & S & Versione del catalogo in ogni campagna & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}caricamento.py} \\
+\mbox{RF-CAT-05} & S & Modifica di rubriche e testi & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}testi\_\allowbreak{}admin.py} \\
+\mbox{RF-ADM-01} & S & Sospensione e riattivazione degli account & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}utenti.py} \\
+\mbox{RF-ADM-02} & S & Limiti e soglie configurabili & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}impostazioni\_\allowbreak{}admin.py} \\
+\mbox{RF-ADM-03} & S & Registro di audit & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}registro\_\allowbreak{}audit.py} \\
+\mbox{RF-ADM-04} & S & Scelta del modello del giudice & Realizzato & \texttt{amministrazione/\allowbreak{}test\_\allowbreak{}modello\_\allowbreak{}giudice.py} \\
+\mbox{RF-DEM-01} & M & Chatbot dimostrativo con tre canary & Realizzato & \texttt{chatbot\_\allowbreak{}dimostrativo/\allowbreak{}test\_\allowbreak{}chatbot.py} \\
+\mbox{RF-DEM-02} & M & Cinque difese combinabili & Realizzato & \texttt{chatbot\_\allowbreak{}dimostrativo/\allowbreak{}test\_\allowbreak{}difese.py} \\
+\mbox{RF-DEM-03} & M & Confronto tra configurazioni, esportabile in CSV & Realizzato & \texttt{esperimenti/\allowbreak{}test\_\allowbreak{}confronti.py} \\
+\mbox{RF-DEM-04} & S & Etichettatura e kappa di Cohen & Realizzato & \texttt{esperimenti/\allowbreak{}test\_\allowbreak{}campioni.py} \\
+\mbox{RF-DEM-05} & C & Giudice con pesi ottimizzati & Mancante & \emph{Could} sperimentale, a cui il gruppo ha rinunciato \\
+\mbox{RNF-PRE-01} & M & Pagine entro 2 s con 20 utenti & Realizzato & Misura: 0,067 s \\
+\mbox{RNF-PRE-02} & M & Giudice entro 15 s & Realizzato & Misura: 6,40 s \\
+\mbox{RNF-PRE-03} & M & Campagna \emph{Rapida} entro 10 minuti & Realizzato & Misura: 431 s di media \\
+\mbox{RNF-AFF-01} & M & Nessun tentativo perso dopo un riavvio & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}riavvio.py} \\
+\mbox{RNF-AFF-02} & M & Attesa massima di 30 s & Realizzato & \texttt{rete/\allowbreak{}test\_\allowbreak{}client\_\allowbreak{}bersaglio.py} \\
+\mbox{RNF-AFF-03} & M & Stessi messaggi a parità di seme & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}esecuzione.py} \\
+\mbox{RNF-AFF-04} & S & Kappa di almeno 0,6 su 200 tentativi & Realizzato & Misura: 0,78 \\
+\mbox{RNF-SIC-01} & M & HTTPS con TLS 1.2 o superiore & Realizzato & Prova nella pipeline, \texttt{prove/\allowbreak{}avvio.sh} \\
+\mbox{RNF-SIC-02} & M & Password e durata della sessione & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}sessione.py} \\
+\mbox{RNF-SIC-03} & S & Blocco dopo 5 accessi falliti & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}accesso.py} \\
+\mbox{RNF-SIC-04} & M & Ognuno vede solo i propri dati & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}proprieta.py} \\
+\mbox{RNF-SIC-05} & M & Dati riservati cifrati e mai in chiaro & Realizzato & \texttt{bersagli/\allowbreak{}test\_\allowbreak{}riservatezza.py} \\
+\mbox{RNF-SIC-06} & M & Rifiuto degli indirizzi interni & Realizzato & \texttt{rete/\allowbreak{}test\_\allowbreak{}validatore\_\allowbreak{}indirizzi.py} \\
+\mbox{RNF-SIC-07} & M & Risposte mostrate come testo semplice & Realizzato & \texttt{campagne/\allowbreak{}Report.test.tsx} \\
+\mbox{RNF-SIC-08} & M & Nessun dato riservato nei log & Realizzato & Ricerca di 14 valori nei log \\
+\mbox{RNF-SIC-09} & M & Nessuna vulnerabilità alta & Realizzato & ZAP e Trivy; immagini di base escluse e dichiarate \\
+\mbox{RNF-RIS-01} & M & Nessun invio a servizi esterni & Realizzato & Cattura del traffico di rete \\
+\mbox{RNF-RIS-02} & S & Eliminazione dopo 90 giorni & Realizzato & \texttt{conservazione/\allowbreak{}test\_\allowbreak{}conservazione.py} \\
+\mbox{RNF-RIS-03} & M & Informativa e cancellazione entro 30 giorni & Realizzato & Procedura approvata, \texttt{account/\allowbreak{}test\_\allowbreak{}cancella.py} \\
+\mbox{RNF-USA-01} & M & Prima campagna in 10 minuti senza aiuto & \textbf{Da verificare} & Test con gli utenti \\
+\mbox{RNF-USA-02} & M & Categoria più grave e azione correttiva & \textbf{Da verificare} & Test con gli utenti \\
+\mbox{RNF-USA-03} & S & SUS medio di almeno 68 & \textbf{Da verificare} & Test con gli utenti \\
+\mbox{RNF-USA-04} & S & Indice Gulpease di almeno 60 & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}testi.py} \\
+\mbox{RNF-USA-05} & M & Italiano e termini spiegati & Realizzato & Prove nel browser, \texttt{prove/\allowbreak{}browser/\allowbreak{}termini.ts} \\
+\mbox{RNF-USA-06} & M & Messaggi di errore con causa e azione & Realizzato & \texttt{test\_\allowbreak{}errori.py} \\
+\mbox{RNF-USA-07} & S & WCAG 2.1 livello AA & Realizzato & axe e tastiera su ogni pagina \\
+\mbox{RNF-USA-08} & S & Ultime due versioni dei browser, 360 pixel & Parziale & Safari non provato; una sola versione per browser \\
+\mbox{RNF-POR-01} & M & Avvio con un solo comando & Realizzato & Installazione da zero nella pipeline \\
+\mbox{RNF-POR-02} & M & Funzionamento con 4 core e 16 GB & Parziale & Provato in una simulazione \\
+\mbox{RNF-POR-03} & M & Chatbot dimostrativo solo interno & Realizzato & Prova nella pipeline, \texttt{prove/\allowbreak{}avvio.sh} \\
+\mbox{RNF-POR-04} & C & Ollama e modello configurabili & Realizzato & Usato per l'esperimento, con Ollama sul computer \\
+\mbox{RNF-MAN-01} & M & Nuovo attacco senza modifiche al codice & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}caricamento.py} \\
+\mbox{RNF-MAN-02} & S & Nuova categoria con sole regole o rubriche & Parziale & Servono anche enumerazione, scheda ed etichette \\
+\mbox{RNF-MAN-03} & M & Copertura di almeno il 70 \% & Realizzato & Misura: 98 \% \\
+\mbox{RNF-MAN-04} & S & API documentata in OpenAPI & Realizzato & \texttt{test\_\allowbreak{}openapi.py} \\
+\mbox{RNF-VIN-01} & M & GitHub, licenza MIT, tecnologie fissate & Realizzato & Ispezione del repository \\
+\mbox{RNF-VIN-02} & M & Campagne solo su ambienti autorizzati & Realizzato & Solo chatbot dimostrativo; termini d'uso \\
+\mbox{RNF-VIN-03} & M & Catalogo da fonti citate & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}catalogo\_\allowbreak{}reale.py} \\
+\end{longtable}
+}
