@@ -1,0 +1,10 @@
+# Apre la piattaforma su Internet per i test con gli utenti a distanza. La usa avvia.sh.
+services:
+  caddy:
+    ports: !override
+      - "${PORTA_ESTERNA:-8443}:443"
+    environment:
+      CODICE_INVITO: ${CODICE_INVITO:?lo crea avvia.sh}
+      AUTORITA: ${AUTORITA:-}
+    volumes:
+      - ./prove/accesso-remoto/Caddyfile:/etc/caddy/Caddyfile:ro

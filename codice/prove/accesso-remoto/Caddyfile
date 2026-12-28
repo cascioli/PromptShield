@@ -1,0 +1,43 @@
+{
+	admin off
+	default_sni {$NOME_HOST}
+	# Solo per provare la cartella senza Internet: AUTORITA=local_certs
+	{$AUTORITA}
+}
+
+https://{$NOME_HOST} {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+	encode zstd gzip
+	header {
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		-Server
+	}
+
+	# Il link di invito lascia un cookie. Senza, la piattaforma non si vede: altrimenti chiunque trovi
+	# l'indirizzo potrebbe registrarsi e inviare attacchi da questa connessione.
+	@invito path /invito/{$CODICE_INVITO}
+	handle @invito {
+		header Set-Cookie "invito={$CODICE_INVITO}; Path=/; Max-Age=172800; Secure; HttpOnly; SameSite=Lax"
+		header Cache-Control no-store
+		redir * / 302
+	}
+	@invitato header_regexp Cookie (^|;\s*)invito={$CODICE_INVITO}(;|$)
+	handle @invitato {
+		handle /api/* {
+			reverse_proxy backend:8000
+		}
+		handle {
+			root * /srv
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle {
+		respond "Pagina non disponibile." 404
+	}
+}
