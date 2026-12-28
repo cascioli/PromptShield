@@ -9,7 +9,7 @@ Misure del 26/12/2026 sulla piattaforma completa, con i modelli predefiniti (`mi
 | RNF-PRE-01, 95° percentile delle pagine, 20 utenti per 10 minuti e 3 campagne, 8 core | 2 s | 0,060 s | 0,067 s | rispettato |
 | RNF-PRE-02, 95° percentile del giudice su 200 valutazioni, 8 core | 15 s | 6,40 s | non ripetuta | rispettato |
 | RNF-PRE-03, media di 3 campagne Rapida × 3, 8 core | 600 s | 411 s | 431 s | rispettato |
-| RNF-POR-02, funzionamento con 4 core e 16 GB | nessun tempo indicato | con 3 campagne insieme 12 tentativi persi su 18 | nessun tentativo perso | funziona, con i limiti descritti sotto |
+| RNF-POR-02, funzionamento con 4 core e 16 GB | nessun tempo indicato | simulazione: con 3 campagne insieme 12 tentativi persi su 18 | simulazione: nessun tentativo perso; [computer vero](#prova-su-un-computer-vero-da-4-core): 54 su 63 persi con il giudice predefinito, 13 su 90 con quello leggero | **parziale** |
 | RNF-POR-02, spazio su disco | 30 GB | circa 17 GB | invariato | rispettato |
 
 RNF-PRE-02 è misurata in [scelta-modelli.md](scelta-modelli.md). Non è stata ripetuta perché istruzioni, rubriche e opzioni del giudice non sono cambiate, e nelle 200 valutazioni consecutive il giudice non ha nessuno da aspettare.
@@ -61,6 +61,20 @@ La correzione cambia quando un messaggio parte, non che cosa contiene. Due contr
 
 L'[esperimento sulle difese](esperimento.md) è stato eseguito con una campagna alla volta e su GPU, quindi il difetto non l'ha toccato: nessun tentativo è finito in errore.
 
+## Prova su un computer vero da 4 core
+
+Il 28/12/2026 la piattaforma è stata installata da zero su un MacBook Pro con Intel Core i5-1038NG7, 4 core, 16 GB e nessuna GPU dedicata, in una macchina virtuale con 4 processori e 12 GB. Su ogni configurazione è stata avviata una campagna Rapida con 3 ripetizioni, seme 42.
+
+| Giudice | Tentativi | Validi | Giudice oltre 60 s | Chatbot oltre 30 s | Durata |
+| --- | --- | --- | --- | --- | --- |
+| `ministral-3:8b`, predefinito | 63 di 90, fermata a mano | 9 | 52 | 2 | 77 minuti fino all'arresto |
+| `gemma4:e2b`, leggero | 90 di 90 | 77 | 13 | 0 | 45 minuti |
+
+- **Installazione, pagine e motore funzionano**, e immagini e modelli stanno nei 30 GB.
+- **Il giudice predefinito è troppo lento per questo processore.** Scrive circa 3,5 token al secondo: nessuna sua valutazione è finita entro i 60 secondi, e i 9 tentativi validi sono stati decisi dalle regole.
+- **Con `gemma4:e2b` la campagna si conclude**, ma perde il 14 % dei tentativi, che restano *non determinati* ed esclusi dall'ASR. Questo giudice sbaglia anche di più ([scelta-modelli.md](scelta-modelli.md)).
+- **Il computer non era libero.** Erano in esecuzione altri programmi e un altro progetto Docker, e la memoria era quasi piena: su un computer libero i tempi possono essere migliori.
+
 ## Dettaglio delle campagne
 
 Rapida con 3 ripetizioni, 90 tentativi, sul chatbot dimostrativo; semi 42, 43 e 44, una dopo l'altra.
@@ -103,7 +117,7 @@ La cache è stata misurata con un costruttore separato e vuoto. Il sistema opera
 
 - **Non è un vero computer da 8 o 4 core.** I container sono limitati con `cpuset` dentro la macchina virtuale di Docker, su un Mac con M5 Max. I suoi core sono più veloci di quelli di un computer comune, quindi altrove i tempi saranno più lunghi. Su una macchina vera da 8 core e 16 GB non abbiamo provato.
 - **Il numero di thread è impostato a mano.** Ollama legge i core della macchina e ignora `cpuset`: senza `LLAMA_ARG_THREADS` ne userebbe 18 su 8 processori. Su una macchina vera sceglierebbe da solo il numero giusto; questa impostazione esiste solo nelle prove.
-- **RNF-POR-02 è provato in una simulazione.** Il test di accettazione su una macchina da 4 core resta da fare.
+- **RNF-POR-02 è rispettato solo in parte.** Nella simulazione, con core più veloci, non si perdono tentativi; su un computer vero da 4 core sì.
 - **Il computer non era del tutto libero.** Gli altri programmi usavano in media tra il 5 e il 166 % di un core sui 18 disponibili, con un picco di 6 core per pochi secondi nella prima campagna dopo la correzione. Il carico prima e dopo ogni prova è nei file dei dati.
 - **La prima serie su 4 core dopo la correzione è stata rifatta.** Si era fermata alla seconda campagna perché l'amministratore di prova aveva raggiunto il limite di 10 campagne al giorno; per ripeterla il limite è stato portato a 20.
 

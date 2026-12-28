@@ -33,5 +33,6 @@ Risultati e limiti sono in [docs/esperimento.md](../docs/esperimento.md#accordo-
 | `prestazioni/prima/` | misure prima della correzione: commit `d2fa58e` con 8 core e `86e7c07` con 4, stesso prodotto |
 | `prestazioni/dopo/` | le stesse misure con un modello alla volta, commit `d3f7a7e` |
 | `prestazioni/diagnosi/` | i due modelli da soli e insieme, senza e con `OMP_WAIT_POLICY=passive` |
+| `prestazioni/quattro-core-reali/` | una campagna per giudice su un computer vero da 4 core, commit `bc73db8` |
 
 Ogni file di `prima/` e `dopo/` contiene i dati grezzi, il riassunto calcolato, il comando, la macchina e il carico prima e dopo.

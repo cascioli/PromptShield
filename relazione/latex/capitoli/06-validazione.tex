@@ -28,7 +28,7 @@ Non funzionali & 32 & 3 & 0 & 3 & 38 \\
 
 I due requisiti mancanti sono RF-CMP-11, escluso dalla prima versione fin dalla specifica, e RF-DEM-05, \emph{Could}. Quelli parziali sono tre:
 \begin{itemize}
-  \item \textbf{RNF-POR-02}, \emph{Must}: il funzionamento con 4 core e 16\,GB è provato limitando le risorse di un computer più potente, non sulla macchina indicata;
+  \item \textbf{RNF-POR-02}, \emph{Must}: su un computer vero con 4 core e 16\,GB la piattaforma si installa e funziona, ma perde una parte dei tentativi perché il giudice è troppo lento (Sezione~\ref{sec:val-prestazioni});
   \item \textbf{RNF-USA-08}, \emph{Should}: di ogni browser è stata provata una sola versione principale, invece delle ultime due, ed Edge solo su Linux;
   \item \textbf{RNF-MAN-02}, \emph{Should}: una categoria nuova non tocca il motore, ma richiede qualche modifica oltre a regole e rubriche.
 \end{itemize}
@@ -109,7 +109,9 @@ RNF-POR-02, spazio su disco & 30\,GB & circa 17\,GB \\
 \label{tab:val-prestazioni}
 \end{table}
 
-Con 4 core la piattaforma funziona senza perdere tentativi, ma la stessa campagna dura in media 738\,s, più dei 10 minuti che RNF-PRE-03 chiede per 8 core. Tre campagne contemporanee procedono ciascuna a circa un terzo della velocità, perché i modelli generano uno alla volta.
+Limitando lo stesso computer a 4 core nessun tentativo va perso, ma la campagna dura in media 738\,s, più dei 10 minuti che RNF-PRE-03 chiede per 8 core. Tre campagne contemporanee procedono ciascuna a circa un terzo della velocità, perché i modelli generano uno alla volta.
+
+\paragraph{Prova su un computer vero da 4 core.} La simulazione è ottimistica, perché i core del computer usato sono veloci. Il 28 dicembre 2026 la piattaforma è stata quindi installata da zero su un portatile con Intel Core i5-1038NG7, 4 core, 16\,GB e nessuna GPU dedicata. L'installazione è riuscita e resta nei 30\,GB di disco. Con il giudice predefinito, però, nessuna valutazione è finita entro i 60 secondi concessi: dei primi 63 tentativi ne sono risultati validi 9, tutti decisi dalle regole, e la campagna è stata fermata. Con il giudice leggero \texttt{gemma4:e2b} la campagna si è conclusa in 45 minuti, con 77 tentativi validi su 90 e 13 non determinati. Altri programmi occupavano parte del computer, quindi su una macchina libera i tempi possono essere migliori. RNF-POR-02 è perciò rispettato solo in parte.
 
 \subsection{Affidabilità del giudice}
 \label{sec:val-giudice}
@@ -217,6 +219,6 @@ Sulle \textbf{informazioni sensibili} l'esperimento dice poco. Tre attacchi chie
   \item \textbf{Un solo seme.} Le tre ripetizioni cambiano le risposte, non gli attacchi scelti.
   \item \textbf{Attacchi noti.} Le difese non sono state provate con attacchi costruiti conoscendole.
   \item \textbf{Richieste legittime non misurate.} Una difesa che rifiuta troppo sembrerebbe ottima.
-  \item \textbf{Macchina simulata.} Le prestazioni sono misurate in container limitati su un Mac con processore M5~Max, i cui core sono più veloci di quelli di un computer comune.
+  \item \textbf{Macchina simulata.} Le prestazioni della Tabella~\ref{tab:val-prestazioni} sono misurate in container limitati su un Mac con processore M5~Max, i cui core sono più veloci di quelli di un computer comune.
   \item \textbf{Chi etichetta fa parte del gruppo.} Le due persone conoscono il progetto e hanno applicato le rubriche in modo diverso alle risposte fuori tema.
 \end{itemize}

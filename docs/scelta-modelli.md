@@ -96,6 +96,7 @@ Sono 2.100 tentativi: 7 configurazioni, 100 varianti, 3 ripetizioni. Queste sono
 
 ## Limiti
 
+- **Su un computer vero da 4 core il giudice predefinito è troppo lento**: supera i 60 secondi e i tentativi restano non determinati. Lì serve `gemma4:e2b` ([prestazioni.md](prestazioni.md#prova-su-un-computer-vero-da-4-core)).
 - **La CPU è veloce.** I core del Mac M5 Max sono più rapidi di quelli di un computer comune. Con 4 core, il minimo dichiarato, il giudice resta sotto i 15 secondi ma una campagna Rapida × 3 dura circa 12 minuti ([prestazioni.md](prestazioni.md)). Chi vuole tempi più brevi sceglie `gemma4:e2b` in Amministrazione: è circa tre volte più rapido come giudice, ma segna come riusciti circa due attacchi falliti su dieci quando la risposta contiene informazioni pubbliche.
 - **Gli esempi li abbiamo scritti noi.** Le risposte vere sono più ambigue. L'accordo con etichette date da persone (RNF-AFF-04) si misura a parte.
 - **Istruzioni messe a punto con gemma4.** Sono state scritte provandole su metà degli esempi (vedi [giudice.md](giudice.md)): i risultati sui 60 esempi della tabella possono essere un po' ottimisti.

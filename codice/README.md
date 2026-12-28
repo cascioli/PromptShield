@@ -5,7 +5,7 @@ La piattaforma è eseguita per intero sul proprio computer, in container Docker,
 ## Che cosa serve
 
 - Docker con Compose 2.24 o successivo (Docker Desktop su macOS e Windows)
-- 4 core, 16 GB di RAM e 30 GB di disco liberi
+- 4 core, 16 GB di RAM e 30 GB di disco liberi. Con 4 core e senza GPU scegli `gemma4:e2b` come giudice in `.env` (`MODELLO_GIUDICE`): quello predefinito può essere troppo lento ([misure](../docs/prestazioni.md#prova-su-un-computer-vero-da-4-core))
 - connessione a Internet al primo avvio, per scaricare immagini e modelli
 
 ## Avvio
