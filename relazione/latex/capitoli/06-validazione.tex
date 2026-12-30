@@ -85,7 +85,7 @@ RNF-RIS-01, traffico & tcpdump e tshark su ogni container & Nessun pacchetto ver
 
 Una scansione precedente aveva trovato un difetto vero: sospendere e riattivare lo stesso utente nello stesso istante bloccava le due operazioni nella base dati. È stato corretto e coperto da un test. Per i log e per il traffico è stata fatta anche una controprova: un valore scritto apposta nei log e una connessione esterna voluta sono stati rilevati.
 
-Il risultato sulle dipendenze \textbf{non comprende le immagini di base dei container}. Trivy vi trova 53 vulnerabilità alte nei pacchetti Debian di backend e chatbot, senza correzione disponibile, 9 nel programma Caddy, 32 alte e una critica nell'immagine di PostgreSQL e 3 nella casella di prova. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. \daCompletare{Ripetere il controllo con le immagini aggiornate poco prima della consegna (\#21).}
+Il risultato sulle dipendenze \textbf{non comprende le immagini di base dei container}. Trivy vi trova 53 vulnerabilità alte nei pacchetti Debian di backend e chatbot, senza correzione disponibile, 9 nel programma Caddy, 32 alte e una critica nell'immagine di PostgreSQL e 3 nella casella di prova. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
 
 \subsection{Prestazioni}
 \label{sec:val-prestazioni}

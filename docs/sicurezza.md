@@ -32,6 +32,8 @@ Si controllano le versioni bloccate in `uv.lock` e nei `package-lock.json`, comp
 
 Resta una vulnerabilità di livello medio: CVE-2026-137940 in Pillow 13.0.0, per ora senza una versione corretta. Riguarda la divisione di `ImageMath`. Pillow è installato da fpdf2, che crea i PDF, e la piattaforma non usa `ImageMath`.
 
+Il controllo è stato ripetuto il 30/12/2026, prima della consegna, con l'archivio di Trivy di quel giorno: ancora nessuna vulnerabilità alta o critica, e la stessa di livello medio in Pillow, sempre senza correzione.
+
 ### Immagini di base dei container
 
 Il gruppo applica il limite di RNF-SIC-09 alle librerie dichiarate dal progetto e non alle immagini di base, che fanno comunque parte dell'installazione. Trivy vi trova vulnerabilità alte o critiche che il gruppo può correggere solo in parte.
@@ -42,6 +44,8 @@ Il gruppo applica il limite di RNF-SIC-09 alle librerie dichiarate dal progetto 
 | Caddy, `caddy:2.11-alpine` | 0 nei pacchetti Alpine; 9 alte nel programma `caddy` | L'immagine installa gli aggiornamenti di Alpine. Le altre dipendono dalle librerie con cui Caddy è compilato: serve una nuova versione di Caddy |
 | `postgres:17-alpine` | 3 alte in `busybox`; 29 alte e 1 critica in `gosu` | `gosu` serve solo a cambiare utente all'avvio e non riceve dati dalla rete. Il container è su una rete interna senza accesso a Internet |
 | `axllent/mailpit:v1.35.1` | 3 alte in `busybox` | La casella di prova non usa quei comandi |
+
+Anche questo controllo è stato ripetuto il 30/12/2026, dopo avere scaricato di nuovo le immagini di base e ricostruito senza cache quelle di backend e Caddy: i numeri sono gli stessi della tabella.
 
 Tutte le porte pubblicate rispondono solo da questo computer.
 
