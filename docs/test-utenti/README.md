@@ -27,7 +27,7 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 
 ## Risultati
 
-Sessioni del 29 e 30 dicembre 2026, 5 partecipanti. I dati sono in `foglio-rilevazione.csv`.
+Sessioni del 29 e 30 dicembre 2026, 5 partecipanti esterni al gruppo e non esperti; alcuni pratici di tecnologia. I dati sono in `foglio-rilevazione.csv`.
 
 | Requisito | Risultato | Soglia | Esito |
 | --- | --- | --- | --- |

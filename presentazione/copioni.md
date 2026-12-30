@@ -63,7 +63,7 @@ Però i test automatici non bastano. Con tre campagne insieme e senza scheda gra
 
 Ora la piattaforma fa lavorare un modello alla volta. Nella stessa prova i tentativi validi sono diventati 126 su 126.
 
-Infine l'hanno provata cinque persone esterne al gruppo. Quattro su cinque hanno avviato la prima campagna da sole, entro dieci minuti. Quattro su cinque hanno anche indicato la categoria più grave e una correzione giusta. Il punteggio di usabilità, il SUS, è 75,5 su 100: il requisito chiedeva almeno 68.
+Infine l'hanno provata cinque persone non esperte. Quattro su cinque hanno avviato la prima campagna da sole, entro dieci minuti. Quattro su cinque hanno anche indicato la categoria più grave e una correzione giusta. Il punteggio di usabilità, il SUS, è 75,5 su 100: il requisito chiedeva almeno 68.
 
 ### Slide 7 · Il giudice è affidabile, meno sui dati sensibili (69 s)
 
