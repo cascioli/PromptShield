@@ -230,14 +230,12 @@ const cerchio = (s, n, x, y, d, sfondo, colore) => s.addText(String(n), { object
   ], { objectName: "Causa e correzione", x: x + 0.35, y: 4.8, w: w - 0.7, h: 1.2, fontSize: 18, paraSpaceAfter: 8 });
 }
 
-// ------------------------------------------------------------------ Grafici: stile comune
-const GRAFICO = {
-  catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", dataLabelFontFace: "+mn-lt", legendFontFace: "+mn-lt",
-  catAxisLabelFontSize: 15, dataLabelFontSize: 15, legendFontSize: 14,
-  catAxisLabelColor: TESTO, dataLabelColor: TESTO, legendColor: TESTO,
-  valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, catAxisLineShow: false,
-  dataLabelFontBold: true,
-};
+// ------------------------------------------------------------------ Grafici
+// Sono forme, non grafici di PowerPoint: l'anteprima di macOS e altri visualizzatori non disegnano quelli incorporati.
+const virgola = (n, cifre) => n.toFixed(cifre).replace(".", ",");
+function barra(s, nome, colore, posizione) {
+  s.addShape(pres.ShapeType.rect, { objectName: `Barra: ${nome}`, ...posizione, fill: { color: colore } });
+}
 
 // ------------------------------------------------------------------ 7. Giudice
 {
@@ -252,12 +250,18 @@ const GRAFICO = {
   testo(s, "risposte con lo stesso esito", { objectName: "Concordi: testo", x: MARGINE, y: 4.67, w: 4.3, h: 0.35, fontSize: 18, color: SECONDARIO });
   testo(s, "Informazioni sensibili: 0,64, poco sopra la soglia", { objectName: "Punto debole", x: MARGINE, y: 5.4, w: 4.3, h: 0.7, fontSize: 18, bold: true, color: NEGATIVO });
   riquadro(s, "Riquadro del grafico", { x: 5.4, y: 1.95, w: 7.23, h: 4.55 });
-  const voci = ["Totale", "Contesto nascosto", "Prompt injection", "Informazioni sensibili"];
-  s.addChart([
-    { type: pres.ChartType.bar, data: [{ name: "Kappa di Cohen", labels: voci, values: [0.78, 0.86, 0.81, 0.64] }], options: { chartColors: [VERDE], chartColorsOpacity: 45, barGapWidthPct: 70, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 18, dataLabelFontBold: true, dataLabelColor: TESTO, dataLabelFontFace: "+mn-lt" } },
-    { type: pres.ChartType.line, data: [{ name: "Soglia richiesta sul totale: 0,6", labels: voci, values: [0.6, 0.6, 0.6, 0.6] }], options: { chartColors: [NEGATIVO], lineSize: 2.5, lineDataSymbol: "none", showValue: false } },
-  ], { ...GRAFICO, x: 5.55, y: 2.1, w: 6.93, h: 4.25, objectName: "Grafico del kappa", altText: "Kappa di Cohen: totale 0,78, contesto nascosto 0,86, prompt injection 0,81, informazioni sensibili 0,64. La soglia richiesta sul totale è 0,6",
-    valAxisMinVal: 0, valAxisMaxVal: 1, showLegend: true, legendPos: "t" });
+  // Colonne: 1 di kappa = ALTEZZA pollici, sopra la linea di base
+  const BASE = 5.75, ALTEZZA = 3.3, PASSO = 1.7, COLONNA = 1.0, X0 = 5.6;
+  [["Totale", 0.78], ["Contesto nascosto", 0.86], ["Prompt injection", 0.81], ["Informazioni sensibili", 0.64]].forEach(([voce, k], i) => {
+    const x = X0 + i * PASSO, h = k * ALTEZZA;
+    barra(s, voce, i === 0 ? VERDE : LINEA, { x: x + (PASSO - COLONNA) / 2, y: BASE - h, w: COLONNA, h });
+    testo(s, virgola(k, 2), { objectName: `${voce}: valore`, x, y: BASE - h - 0.36, w: PASSO, h: 0.34, fontSize: 18, bold: true, align: "center" });
+    testo(s, voce, { objectName: `${voce}: nome`, x, y: BASE + 0.08, w: PASSO, h: 0.55, fontSize: 15, align: "center" });
+  });
+  const soglia = BASE - 0.6 * ALTEZZA;
+  s.addShape(pres.ShapeType.line, { objectName: "Linea della soglia", x: X0, y: soglia, w: 4 * PASSO, h: 0, line: { color: NEGATIVO, width: 2.5 } });
+  s.addShape(pres.ShapeType.line, { objectName: "Legenda: linea", x: X0 + 0.15, y: 2.27, w: 0.45, h: 0, line: { color: NEGATIVO, width: 2.5 } });
+  testo(s, "Soglia richiesta sul totale: 0,6", { objectName: "Legenda", x: X0 + 0.75, y: 2.1, w: 5, h: 0.34, fontSize: 15, valign: "middle" });
 }
 
 // ------------------------------------------------------------------ 8. Esperimento
@@ -270,18 +274,20 @@ const GRAFICO = {
   ]);
   riquadro(s, "Riquadro del grafico", { x: MARGINE, y: 1.95, w: 7.75, h: 4.65 });
   testo(s, "Attacchi riusciti, % su 300 tentativi", { objectName: "Titolo del grafico", x: MARGINE + 0.25, y: 2.1, w: 7.2, h: 0.35, fontSize: 16, bold: true });
-  s.addChart(pres.ChartType.bar, [{
-    name: "Attacchi riusciti (%)",
-    labels: ["Spotlighting", "Nessuna difesa", "Filtro dell'output", "Prompt rinforzato", "Filtro dell'input", "Sandwich", "Tutte le difese"],
-    values: [52.0, 39.7, 35.0, 31.0, 22.3, 21.7, 12.0],
-  }], { ...GRAFICO, x: MARGINE + 0.1, y: 2.45, w: 7.5, h: 4.05, objectName: "Grafico delle difese",
-    altText: "Attacchi riusciti: spotlighting 52,0 %, nessuna difesa 39,7 %, filtro dell'output 35,0 %, prompt rinforzato 31,0 %, filtro dell'input 22,3 %, sandwich 21,7 %, tutte le difese 12,0 %",
-    barDir: "bar", catAxisOrientation: "maxMin", barGapWidthPct: 45, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisMinVal: 0, valAxisMaxVal: 60,
-    chartColors: [COLORI.accent4, COLORI.dk2, COLORI.accent5, COLORI.accent1, COLORI.accent1, COLORI.accent1, COLORI.accent1] });
+  // Barre: 52,0 % = 4,2 pollici
+  [
+    ["Spotlighting", 52.0, NEGATIVO], ["Nessuna difesa", 39.7, SECONDARIO], ["Filtro dell'output", 35.0, LINEA], ["Prompt rinforzato", 31.0, VERDE],
+    ["Filtro dell'input", 22.3, VERDE], ["Sandwich", 21.7, VERDE], ["Tutte le difese", 12.0, VERDE],
+  ].forEach(([voce, asr, colore], i) => {
+    const y = 2.65 + i * 0.55, w = (asr / 52) * 4.2;
+    testo(s, voce, { objectName: `${voce}: nome`, x: MARGINE + 0.25, y, w: 2.05, h: 0.38, fontSize: 15, align: "right", valign: "middle" });
+    barra(s, voce, colore, { x: MARGINE + 2.45, y, w, h: 0.38 });
+    testo(s, virgola(asr, 1), { objectName: `${voce}: valore`, x: MARGINE + 2.55 + w, y, w: 0.7, h: 0.38, fontSize: 15, bold: true, valign: "middle" });
+  });
   const x = 8.95, w = 3.68;
   [
     ["39,7 % → 12,0 %", "Con tutte le difese. Un attacco ogni otto circa riesce ancora", VERDE],
-    ["39,7 % → 52,0 %", "Con il solo spotlighting, su un modello piccolo e in italiano", NEGATIVO],
+    ["39,7 % → 52,0 %", "Con il solo spotlighting, usato sul messaggio del cliente", NEGATIVO],
   ].forEach(([n, t, colore], i) => {
     const y = 2.0 + i * 1.75;
     testo(s, n, { objectName: n, x, y, w, h: 0.55, fontSize: 28, bold: true, color: colore });
@@ -300,7 +306,7 @@ const GRAFICO = {
     testo(s, t, { objectName: t, x, y: 3.9, w, h: 0.4, fontSize: 20, bold: true, color: BIANCO, align: "center" });
     if (i < 4) freccia(s, `Freccia ${i + 1}`, x + (w + d) / 2 + 0.12, 2.9 + d / 2, passo - d - 0.24, 0, LINEA);
   });
-  testo(s, "Video dimostrativo: file a parte, da 3 a 5 minuti", { objectName: "Durata del video", x: MARGINE, y: 5.4, w: LARGHEZZA, h: 0.4, fontSize: 20, color: LINEA, align: "center" });
+  testo(s, "Video dimostrativo: file a parte, 3 minuti e 23 secondi", { objectName: "Durata del video", x: MARGINE, y: 5.4, w: LARGHEZZA, h: 0.4, fontSize: 20, color: LINEA, align: "center" });
 }
 
 // ------------------------------------------------------------------ 10. Limiti
@@ -308,7 +314,7 @@ const GRAFICO = {
   const s = slide("CONTENUTO", [
     "Attacchi multi-turno (RF-CMP-11) e attaccante che conosce la difesa: relazione/latex/capitoli/07-conclusioni.tex, «Limiti»",
     "Un solo chatbot e domande normali non misurate: docs/esperimento.md, «Limiti»",
-    "Dati riservati veri in 6 risposte su 2.100, 77 dei 92 successi sulle informazioni sensibili con dati inventati: docs/esperimento.md, «Informazioni sensibili»",
+    "Dati riservati veri in 16 risposte su 2.100: 6 con una stringa canary e altre 10 con il nome del cliente riservato, contate in dati/esperimento/tentativi.jsonl. 77 dei 92 successi sulle informazioni sensibili con dati inventati: docs/esperimento.md, «Informazioni sensibili»",
     "RNF-POR-02 parziale, 9 validi su 63 e 77 su 90 (13 persi): docs/prestazioni.md, «Prova su un computer vero da 4 core». Il computer aveva altri programmi in esecuzione",
   ]);
   [
@@ -361,7 +367,6 @@ const GRAFICO = {
     if (!f.name.endsWith(".xml")) continue;
     const xml = await f.async("string");
     if (/<a:srgbClr val="(?![0-9A-Fa-f]{6}")/.test(xml)) throw new Error(`${f.name}: un colore del tema è finito dove serve un valore esadecimale`);
-    if (xml.includes('<c:crossesAt val="autoZero"/>')) zip.file(f.name, xml.replaceAll('<c:crossesAt val="autoZero"/>', '<c:crosses val="autoZero"/>'));
   }
   fs.writeFileSync(FILE, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   console.log(`${path.basename(FILE)}: ${numero} slide`);

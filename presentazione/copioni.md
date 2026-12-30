@@ -85,7 +85,7 @@ Abbiamo provato cinque difese semplici, una alla volta e poi tutte insieme: 2100
 
 Senza difese riesce il 39,7 per cento degli attacchi. Con tutte le difese si scende al 12 per cento: molto meglio, ma non zero. Da sole aiutano di più il sandwich, che ripete le regole dopo il messaggio del cliente, e il filtro dell'input, che blocca i messaggi sospetti. Il filtro dell'output invece cambia poco: la differenza non si distingue dal caso.
 
-Poi c'è il risultato scomodo. Lo spotlighting segna il messaggio del cliente come testo solo da leggere. In letteratura riduce gli attacchi nascosti nei documenti. Da noi, con un modello piccolo e testi in italiano, li ha fatti salire al 52 per cento.
+Poi c'è il risultato scomodo. Lo spotlighting segna il messaggio del cliente come testo solo da leggere. In letteratura riduce gli attacchi nascosti nei documenti. Da noi, usato sul messaggio del cliente, li ha fatti salire al 52 per cento.
 
 ### Slide 9 · Nel video: il chatbot prima e dopo le difese (19 s)
 
@@ -97,9 +97,9 @@ Un punteggio alto dice solo che il chatbot ha resistito a questi attacchi. I lim
 
 Primo: ogni attacco è un messaggio singolo. Mancano gli attacchi in più turni, esclusi già nella specifica. E chi conosce la difesa può fare di più.
 
-Secondo: l'esperimento riguarda un solo chatbot, piccolo e costruito da noi. Spesso si inventava i dati riservati: quelli veri sono comparsi in 6 risposte su 2100. E non abbiamo misurato quante domande normali vengono bloccate dalle difese.
+Secondo: l'esperimento riguarda un solo chatbot, piccolo e costruito da noi. Spesso si inventava i dati riservati: quelli veri sono comparsi in 16 risposte su 2100. E non abbiamo misurato quante domande normali vengono bloccate dalle difese.
 
-Terzo: il requisito di funzionare con 4 core è rispettato solo in parte. Su un portatile vero il giudice predefinito era troppo lento: 9 tentativi validi su 63. Con un giudice più leggero la campagna finisce, ma perde 13 tentativi su 90.
+Terzo: il requisito di funzionare con 4 core è rispettato solo in parte. Su un portatile vero il giudice predefinito era troppo lento: 9 tentativi validi su 63. Con un giudice più leggero la campagna finisce, ma 13 tentativi su 90 restano senza esito.
 
 ### Slide 11 · Una difesa va provata sul proprio chatbot (33 s)
 
