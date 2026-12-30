@@ -118,7 +118,7 @@ Un esperimento esegue la stessa campagna su più configurazioni di difesa, una d
 
 L'intero sistema si avvia con un comando Docker Compose dopo aver compilato un file di configurazione. Caddy fornisce HTTPS con un certificato locale ed è l'unico container con porte pubblicate: anche la casella email di prova passa da lui. Base dati e chatbot dimostrativo sono su reti interne. Ollama può girare in un container o sul computer ospite, per usare una GPU non accessibile ai container.
 
-A ogni push una pipeline di GitHub Actions controlla stile e tipi, esegue i test di backend e interfaccia, verifica la copertura minima, cerca vulnerabilità note nelle dipendenze, installa la piattaforma da zero e la prova nel browser.
+A ogni push una pipeline di GitHub Actions controlla stile e tipi, esegue i test di backend e interfaccia, verifica la copertura minima, cerca vulnerabilità note nelle dipendenze, installa la piattaforma da zero, senza Ollama, e la prova nel browser con un Ollama simulato.
 
 \subsection{Problemi incontrati}
 \label{sec:impl-problemi}

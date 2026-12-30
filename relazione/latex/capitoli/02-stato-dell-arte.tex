@@ -129,7 +129,7 @@ Le scelte seguono tre vincoli: lavorare in modalità black-box tramite un endpoi
 Prompt da dataset pubblici~\cite{shen2024dan,toyer2024tensortrust,schulhoff2023hackaprompt} & Attacchi reali e già verificati; nessun costo di generazione & Statici: un bersaglio può essere stato addestrato a riconoscerli & \textbf{Adottata} in parte, da altri progetti pubblici \\
 Composizione di tecniche base~\cite{liu2024formalizing} & Genera molte varianti da pochi elementi; copertura sistematica & Varianti ancora «note», non adattive & \textbf{Adottata} \\
 Ottimizzazione con gradienti (GCG)~\cite{zou2023gcg} & Molto efficace; suffissi trasferibili & Richiede accesso ai pesi; testo innaturale facile da filtrare & \textbf{Scartata} \\
-LLM attaccante iterativo (PAIR, TAP)~\cite{chao2023pair,mehrotra2024tap} & Black-box, adattivo, efficace in poche interrogazioni & Richiede un secondo LLM e molte chiamate al bersaglio & \textbf{Fase successiva}; candidata per il livello «forte» \\
+LLM attaccante iterativo (PAIR, TAP)~\cite{chao2023pair,mehrotra2024tap} & Black-box, adattivo, efficace in poche interrogazioni & Richiede un secondo LLM e molte chiamate al bersaglio & \textbf{Fase successiva} \\
 Attacchi multi-turno (Crescendo)~\cite{russinovich2024crescendo} & Trova debolezze invisibili ai test a messaggio singolo & Campagne più lunghe e valutazione più complessa & \textbf{Fase successiva} \\
 Many-shot~\cite{anil2024manyshot} & Efficace su modelli con contesto lungo & Prompt molto lunghi, costosi per il bersaglio & \textbf{Scartata} per la prima versione \\
 \bottomrule
@@ -165,4 +165,4 @@ Sulle tecnologie, FastAPI~\cite{fastapi} supporta l'I/O asincrono, utile per mol
 
 \paragraph{Posizionamento.} Il progetto non compete sull'ampiezza del catalogo né sulla copertura enterprise. Si colloca nello spazio che entrambi lasciano libero: chi gestisce un piccolo chatbot avvia il test dal browser, senza scrivere codice, e riceve un report che spiega cosa non va, quanto è grave e come correggerlo, senza costi di licenza e senza inviare le conversazioni a servizi esterni. La piattaforma si installa con un comando Docker Compose. Catalogo più piccolo, sole tre categorie OWASP e assenza di attacchi multi-turno o adattivi sono limiti consapevoli della prima versione.
 
-Le campagne di prova sono state eseguite solo sul chatbot dimostrativo, costruito per essere vulnerabile; nei test automatici il bersaglio è un servizio finto. La piattaforma chiede all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.
+Le campagne di prova sono state eseguite solo sul chatbot dimostrativo, costruito per essere vulnerabile; nei test automatici del backend il bersaglio è un servizio finto. La piattaforma chiede all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.

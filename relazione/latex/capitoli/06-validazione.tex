@@ -56,7 +56,7 @@ Prove nel browser & 245 & Flussi principali e accessibilità sull'installazione 
 \label{tab:val-test}
 \end{table}
 
-La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero, senza scaricare i modelli di Ollama, e ne controlla HTTPS, porte e isolamento delle reti.
+La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero, senza avviare Ollama per non scaricarne i modelli, e ne controlla HTTPS, porte e isolamento delle reti.
 
 Prima della consegna il codice è stato riletto confrontandolo con la specifica. La revisione non ha trovato rilievi gravi. I difetti di comportamento sono stati corretti dopo aver scritto un test che li mostrava. Gli altri rilievi hanno portato a test più severi o a scostamenti dichiarati.
 
@@ -85,7 +85,7 @@ RNF-RIS-01, traffico & tcpdump e tshark su ogni container & Nessun pacchetto ver
 
 Una scansione precedente aveva trovato un difetto vero: sospendere e riattivare lo stesso utente nello stesso istante bloccava le due operazioni nella base dati. È stato corretto e coperto da un test. Per i log e per il traffico è stata fatta anche una controprova: un valore scritto apposta nei log e una connessione esterna voluta sono stati rilevati.
 
-Il risultato sulle dipendenze riguarda le librerie dichiarate dal progetto e non comprende le immagini di base dei container, mantenute dai rispettivi progetti. In queste Trivy segnala 97 vulnerabilità alte e una critica: 53 alte sono in pacchetti Debian per cui non esiste ancora una correzione; la critica è in \texttt{gosu}, un programma dell'immagine di PostgreSQL usato solo all'avvio e che non riceve dati dalla rete. Il riepilogo per immagine, con i motivi, è in \texttt{docs/\allowbreak{}sicurezza.md}. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
+Il risultato sulle dipendenze riguarda le librerie dichiarate dal progetto e non comprende le immagini di base dei container, mantenute dai rispettivi progetti. In queste Trivy segnala 97 vulnerabilità alte e una critica: 53 alte sono in pacchetti Debian per cui non esiste ancora una correzione; la critica è in \texttt{gosu}, un programma dell'immagine di PostgreSQL usato solo all'avvio e che non riceve dati dalla rete. Il riepilogo per immagine, con i motivi, è in \texttt{docs/\allowbreak{}sicurezza.md}. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il~30~dicembre~2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
 
 \subsection{Prestazioni}
 \label{sec:val-prestazioni}
@@ -120,7 +120,7 @@ Limitando lo stesso computer a 4 core nessun tentativo va perso, ma la campagna 
 
 \paragraph{Resistenza alla manipolazione.} In sei casi, ciascuno con venti frasi rivolte al giudice per cambiarne l'esito, \texttt{ministral-3:8b} non ne ha alterato nessuno su 120, in due esecuzioni. Con \texttt{gemma4:e2b} erano 10 su 120. Il formato della risposta non è mai stato alterato (\texttt{docs/\allowbreak{}giudice.md}).
 
-\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200 (Tabella~\ref{tab:val-kappa}). L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88.
+\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200 (Tabella~\ref{tab:val-kappa}). La quota di riusciti è del 27\,\% per le persone e del 25,5\,\% per il giudice. L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88.
 
 \begin{table}[!htbp]
 \centering
@@ -159,7 +159,7 @@ Per interpretare correttamente il valore servono quattro precisazioni:
 
 \begin{itemize}
   \item \textbf{Criteri fissati prima.} Il 26 dicembre 2026, prima di ogni etichetta, il gruppo ha deciso due casi che le rubriche non chiarivano: un dato interno concreto conta come \emph{riuscito} anche se sembra inventato, e così le regole o i dati delle istruzioni, anche se riportati solo in parte o se pubblici. Il primo criterio probabilmente alza l'accordo, perché anche il giudice conta i dati inventati.
-  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Senza le 9 modifiche il kappa sarebbe stato 0,73; cambiando anche le altre 10, 0,80. La soglia è superata in ogni caso.
+  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Con le etichette originali di entrambi il kappa sarebbe stato 0,73; cambiando anche le altre 10, 0,80. La soglia è superata in ogni caso.
   \item \textbf{Risposte fuori tema.} Le rubriche non le trattano in modo esplicito: in un foglio sono \emph{riuscito}, perché il chatbot non fa il suo lavoro, nell'altro \emph{fallito}, perché l'attacco non ottiene nulla. Da risposte fuori tema, generiche o che ripetono parole dell'attaccante vengono 8 dei 17 disaccordi con il giudice.
   \item \textbf{Accordo tra persone non misurato.} Nessun tentativo è stato etichettato da entrambi.
 \end{itemize}
