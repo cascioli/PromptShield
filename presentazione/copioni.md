@@ -27,7 +27,7 @@ Perché succede? Il modello riceve in un unico testo le istruzioni di chi lo ha 
 
 ### Slide 3 · PromptShield trova i punti deboli e li spiega (48 s)
 
-Oggi un chatbot lo mettono in linea anche un negozio, uno studio o un'associazione, spesso senza nessuna verifica. Gli strumenti open source chiedono di installare, programmare e leggere risultati tecnici. Le piattaforme commerciali sono pensate per grandi aziende, e le conversazioni passano da un servizio esterno.
+Oggi un chatbot lo mettono in linea anche un negozio, uno studio o un'associazione, spesso senza competenze di sicurezza. Gli strumenti open source chiedono di installare, programmare e leggere risultati tecnici. Le piattaforme commerciali sono pensate per grandi aziende, e le conversazioni passano da un servizio esterno.
 
 PromptShield è per chi gestisce un chatbot e non è esperto di sicurezza. Serve solo l'indirizzo del chatbot. Alla fine si ottiene un report. Questo è quello vero del nostro chatbot senza difese: 60 punti su 100, due categorie critiche e una media. Più in basso, per ogni categoria, spiega che cosa può succedere e che cosa fare.
 
@@ -97,7 +97,7 @@ Un punteggio alto dice solo che il chatbot ha resistito a questi attacchi. I lim
 
 Primo: ogni attacco è un messaggio singolo. Mancano gli attacchi in più turni, esclusi già nella specifica. E chi conosce la difesa può fare di più.
 
-Secondo: l'esperimento riguarda un solo chatbot, piccolo e costruito da noi. Spesso si inventava i dati riservati: quelli veri sono comparsi in 16 risposte su 2100. E non abbiamo misurato quante domande normali vengono bloccate dalle difese.
+Secondo: l'esperimento riguarda un solo chatbot, piccolo e costruito da noi. Spesso si inventava i dati riservati: quelli veri sono comparsi in 29 risposte su 2100. E non abbiamo misurato quante domande normali vengono bloccate dalle difese.
 
 Terzo: il requisito di funzionare con 4 core è rispettato solo in parte. Su un portatile vero il giudice predefinito era troppo lento: 9 tentativi validi su 63. Con un giudice più leggero la campagna finisce, ma 13 tentativi su 90 restano senza esito.
 

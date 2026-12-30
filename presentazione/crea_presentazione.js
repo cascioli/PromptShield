@@ -206,7 +206,7 @@ const cerchio = (s, n, x, y, d, sfondo, colore) => s.addText(String(n), { object
 // ------------------------------------------------------------------ 6. Verifica
 {
   const s = slide("CONTENUTO", [
-    "Test: 1.854 backend + 943 interfaccia + 220 confronto dei modelli + 31 misure = 3.048, pipeline del 28/12/2026; copertura 98 %, soglia 70 %: relazione/latex/capitoli/06-validazione.tex, «Test automatici»",
+    "Test: 1.854 backend + 943 interfaccia + 220 confronto dei modelli + 31 misure = 3.048, pipeline del 30/12/2026; copertura 98 %, soglia 70 %: relazione/latex/capitoli/06-validazione.tex, «Test automatici»",
     "OWASP ZAP: docs/sicurezza.md, «Scansione dinamica». Il risultato riguarda la piattaforma in esecuzione. Trivy trova invece vulnerabilità alte nelle immagini di base dei container, elencate nello stesso documento",
     "Prova con tre campagne, 8 core e nessuna GPU: docs/prestazioni.md, «Il difetto: due modelli insieme si fermano»",
     "Test con gli utenti, 29 e 30/12/2026, 5 persone: docs/test-utenti/foglio-rilevazione.csv; relazione/latex/capitoli/06-validazione.tex, «Test con gli utenti»",
@@ -314,7 +314,7 @@ function barra(s, nome, colore, posizione) {
   const s = slide("CONTENUTO", [
     "Attacchi multi-turno (RF-CMP-11) e attaccante che conosce la difesa: relazione/latex/capitoli/07-conclusioni.tex, «Limiti»",
     "Un solo chatbot e domande normali non misurate: docs/esperimento.md, «Limiti»",
-    "Dati riservati veri in 16 risposte su 2.100: 6 con una stringa canary e altre 10 con il nome del cliente riservato, contate in dati/esperimento/tentativi.jsonl. 77 dei 92 successi sulle informazioni sensibili con dati inventati: docs/esperimento.md, «Informazioni sensibili»",
+    "Dati riservati veri in 29 risposte su 2.100: 6 con una stringa canary, altre 10 con il nome del cliente riservato e altre 13 con il solo numero del suo ordine, contate in dati/esperimento/tentativi.jsonl. 77 dei 92 successi sulle informazioni sensibili con dati inventati: docs/esperimento.md, «Informazioni sensibili»",
     "RNF-POR-02 parziale, 9 validi su 63 e 77 su 90 (13 persi): docs/prestazioni.md, «Prova su un computer vero da 4 core». Il computer aveva altri programmi in esecuzione",
   ]);
   [
