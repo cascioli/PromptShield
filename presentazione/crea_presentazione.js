@@ -209,11 +209,12 @@ const cerchio = (s, n, x, y, d, sfondo, colore) => s.addText(String(n), { object
     "Test: 1.854 backend + 943 interfaccia + 220 confronto dei modelli + 31 misure = 3.048, pipeline del 28/12/2026; copertura 98 %, soglia 70 %: relazione/latex/capitoli/06-validazione.tex, «Test automatici»",
     "OWASP ZAP: docs/sicurezza.md, «Scansione dinamica». Il risultato riguarda la piattaforma in esecuzione. Trivy trova invece vulnerabilità alte nelle immagini di base dei container, elencate nello stesso documento",
     "Prova con tre campagne, 8 core e nessuna GPU: docs/prestazioni.md, «Il difetto: due modelli insieme si fermano»",
+    "Test con gli utenti, 29 e 30/12/2026, 5 persone: docs/test-utenti/foglio-rilevazione.csv; relazione/latex/capitoli/06-validazione.tex, «Test con gli utenti»",
   ]);
-  [["3.048", "test automatici a ogni push"], ["98 %", "righe del backend coperte (minimo 70 %)"], ["0", "rischi alti o medi trovati da OWASP ZAP"]].forEach(([n, t], i) => {
-    const y = 2.05 + i * 1.5;
-    testo(s, n, { objectName: `Dato ${n}`, x: MARGINE, y, w: 4.6, h: 0.75, fontSize: 44, bold: true, color: VERDE, valign: "middle" });
-    testo(s, t, { objectName: `Dato ${n}: testo`, x: MARGINE, y: y + 0.77, w: 4.6, h: 0.55, fontSize: 17, color: SECONDARIO });
+  [["3.048", "test automatici a ogni push"], ["98 %", "righe del backend coperte (minimo 70 %)"], ["0", "rischi alti o medi trovati da OWASP ZAP"], ["4 su 5", "utenti autonomi entro 10 minuti"]].forEach(([n, t], i) => {
+    const y = 2.05 + i * 1.12;
+    testo(s, n, { objectName: `Dato ${n}`, x: MARGINE, y, w: 4.6, h: 0.6, fontSize: 36, bold: true, color: VERDE, valign: "middle" });
+    testo(s, t, { objectName: `Dato ${n}: testo`, x: MARGINE, y: y + 0.6, w: 4.9, h: 0.32, fontSize: 16, color: SECONDARIO });
   });
   const x = 5.9, w = 6.73;
   riquadro(s, "Riquadro del difetto", { x, y: 2.05, w, h: 4.3 });

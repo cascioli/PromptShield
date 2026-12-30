@@ -25,6 +25,16 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 - RNF-USA-03: si calcola il punteggio SUS di ogni partecipante (vedi `questionario-sus.md`), poi la media.
 - Il numero effettivo di partecipanti va riportato nella relazione finale, insieme ai dati anonimi. Se le sessioni sono meno di 5, le soglie "4 su 5" vanno riportate come tali, senza arrotondare.
 
+## Risultati
+
+Sessioni del 29 e 30 dicembre 2026, 5 partecipanti. I dati sono in `foglio-rilevazione.csv`.
+
+| Requisito | Risultato | Soglia | Esito |
+| --- | --- | --- | --- |
+| RNF-USA-01 | 4 su 5 (P3: 12 minuti e un aiuto) | 4 su 5 | Superato |
+| RNF-USA-02 | 4 su 5 (P3: categoria sbagliata) | 4 su 5 | Superato |
+| RNF-USA-03 | media 75,5 (da 52,5 a 90) | 68 | Superato |
+
 ## Partecipanti
 
 - Maggiorenni.

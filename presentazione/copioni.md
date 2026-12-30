@@ -5,9 +5,9 @@ Presentazione: [32_Presentazione_Cascioli_PromptShield.pptx](32_Presentazione_Ca
 | Chi parla | Slide | Tempo |
 | --- | --- | --- |
 | Simone Cascioli | 1-4 | 2 min 50 s |
-| Alessandro Blandamura | 5-7 | 2 min 49 s |
+| Alessandro Blandamura | 5-7 | 3 min 13 s |
 | Gianluca Audiello | 8-11 | 2 min 48 s |
-| **Totale** | | **8 min 27 s** |
+| **Totale** | | **8 min 51 s** |
 
 - I tempi sono calcolati a 130 parole al minuto, con i numeri contati come si leggono. Il resto dei 10 minuti serve per i passaggi da una persona all'altra e per le pause.
 - **Il video dimostrativo è separato**: [32_Video-Demo_Cascioli_PromptShield.mp4](32_Video-Demo_Cascioli_PromptShield.mp4) dura 3 minuti e 23 secondi, è senza audio e con le didascalie, non è dentro il file PowerPoint e non è contato nei 10 minuti. La slide 9 lo annuncia soltanto.
@@ -55,7 +55,7 @@ L'interfaccia è in React, e Caddy fornisce HTTPS. Il backend, in FastAPI, conti
 
 Lo abbiamo controllato registrando il traffico di ogni container durante una campagna sul chatbot dimostrativo, che è interno: nessun pacchetto è andato a indirizzi esterni.
 
-### Slide 6 · Un difetto è uscito solo sotto carico (49 s)
+### Slide 6 · Un difetto è uscito solo sotto carico (73 s)
 
 I test automatici sono ricavati dai requisiti, non dal codice. Sono più di 3000 e ripartono a ogni push. Nel backend coprono il 98 per cento delle righe: il requisito chiedeva il 70. La scansione della piattaforma con OWASP ZAP non ha trovato rischi alti o medi.
 
@@ -63,7 +63,7 @@ Però i test automatici non bastano. Con tre campagne insieme e senza scheda gra
 
 Ora la piattaforma fa lavorare un modello alla volta. Nella stessa prova i tentativi validi sono diventati 126 su 126.
 
-> Da aggiungere qui, solo quando ci sarà: il risultato dei test con gli utenti (#25).
+Infine l'hanno provata cinque persone esterne al gruppo. Quattro su cinque hanno avviato la prima campagna da sole, entro dieci minuti. Quattro su cinque hanno anche indicato la categoria più grave e una correzione giusta. Il punteggio di usabilità, il SUS, è 75,5 su 100: il requisito chiedeva almeno 68.
 
 ### Slide 7 · Il giudice è affidabile, meno sui dati sensibili (69 s)
 

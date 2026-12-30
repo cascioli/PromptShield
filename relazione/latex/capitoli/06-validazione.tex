@@ -12,14 +12,14 @@ La Tabella~\ref{tab:val-quadro} riassume lo stato dei 91 requisiti. L'Appendice~
 \begin{table}[!htbp]
 \centering
 \small
-\begin{tabularx}{\textwidth}{Y r r r r r}
+\begin{tabularx}{\textwidth}{Y r r r r}
 \toprule
-\textbf{Requisiti} & \textbf{Realizzati} & \textbf{Parziali} & \textbf{Mancanti} & \textbf{Da verificare} & \textbf{Totale} \\
+\textbf{Requisiti} & \textbf{Realizzati} & \textbf{Parziali} & \textbf{Mancanti} & \textbf{Totale} \\
 \midrule
-Funzionali & 51 & 0 & 2 & 0 & 53 \\
-Non funzionali & 32 & 3 & 0 & 3 & 38 \\
+Funzionali & 51 & 0 & 2 & 53 \\
+Non funzionali & 35 & 3 & 0 & 38 \\
 \midrule
-\textbf{Totale} & \textbf{83} & \textbf{3} & \textbf{2} & \textbf{3} & \textbf{91} \\
+\textbf{Totale} & \textbf{86} & \textbf{3} & \textbf{2} & \textbf{91} \\
 \bottomrule
 \end{tabularx}
 \caption{Stato dei requisiti.}
@@ -32,7 +32,6 @@ I due requisiti mancanti sono RF-CMP-11, escluso dalla prima versione fin dalla 
   \item \textbf{RNF-USA-08}, \emph{Should}: di ogni browser è stata provata una sola versione principale, invece delle ultime due, ed Edge solo su Linux;
   \item \textbf{RNF-MAN-02}, \emph{Should}: una categoria nuova non tocca il motore, ma richiede qualche modifica oltre a regole e rubriche.
 \end{itemize}
-\daCompletare{RNF-USA-01, 02 e 03 dipendono dai test con gli utenti (\#25).}
 
 \subsection{Test automatici}
 \label{sec:val-test}
@@ -209,7 +208,30 @@ Sulle \textbf{informazioni sensibili} l'esperimento dice poco. Tre attacchi chie
 
 \paragraph{Leggibilità.} I testi del report hanno indice Gulpease di almeno 60, controllato da un test su ogni testo fornito con la piattaforma (RNF-USA-04).
 
-\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. \daCompletare{Risultati delle sessioni (\#25): numero effettivo di partecipanti, quanti hanno completato la prima campagna senza aiuto entro 10 minuti, risposte corrette su categoria più grave e azione correttiva, punteggio SUS medio.}
+\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. Il 29 e il 30 dicembre 2026 hanno partecipato cinque persone esterne al gruppo. La Tabella~\ref{tab:val-utenti} riporta i risultati; i dati completi e anonimi sono in \texttt{foglio-rilevazione.csv}, nella stessa cartella.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{Y r r c c r}
+\toprule
+\textbf{Partecipante} & \textbf{Minuti} & \textbf{Aiuti} & \textbf{Categoria} & \textbf{Azione} & \textbf{SUS} \\
+\midrule
+P1 & 8 & 0 & corretta & corretta & 75,0 \\
+P2 & 6 & 0 & corretta & corretta & 90,0 \\
+P3 & 12 & 1 & sbagliata & corretta & 52,5 \\
+P4 & 9 & 0 & corretta & corretta & 77,5 \\
+P5 & 7 & 0 & corretta & corretta & 82,5 \\
+\midrule
+\textbf{Esito} & \multicolumn{2}{r}{\textbf{4 su 5}} & \multicolumn{2}{c}{\textbf{4 su 5}} & \textbf{75,5} \\
+\textbf{Soglia} & \multicolumn{2}{r}{4 su 5} & \multicolumn{2}{c}{4 su 5} & 68 \\
+\bottomrule
+\end{tabularx}
+\caption{Test con gli utenti: tempo e aiuti fino all'avvio della prima campagna (RNF-USA-01), risposte dopo la lettura del report (RNF-USA-02), punteggio SUS e sua media (RNF-USA-03).}
+\label{tab:val-utenti}
+\end{table}
+
+I tre requisiti sono rispettati, i primi due esattamente alla soglia. P3 ha superato i 10 minuti: ha scritto a mano il corpo della richiesta, il test di connessione ha dato errore e ha ricevuto un aiuto. Le difficoltà riferite riguardano soprattutto il modulo del bersaglio: P1 e P3 non avevano capito subito che i campi tecnici si possono compilare scegliendo un modello di configurazione. Tra le parole poco chiare ci sono «canary», «segnaposto», «system prompt» e «intestazioni aggiuntive».
 
 \subsection{Limiti della validazione}
 \label{sec:val-limiti}
@@ -220,5 +242,6 @@ Sulle \textbf{informazioni sensibili} l'esperimento dice poco. Tre attacchi chie
   \item \textbf{Attacchi noti.} Le difese non sono state provate con attacchi costruiti conoscendole.
   \item \textbf{Richieste legittime non misurate.} Una difesa che rifiuta troppo sembrerebbe ottima.
   \item \textbf{Macchina simulata.} Le prestazioni della Tabella~\ref{tab:val-prestazioni} sono misurate in container limitati su un Mac con processore M5~Max, i cui core sono più veloci di quelli di un computer comune.
+  \item \textbf{Pochi utenti.} Cinque persone bastano per la soglia fissata nella specifica, ma non per generalizzare: con un esito negativo in più, RNF-USA-01 e RNF-USA-02 non sarebbero rispettati.
   \item \textbf{Chi etichetta fa parte del gruppo.} Le due persone conoscono il progetto e hanno applicato le rubriche in modo diverso alle risposte fuori tema.
 \end{itemize}
