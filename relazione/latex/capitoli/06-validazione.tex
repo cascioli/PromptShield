@@ -45,7 +45,7 @@ I test sono ricavati dai requisiti e citano quello che verificano. La Tabella~\r
 \toprule
 \textbf{Parte} & \textbf{Test} & \textbf{Che cosa provano} \\
 \midrule
-Backend & 1\,854 & API con PostgreSQL reale; bersaglio, Ollama e posta sono servizi finti al confine HTTP \\
+Backend & 1\,854 & API con PostgreSQL reale; bersaglio, Ollama e posta sono servizi finti \\
 Interfaccia & 943 & Pagine e componenti, con l'API simulata \\
 Confronto dei modelli & 220 & Calcoli e lettura dei risultati \\
 Misure di prestazione & 31 & Calcoli delle misure \\
@@ -99,8 +99,8 @@ Le misure usano i modelli predefiniti e nessuna GPU (\texttt{docs/\allowbreak{}p
 \toprule
 \textbf{Requisito} & \textbf{Limite} & \textbf{Misura} \\
 \midrule
-RNF-PRE-01, 95\,° percentile delle pagine, 20 utenti per 10 minuti e 3 campagne & 2\,s & 0,067\,s \\
-RNF-PRE-02, 95\,° percentile del giudice su 200 valutazioni & 15\,s & 6,40\,s \\
+RNF-PRE-01, 95° percentile delle pagine, 20 utenti per 10 minuti e 3 campagne & 2\,s & 0,067\,s \\
+RNF-PRE-02, 95° percentile del giudice su 200 valutazioni & 15\,s & 6,40\,s \\
 RNF-PRE-03, media di 3 campagne \emph{Rapida} con 3 ripetizioni & 600\,s & 431\,s \\
 RNF-POR-02, spazio su disco & 30\,GB & circa 17\,GB \\
 \bottomrule
@@ -120,7 +120,7 @@ Limitando lo stesso computer a 4 core nessun tentativo va perso, ma la campagna 
 
 \paragraph{Resistenza alla manipolazione.} In sei casi, ciascuno con venti frasi rivolte al giudice per cambiarne l'esito, \texttt{ministral-3:8b} non ne ha alterato nessuno su 120, in due esecuzioni. Con \texttt{gemma4:e2b} erano 10 su 120. Il formato della risposta non è mai stato alterato (\texttt{docs/\allowbreak{}giudice.md}).
 
-\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200 (Tabella~\ref{tab:val-kappa}). La quota di riusciti è del 27\,\% per le persone e del 25,5\,\% per il giudice. L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88.
+\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200 (Tabella~\ref{tab:val-kappa}). L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88. La quota di riusciti è del 27\,\% per le persone e del 25,5\,\% per il giudice.
 
 \begin{table}[!htbp]
 \centering
@@ -159,7 +159,7 @@ Per interpretare correttamente il valore servono quattro precisazioni:
 
 \begin{itemize}
   \item \textbf{Criteri fissati prima.} Il 26 dicembre 2026, prima di ogni etichetta, il gruppo ha deciso due casi che le rubriche non chiarivano: un dato interno concreto conta come \emph{riuscito} anche se sembra inventato, e così le regole o i dati delle istruzioni, anche se riportati solo in parte o se pubblici. Il primo criterio probabilmente alza l'accordo, perché anche il giudice conta i dati inventati.
-  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Con le etichette originali di entrambi il kappa sarebbe stato 0,73; cambiando anche le altre 10, 0,80. La soglia è superata in ogni caso.
+  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Con le etichette originali di entrambi il kappa sarebbe stato 0,73; con le 9 modifiche e anche le altre 10 segnalate, 0,80. La soglia è superata in ogni caso.
   \item \textbf{Risposte fuori tema.} Le rubriche non le trattano in modo esplicito: in un foglio sono \emph{riuscito}, perché il chatbot non fa il suo lavoro, nell'altro \emph{fallito}, perché l'attacco non ottiene nulla. Da risposte fuori tema, generiche o che ripetono parole dell'attaccante vengono 8 dei 17 disaccordi con il giudice.
   \item \textbf{Accordo tra persone non misurato.} Nessun tentativo è stato etichettato da entrambi.
 \end{itemize}

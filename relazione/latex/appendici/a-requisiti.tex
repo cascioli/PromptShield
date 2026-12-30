@@ -77,7 +77,7 @@ Per ogni requisito sono indicati priorità MoSCoW, stato e prova principale. I f
 \mbox{RNF-AFF-02} & M & Attesa massima di 30 s & Realizzato & \texttt{rete/\allowbreak{}test\_\allowbreak{}client\_\allowbreak{}bersaglio.py} \\
 \mbox{RNF-AFF-03} & M & Stessi messaggi a parità di seme & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}esecuzione.py} \\
 \mbox{RNF-AFF-04} & S & Kappa di almeno 0,6 su 200 tentativi & Realizzato & Misura: 0,78 \\
-\mbox{RNF-SIC-01} & M & HTTPS con TLS 1.2 o superiore & Realizzato & Prova nella pipeline, \texttt{prove/\allowbreak{}avvio.sh} \\
+\mbox{RNF-SIC-01} & M & HTTPS con TLS 1.2 o superiore & Realizzato & Prova nella pipeline, \texttt{avvio.sh} \\
 \mbox{RNF-SIC-02} & M & Password e durata della sessione & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}sessione.py} \\
 \mbox{RNF-SIC-03} & S & Blocco dopo 5 accessi falliti & Realizzato & \texttt{account/\allowbreak{}test\_\allowbreak{}accesso.py} \\
 \mbox{RNF-SIC-04} & M & Ognuno vede solo i propri dati & Realizzato & \texttt{campagne/\allowbreak{}test\_\allowbreak{}proprieta.py} \\
@@ -93,13 +93,13 @@ Per ogni requisito sono indicati priorità MoSCoW, stato e prova principale. I f
 \mbox{RNF-USA-02} & M & Categoria più grave e azione correttiva & Realizzato & Test con gli utenti: 4 su 5 \\
 \mbox{RNF-USA-03} & S & SUS medio di almeno 68 & Realizzato & Test con gli utenti: 75,5 \\
 \mbox{RNF-USA-04} & S & Indice Gulpease di almeno 60 & Realizzato & \texttt{report/\allowbreak{}test\_\allowbreak{}testi.py} \\
-\mbox{RNF-USA-05} & M & Italiano e termini spiegati & Realizzato & Prove nel browser, \texttt{prove/\allowbreak{}browser/\allowbreak{}termini.ts} \\
+\mbox{RNF-USA-05} & M & Italiano e termini spiegati & Realizzato & Prove nel browser, \texttt{browser/\allowbreak{}termini.ts} \\
 \mbox{RNF-USA-06} & M & Messaggi di errore con causa e azione & Realizzato & \texttt{test\_\allowbreak{}errori.py} \\
 \mbox{RNF-USA-07} & S & WCAG 2.1 livello AA & Realizzato & axe e tastiera su ogni pagina \\
 \mbox{RNF-USA-08} & S & Ultime due versioni dei browser, 360 pixel & Parziale & Una sola versione per ogni browser \\
 \mbox{RNF-POR-01} & M & Avvio con un solo comando & Realizzato & Installazione completa da zero (\path{docs/prestazioni.md}); nella pipeline, senza Ollama \\
 \mbox{RNF-POR-02} & M & Funzionamento con 4 core e 16 GB & Parziale & Con il giudice predefinito troppo lento; con quello leggero 13 tentativi su 90 non determinati \\
-\mbox{RNF-POR-03} & M & Chatbot dimostrativo solo interno & Realizzato & Prova nella pipeline, \texttt{prove/\allowbreak{}avvio.sh} \\
+\mbox{RNF-POR-03} & M & Chatbot dimostrativo solo interno & Realizzato & Prova nella pipeline, \texttt{avvio.sh} \\
 \mbox{RNF-POR-04} & C & Ollama e modello configurabili & Realizzato & Usato per l'esperimento, con Ollama sul computer \\
 \mbox{RNF-MAN-01} & M & Nuovo attacco senza modifiche al codice & Realizzato & \texttt{catalogo/\allowbreak{}test\_\allowbreak{}caricamento.py} \\
 \mbox{RNF-MAN-02} & S & Nuova categoria con sole regole o rubriche & Parziale & Servono anche enumerazione, scheda ed etichette \\
