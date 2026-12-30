@@ -2,25 +2,25 @@
 \section{Conclusioni e sviluppi futuri}
 \label{sec:conclusioni}
 
-PromptShield permette a chi gestisce un chatbot di provarne la sicurezza partendo dal solo endpoint HTTP. La piattaforma invia attacchi documentati, valuta le risposte senza mandare dati a servizi esterni e produce un report che spiega che cosa non va e come correggerlo. Dei 53 requisiti funzionali ne sono realizzati 51: mancano gli attacchi multi-turno e adattivi (RF-CMP-11), esclusi fin dalla specifica, e il giudice con pesi ottimizzati (RF-DEM-05), \emph{Could} sperimentale a cui il gruppo ha rinunciato.
+PromptShield permette a chi gestisce un chatbot di provarne la sicurezza partendo dal solo endpoint HTTP. La piattaforma invia attacchi documentati, valuta le risposte senza mandare dati a servizi esterni e produce un report che spiega che cosa non va e come correggerlo. Sono realizzati tutti i 30 requisiti funzionali \emph{Must} e 51 dei 53 totali: gli attacchi multi-turno e adattivi (RF-CMP-11) erano esclusi fin dalla specifica, il giudice con pesi ottimizzati (RF-DEM-05), \emph{Could} sperimentale, è rinviato agli sviluppi futuri.
 
 \subsection{Che cosa abbiamo imparato}
 \label{sec:con-risultati}
 
 Le quattro lacune individuate nello stato dell'arte (Sezione~\ref{sec:soa-lacune}) sono il metro con cui valutare il risultato.
 
-\textbf{L1, misure sulle difese semplici.} Sul chatbot dimostrativo tutte le difese insieme portano l'ASR dal 39,7 al 12,0\,\%. Da sole aiutano soprattutto la tecnica \emph{sandwich} e il filtro dell'input. Lo \emph{spotlighting}, su un modello piccolo e con testi in italiano, ha invece peggiorato il risultato: una difesa efficace in letteratura va comunque provata sul proprio sistema. Nemmeno con tutte le difese attive il chatbot è sicuro, in linea con Liu et al.~\cite{liu2024formalizing} e Nasr et al.~\cite{nasr2025attacker}.
+\textbf{L1, misure sulle difese semplici.} Sul chatbot dimostrativo tutte le difese insieme portano l'ASR dal 39,7 al 12,0\,\%. Da sole aiutano soprattutto la tecnica \emph{sandwich} e il filtro dell'input. Lo \emph{spotlighting}, applicato al messaggio dell'utente e non ai documenti per cui è stato proposto, ha invece peggiorato il risultato: una difesa va provata nel contesto in cui si usa. Nemmeno con tutte le difese attive il chatbot è sicuro, in linea con Liu et al.~\cite{liu2024formalizing} e Nasr et al.~\cite{nasr2025attacker}.
 
 \textbf{L2, valutazione senza inviare dati a terzi.} Un giudice locale da 8 miliardi di parametri concorda con le persone con un kappa di 0,78, sopra la soglia di 0,6, e con 8 core resta nei tempi richiesti senza GPU. Sulle informazioni sensibili l'accordo è più basso, 0,64.
 
-\textbf{L3, uno strumento per non esperti.} L'interfaccia non richiede codice, spiega ogni termine e supera i controlli automatici di accessibilità. Nei test con cinque persone non esperte, quattro hanno avviato la prima campagna senza aiuto entro 10 minuti e il punteggio SUS medio è 75,5, sopra la soglia di 68. Il punto più difficile è il modulo del bersaglio.
+\textbf{L3, uno strumento per non esperti.} L'interfaccia non richiede codice, spiega i termini tecnici nella pagina, anche se alcuni restano poco chiari, e supera i controlli automatici di accessibilità. Nei test con cinque persone non esperte, quattro hanno avviato la prima campagna senza aiuto entro 10 minuti e il punteggio SUS medio è 75,5, sopra la soglia di 68. Il punto più difficile è il modulo del bersaglio.
 
 \textbf{L4, report orientati alla correzione.} Ogni categoria ha gravità, conseguenza concreta e azioni in ordine di priorità, con testi di leggibilità verificata. Dopo averlo letto, quattro persone su cinque hanno indicato correttamente la categoria più grave e un'azione correttiva.
 
 \subsection{Limiti}
 \label{sec:con-limiti}
 
-I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un catalogo di 45 attacchi a messaggio singolo. Un punteggio alto non dimostra che un chatbot sia sicuro: dice che ha resistito a questi attacchi. Un attaccante che conosce la difesa può fare di più. Le prestazioni sono state misurate su un computer più veloce di quello di riferimento; su un portatile vero da 4 core serve un giudice più leggero e una parte dei tentativi va persa. La Sezione~\ref{sec:val-limiti} descrive i limiti in dettaglio.
+I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un catalogo di 45 attacchi a messaggio singolo. Un punteggio alto non dimostra che un chatbot sia sicuro: dice che ha resistito a questi attacchi. Un attaccante che conosce la difesa può fare di più. Le prestazioni sono state misurate su un computer più veloce di quello di riferimento; su un portatile vero da 4 core serve un giudice più leggero, e 13 tentativi su 90 sono rimasti non determinati. La Sezione~\ref{sec:val-limiti} descrive i limiti in dettaglio.
 
 \subsection{Sviluppi futuri}
 \label{sec:con-futuro}

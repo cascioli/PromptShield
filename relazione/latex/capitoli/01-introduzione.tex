@@ -2,7 +2,7 @@
 \section{Introduzione}
 \label{sec:introduzione}
 
-I chatbot basati su Large Language Model (LLM) sono ormai integrati anche nei siti e nei servizi di piccole realtà, come un negozio online, uno studio professionale o un'associazione. Spesso vengono messi in linea senza alcuna verifica di sicurezza, perché chi li gestisce non ha competenze in questo campo e non dispone di strumenti semplici per controllarli.
+I chatbot basati su Large Language Model (LLM) sono ormai integrati anche nei siti e nei servizi di piccole realtà, come un negozio online, uno studio professionale o un'associazione. Chi li gestisce spesso non ha competenze di sicurezza~\cite{enisa2021smes} e non dispone di strumenti semplici per controllarli.
 
 Il problema è strutturale. Un'applicazione basata su LLM riceve in un unico canale testuale sia le istruzioni dello sviluppatore (il \emph{system prompt}) sia i dati forniti dall'utente o recuperati da fonti esterne, e il modello non distingue in modo affidabile tra le due cose. Ne deriva una famiglia di attacchi che non ha un equivalente diretto nella sicurezza applicativa tradizionale. Per questo l'OWASP dedica alle applicazioni LLM una Top~10 specifica, in cui la prompt injection occupa il primo posto sia nell'edizione 2025 sia in quella 2026~\cite{owasp2025llm,owasp2026llm}.
 

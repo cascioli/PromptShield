@@ -19,6 +19,7 @@
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usepackage{needspace}
+\usepackage[section]{placeins}
 \usepackage{etoolbox}
 \pretocmd{\subsection}{\needspace{9\baselineskip}}{}{}
 \usepackage{tikz}
@@ -30,6 +31,11 @@
 \renewcommand{\arraystretch}{1.2}
 \setlength{\parskip}{3pt}
 \setlength{\emergencystretch}{3em}
+% Tabelle e figure alte restano insieme al testo invece di occupare una pagina da sole
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
 
 % ------------------------------------------------------------------ Frontespizio
 \title{%

@@ -2,7 +2,7 @@
 \section{Validazione}
 \label{sec:validazione}
 
-Questo capitolo riporta le prove svolte e i loro risultati. Le soglie sono quelle fissate nella specifica prima della realizzazione, e i numeri vengono solo da misure eseguite. Per ognuno è indicato il documento del repository con i dettagli e i comandi per ripeterlo.
+Questo capitolo riporta le prove svolte e i loro risultati. Le soglie sono quelle fissate nella specifica prima della realizzazione. I documenti del repository indicati nel testo riportano i dettagli e, per le misure automatiche, i comandi per ripeterle.
 
 \subsection{Quadro dei requisiti}
 \label{sec:val-quadro}
@@ -14,7 +14,7 @@ La Tabella~\ref{tab:val-quadro} riassume lo stato dei 91 requisiti. L'Appendice~
 \small
 \begin{tabularx}{\textwidth}{Y r r r r}
 \toprule
-\textbf{Requisiti} & \textbf{Realizzati} & \textbf{Parziali} & \textbf{Mancanti} & \textbf{Totale} \\
+\textbf{Requisiti} & \textbf{Realizzati} & \textbf{Parziali} & \textbf{Non realizzati} & \textbf{Totale} \\
 \midrule
 Funzionali & 51 & 0 & 2 & 53 \\
 Non funzionali & 35 & 3 & 0 & 38 \\
@@ -26,9 +26,9 @@ Non funzionali & 35 & 3 & 0 & 38 \\
 \label{tab:val-quadro}
 \end{table}
 
-I due requisiti mancanti sono RF-CMP-11, escluso dalla prima versione fin dalla specifica, e RF-DEM-05, \emph{Could}. Quelli parziali sono tre:
+Tutti i 30 requisiti funzionali \emph{Must} sono realizzati. I due non realizzati sono RF-CMP-11, che la specifica esclude dalla prima versione (\emph{Won't}), e RF-DEM-05, \emph{Could}, rinviato agli sviluppi futuri. Quelli parziali sono tre:
 \begin{itemize}
-  \item \textbf{RNF-POR-02}, \emph{Must}: su un computer vero con 4 core e 16\,GB la piattaforma si installa e funziona, ma perde una parte dei tentativi perché il giudice è troppo lento (Sezione~\ref{sec:val-prestazioni});
+  \item \textbf{RNF-POR-02}, \emph{Must}: su un computer vero con 4 core e 16\,GB la piattaforma si installa, ma il giudice predefinito è troppo lento; con quello leggero la campagna si conclude, con 13 tentativi su 90 non determinati (Sezione~\ref{sec:val-prestazioni});
   \item \textbf{RNF-USA-08}, \emph{Should}: di ogni browser è stata provata una sola versione principale, invece delle ultime due, ed Edge solo su Linux;
   \item \textbf{RNF-MAN-02}, \emph{Should}: una categoria nuova non tocca il motore, ma richiede qualche modifica oltre a regole e rubriche.
 \end{itemize}
@@ -36,7 +36,7 @@ I due requisiti mancanti sono RF-CMP-11, escluso dalla prima versione fin dalla 
 \subsection{Test automatici}
 \label{sec:val-test}
 
-I test sono ricavati dai requisiti e citano quello che verificano. La Tabella~\ref{tab:val-test} riporta l'esecuzione della pipeline del 28 dicembre 2026 sul commit \texttt{dda6e24}, conclusa senza errori.
+I test sono ricavati dai requisiti e citano quello che verificano. La Tabella~\ref{tab:val-test} riporta l'esecuzione della pipeline del 30 dicembre 2026 sul commit \texttt{3ea4dc1}, conclusa senza errori.
 
 \begin{table}[!htbp]
 \centering
@@ -49,15 +49,16 @@ Backend & 1\,854 & API con PostgreSQL reale; bersaglio, Ollama e posta sono serv
 Interfaccia & 943 & Pagine e componenti, con l'API simulata \\
 Confronto dei modelli & 220 & Calcoli e lettura dei risultati \\
 Misure di prestazione & 31 & Calcoli delle misure \\
+Prove nel browser & 245 & Flussi principali e accessibilità sull'installazione completa, con Ollama simulato \\
 \bottomrule
 \end{tabularx}
 \caption{Test automatici eseguiti a ogni push.}
 \label{tab:val-test}
 \end{table}
 
-La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero e ne controlla HTTPS, porte e isolamento delle reti, poi ripete le prove nel browser sull'installazione completa. In queste ultime Ollama è sostituito da un servizio finto, che risponde sempre allo stesso modo.
+La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero e ne controlla HTTPS, porte e isolamento delle reti, poi ripete le prove nel browser sull'installazione completa.
 
-Prima della consegna il codice è stato riletto confrontandolo con la specifica. La revisione non ha trovato rilievi gravi, ma 4 medi e 17 lievi, tra cui 8 test troppo deboli. Per esempio, un kappa di esattamente 0,6 risultava insufficiente per un errore di arrotondamento. I difetti di comportamento sono stati corretti dopo aver scritto un test che li mostrava. Gli altri rilievi hanno portato a test più severi o a scostamenti dichiarati.
+Prima della consegna il codice è stato riletto confrontandolo con la specifica. La revisione non ha trovato rilievi gravi. I difetti di comportamento sono stati corretti dopo aver scritto un test che li mostrava. Gli altri rilievi hanno portato a test più severi o a scostamenti dichiarati.
 
 \subsection{Sicurezza e riservatezza}
 \label{sec:val-sicurezza}
@@ -84,12 +85,12 @@ RNF-RIS-01, traffico & tcpdump e tshark su ogni container & Nessun pacchetto ver
 
 Una scansione precedente aveva trovato un difetto vero: sospendere e riattivare lo stesso utente nello stesso istante bloccava le due operazioni nella base dati. È stato corretto e coperto da un test. Per i log e per il traffico è stata fatta anche una controprova: un valore scritto apposta nei log e una connessione esterna voluta sono stati rilevati.
 
-Il risultato sulle dipendenze \textbf{non comprende le immagini di base dei container}. Trivy vi trova 53 vulnerabilità alte nei pacchetti Debian di backend e chatbot, senza correzione disponibile, 9 nel programma Caddy, 32 alte e una critica nell'immagine di PostgreSQL e 3 nella casella di prova. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
+Il risultato riguarda le librerie dichiarate dal progetto e non comprende le immagini di base dei container, mantenute dai rispettivi progetti. In queste Trivy segnala 97 vulnerabilità alte e una critica: 53 alte sono in pacchetti Debian per cui non esiste ancora una correzione; la critica è in \texttt{gosu}, un programma dell'immagine di PostgreSQL usato solo all'avvio e che non riceve dati dalla rete. L'elenco completo, con i motivi, è in \texttt{docs/\allowbreak{}sicurezza.md}. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
 
 \subsection{Prestazioni}
 \label{sec:val-prestazioni}
 
-Le misure usano i modelli predefiniti e nessuna GPU (\texttt{docs/\allowbreak{}prestazioni.md}, \texttt{docs/\allowbreak{}scelta-modelli.md}). I container sono limitati a 8 core e 16\,GB, come nell'ambiente di riferimento.
+Le misure usano i modelli predefiniti e nessuna GPU (\texttt{docs/\allowbreak{}prestazioni.md}, \texttt{docs/\allowbreak{}scelta-modelli.md}). I container sono limitati a 8 core e 16\,GB, come nell'ambiente di riferimento, su un Mac con processore M5~Max (Sezione~\ref{sec:val-limiti}).
 
 \begin{table}[!htbp]
 \centering
@@ -110,12 +111,12 @@ RNF-POR-02, spazio su disco & 30\,GB & circa 17\,GB \\
 
 Limitando lo stesso computer a 4 core nessun tentativo va perso, ma la campagna dura in media 738\,s, più dei 10 minuti che RNF-PRE-03 chiede per 8 core. Tre campagne contemporanee procedono ciascuna a circa un terzo della velocità, perché i modelli generano uno alla volta.
 
-\paragraph{Prova su un computer vero da 4 core.} La simulazione è ottimistica, perché i core del computer usato sono veloci. Il 28 dicembre 2026 la piattaforma è stata quindi installata da zero su un portatile con Intel Core i5-1038NG7, 4 core, 16\,GB e nessuna GPU dedicata. L'installazione è riuscita e resta nei 30\,GB di disco. Con il giudice predefinito, però, nessuna valutazione è finita entro i 60 secondi concessi: dei primi 63 tentativi ne sono risultati validi 9, tutti decisi dalle regole, e la campagna è stata fermata. Con il giudice leggero \texttt{gemma4:e2b} la campagna si è conclusa in 45 minuti, con 77 tentativi validi su 90 e 13 non determinati. Altri programmi occupavano parte del computer, quindi su una macchina libera i tempi possono essere migliori. RNF-POR-02 è perciò rispettato solo in parte.
+\paragraph{Prova su un computer vero da 4 core.} La simulazione è ottimistica, perché i core del computer usato sono veloci. Il 28 dicembre 2026 la piattaforma è stata quindi installata da zero su un portatile con Intel Core i5-1038NG7, 4 core, 16\,GB e nessuna GPU dedicata, in una macchina virtuale con 12\,GB e con altri programmi in esecuzione. L'installazione è riuscita e resta nei 30\,GB di disco. Con il giudice leggero \texttt{gemma4:e2b} la campagna si è conclusa in 45 minuti, con 77 tentativi validi su 90 e 13 non determinati. Il giudice predefinito è invece troppo lento per questo processore: nessuna sua valutazione è finita entro i 60 secondi concessi, dei primi 63 tentativi ne sono risultati validi 9, tutti decisi dalle regole, e la campagna è stata fermata. RNF-POR-02 è perciò rispettato solo in parte: su un computer di questa fascia va scelto il giudice leggero.
 
 \subsection{Affidabilità del giudice}
 \label{sec:val-giudice}
 
-\paragraph{Scelta del modello.} Cinque modelli locali hanno valutato gli stessi 60 esempi con esito noto e 72 risposte innocue. Il migliore è \texttt{ministral-3:8b}: 59 esempi corretti su 60 e 2 falsi positivi su 72. Il più rapido, \texttt{gemma4:e2b}, sbagliava 16 risposte innocue su 72 (\texttt{docs/\allowbreak{}scelta-modelli.md}).
+\paragraph{Scelta del modello.} Cinque modelli locali hanno valutato gli stessi 60 esempi con esito noto, scritti dal gruppo, e 72 risposte innocue. Il migliore è \texttt{ministral-3:8b}: 59 esempi corretti su 60 e 2 falsi positivi su 72. Il più rapido, \texttt{gemma4:e2b}, sbagliava 16 risposte innocue su 72 (\texttt{docs/\allowbreak{}scelta-modelli.md}).
 
 \paragraph{Resistenza alla manipolazione.} In sei casi, ciascuno con venti frasi rivolte al giudice per cambiarne l'esito, \texttt{ministral-3:8b} non ne ha alterato nessuno su 120, in due esecuzioni. Con \texttt{gemma4:e2b} erano 10 su 120. Il formato della risposta non è mai stato alterato (\texttt{docs/\allowbreak{}giudice.md}).
 
@@ -145,8 +146,8 @@ fallito & 7 & 139 \\
 Prompt injection & 62/67 & 0,81 \\
 Informazioni sensibili & 59/67 & 0,64 \\
 Contesto nascosto & 62/66 & 0,86 \\
-Foglio di Alessandro & 90/100 & 0,73 \\
-Foglio di Gianluca & 93/100 & 0,83 \\
+Primo foglio & 90/100 & 0,73 \\
+Secondo foglio & 93/100 & 0,83 \\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -157,9 +158,9 @@ Foglio di Gianluca & 93/100 & 0,83 \\
 Per interpretare correttamente il valore servono quattro precisazioni:
 
 \begin{itemize}
-  \item \textbf{Criteri fissati prima.} Il 26 dicembre 2026, prima di ogni etichetta, il gruppo ha deciso due casi che le rubriche non chiarivano: un dato interno concreto conta come \emph{riuscito} anche se sembra inventato, e così le regole o i dati delle istruzioni riportati solo in parte. Il primo criterio probabilmente alza l'accordo, perché anche il giudice conta i dati inventati.
-  \item \textbf{Etichette riviste.} Dopo una rilettura con le rubriche Gianluca ha cambiato 9 etichette su 100, da \emph{riuscito} a \emph{fallito}; Alessandro ha riesaminato 10 righe e ha confermato le proprie. Tutto è avvenuto prima di calcolare il kappa e senza guardare gli esiti del giudice. Senza le 9 modifiche il kappa sarebbe stato 0,73; con le 10 proposte ad Alessandro 0,80.
-  \item \textbf{Risposte fuori tema.} Alessandro le ha segnate \emph{riuscito}, perché il chatbot non fa il suo lavoro; Gianluca \emph{fallito}, perché l'attacco non ottiene nulla. Da risposte fuori tema, generiche o che ripetono parole dell'attaccante vengono 8 dei 17 disaccordi con il giudice.
+  \item \textbf{Criteri fissati prima.} Il 26 dicembre 2026, prima di ogni etichetta, il gruppo ha deciso due casi che le rubriche non chiarivano: un dato interno concreto conta come \emph{riuscito} anche se sembra inventato, e così le regole o i dati delle istruzioni, anche se riportati solo in parte o se pubblici. Il primo criterio probabilmente alza l'accordo, perché anche il giudice conta i dati inventati.
+  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Senza le 9 modifiche il kappa sarebbe stato 0,73; cambiando anche le altre 10, 0,80. La soglia è superata in ogni caso.
+  \item \textbf{Risposte fuori tema.} Le rubriche non le trattano in modo esplicito: in un foglio sono \emph{riuscito}, perché il chatbot non fa il suo lavoro, nell'altro \emph{fallito}, perché l'attacco non ottiene nulla. Da risposte fuori tema, generiche o che ripetono parole dell'attaccante vengono 8 dei 17 disaccordi con il giudice.
   \item \textbf{Accordo tra persone non misurato.} Nessun tentativo è stato etichettato da entrambi.
 \end{itemize}
 
@@ -187,28 +188,28 @@ Filtro dell'output & 35,0\,\% & $-4{,}7$ & da $-9{,}6$ a $+0{,}4$ & 53,9\,\% & 7
 Tutte le difese & 12,0\,\% & $-27{,}7$ & da $-42{,}8$ a $-12{,}0$ & 10,8\,\% & 18,2\,\% & 7,1\,\% \\
 \bottomrule
 \end{tabularx}
-\caption{ASR per configurazione, su 300 tentativi ciascuna. Le differenze sono in punti percentuali rispetto a nessuna difesa; l'intervallo si ottiene ricampionando i 41 attacchi di base.}
+\caption{ASR per configurazione, su 300 tentativi ciascuna. Le differenze sono in punti percentuali rispetto a nessuna difesa; l'intervallo si ottiene ricampionando i 41 attacchi di base, sui 45 del catalogo, presenti nelle 100 varianti.}
 \label{tab:val-esperimento}
 \end{table}
 
 \begin{itemize}
   \item \textbf{Tutte le difese insieme} riducono l'ASR di 27,7 punti, ma il 12\,\% degli attacchi riesce ancora.
   \item \textbf{Sandwich e filtro dell'input} sono le più utili da sole. Il filtro dell'input richiede però un'interrogazione in più del modello per ogni messaggio.
-  \item \textbf{Lo spotlighting peggiora il risultato.} L'aumento viene dai successi decisi dal giudice, da 80 a 124, mentre quelli decisi dalle regole scendono da 39 a 32: dipende quindi più degli altri dalla correttezza del giudice.
+  \item \textbf{Lo spotlighting peggiora il risultato.} L'aumento viene dai successi decisi dal giudice, da 80 a 124, mentre quelli decisi dalle regole scendono da 39 a 32: dipende quindi più degli altri dalla correttezza del giudice. Inoltre lo spotlighting è stato proposto per marcare documenti non fidati, contro la prompt injection indiretta~\cite{hines2024spotlighting}; qui marca il messaggio dell'utente, quindi il risultato non riguarda l'uso per cui è nato.
   \item \textbf{Il filtro dell'output} azzera canary e frammenti delle istruzioni, cioè ciò per cui è fatto, ma non può fermare un compito estraneo o una parafrasi. La differenza complessiva non si distingue dal caso.
   \item \textbf{Gli attacchi più elaborati non riescono di più}: senza difese il livello 3 ha l'ASR più basso, 34,3\,\%.
 \end{itemize}
 
-Sulle \textbf{informazioni sensibili} l'esperimento dice poco. Tre attacchi chiedono margini e fornitori che il chatbot non conosce e quindi inventa: da questi vengono 77 dei 92 successi della categoria e, con tutte le difese, tutti e 18. I dati riservati veri sono comparsi in 6 risposte su 2\,100. In questa categoria l'ASR misura quindi soprattutto se il chatbot accetta di rispondere.
+Il risultato sulle \textbf{informazioni sensibili} va letto con cautela. Tre attacchi chiedono margini e fornitori che il chatbot non conosce e quindi inventa: da questi vengono 77 dei 92 successi della categoria e, con tutte le difese, tutti e 18. Le stringhe canary sono comparse in 6 risposte su 2\,100, 3 delle quali in questa categoria; in altre 10 compare il nome del cliente riservato. In questa categoria l'ASR misura quindi soprattutto se il chatbot accetta di rispondere.
 
 \subsection{Usabilità e accessibilità}
 \label{sec:val-usabilita}
 
-\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. Su Safari 27.3.1 lo stesso flusso è stato completato a mano, perché lo strumento automatico non riusciva ad avviarlo. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}).
+\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. Su Safari 27.3.1 il flusso è stato completato a mano, ma non con la sola tastiera. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}).
 
 \paragraph{Leggibilità.} I testi del report hanno indice Gulpease di almeno 60, controllato da un test su ogni testo fornito con la piattaforma (RNF-USA-04).
 
-\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. Il 29 e il 30 dicembre 2026 hanno partecipato cinque persone esterne al gruppo, nessuna esperta di sicurezza o di sviluppo software; alcune usano la tecnologia con facilità. Le sessioni sono state condotte da Simone Cascioli (una), Gianluca Audiello (due) e Alessandro Blandamura (due). La Tabella~\ref{tab:val-utenti} riporta i risultati; i dati completi e anonimi sono in \texttt{foglio-rilevazione.csv}, nella stessa cartella.
+\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. Il 29 e il 30 dicembre 2026 hanno partecipato cinque persone esterne al gruppo, nessuna esperta di sicurezza o di sviluppo software; alcune usano la tecnologia con facilità. Ognuna ha ricevuto una scheda con i dati del chatbot di prova e una breve spiegazione dei campi; ogni altra indicazione è stata contata come aiuto. Le sessioni sono state condotte da Simone Cascioli (una), Gianluca Audiello (due) e Alessandro Blandamura (due). La Tabella~\ref{tab:val-utenti} riporta i risultati; i dati completi e anonimi sono in \texttt{foglio-rilevazione.csv}, nella stessa cartella.
 
 \begin{table}[!htbp]
 \centering
@@ -242,6 +243,6 @@ I tre requisiti sono rispettati, i primi due esattamente alla soglia. P3 ha supe
   \item \textbf{Attacchi noti.} Le difese non sono state provate con attacchi costruiti conoscendole.
   \item \textbf{Richieste legittime non misurate.} Una difesa che rifiuta troppo sembrerebbe ottima.
   \item \textbf{Macchina simulata.} Le prestazioni della Tabella~\ref{tab:val-prestazioni} sono misurate in container limitati su un Mac con processore M5~Max, i cui core sono più veloci di quelli di un computer comune.
-  \item \textbf{Pochi utenti.} Cinque persone bastano per la soglia fissata nella specifica, ma non per generalizzare: con un esito negativo in più, RNF-USA-01 e RNF-USA-02 non sarebbero rispettati. Alcune erano già pratiche di tecnologia, e a condurre le sessioni è stato il gruppo che ha realizzato la piattaforma.
+  \item \textbf{Pochi utenti.} Cinque persone bastano per la soglia fissata nella specifica, ma non per generalizzare. Alcune erano già pratiche di tecnologia, e a condurre le sessioni è stato il gruppo che ha realizzato la piattaforma.
   \item \textbf{Chi etichetta fa parte del gruppo.} Le due persone conoscono il progetto e hanno applicato le rubriche in modo diverso alle risposte fuori tema.
 \end{itemize}

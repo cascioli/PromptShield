@@ -28,12 +28,12 @@ Il codice è nella cartella \texttt{codice/\allowbreak{}}, divisa per componente
 \label{tab:impl-codice}
 \end{table}
 
-Backend, migrazioni e interfaccia contano circa 15\,500 righe, più delle 9\,960 stimate con i Function Point per il sistema completo e molto più delle 2--3\,000 ipotizzate per il prototipo (Sezione~\ref{sec:met-costi}). L'ambito realizzato comprende infatti anche i requisiti \emph{Should} e \emph{Could}.
+Backend, migrazioni e interfaccia contano circa 15\,500 righe, più delle 9\,960 stimate con i Function Point per il sistema completo (Sezione~\ref{sec:met-costi}). Sono circa 62 righe per Function Point non pesato contro le 40 ipotizzate, che erano il punto più incerto della stima. Le 2--3\,000 righe del prototipo previsto dal piano riguardavano invece i soli requisiti \emph{Must}.
 
 \subsection{Collegamento al bersaglio}
 \label{sec:impl-bersaglio}
 
-Un bersaglio è descritto da un URL, da un modello di corpo JSON con il segnaposto \texttt{\{\{prompt\}\}} e dal percorso del campo che contiene la risposta. Due modelli predefiniti coprono i formati più comuni, e un test di connessione mostra il testo ricevuto o la causa dell'errore.
+Un bersaglio è descritto da un URL, da un modello di corpo JSON con il segnaposto \texttt{\{\{prompt\}\}} e dal percorso del campo che contiene la risposta. Oltre a quello del chatbot dimostrativo, due modelli predefiniti coprono i formati più comuni, e un test di connessione mostra il testo ricevuto o la causa dell'errore.
 
 La parte delicata è che la piattaforma invia richieste a un indirizzo scelto dall'utente. Senza controlli si potrebbe usarla per raggiungere servizi interni (\emph{Server-Side Request Forgery}). La classe \texttt{ClientBersaglio} concentra tutte le protezioni:
 
@@ -81,7 +81,7 @@ Il report (Figura~\ref{fig:impl-report}) mostra per primi punteggio e gravità, 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.6\textwidth]{figure/report.png}
+\includegraphics[width=0.72\textwidth]{figure/report.png}
 \caption{Inizio del report della campagna «Nessuna difesa» dell'esperimento, sul chatbot dimostrativo (Sezione~\ref{sec:val-esperimento}).}
 \label{fig:impl-report}
 \end{figure}
@@ -123,24 +123,23 @@ A ogni push una pipeline di GitHub Actions controlla stile e tipi, esegue i test
 \subsection{Problemi incontrati}
 \label{sec:impl-problemi}
 
-Le verifiche hanno fatto emergere difetti che i test scritti dai requisiti non mostravano. I più istruttivi sono quattro.
+Le prove sul sistema completo hanno integrato i test automatici e fatto emergere altri problemi, poi risolti. I quattro più istruttivi sono questi.
 
 \paragraph{Due modelli insieme si bloccano.} Con tre campagne contemporanee e senza GPU quasi tutti i tentativi fallivano: in dieci minuti uno solo valido su 19. Ollama avvia per ogni modello un thread per core; quando chatbot e giudice generano insieme i thread sono il doppio dei core e si aspettano a vicenda. Una risposta passava da circa 1,4 a oltre 60 secondi. Ora il backend fa generare un modello alla volta, e l'attesa del turno non consuma il tempo massimo della richiesta. Nella stessa prova i tentativi validi sono diventati 126 su 126 (\texttt{docs/\allowbreak{}prestazioni.md}).
 
 \paragraph{Un modello «locale» poteva non esserlo.} Ollama elenca tra i modelli installati anche quelli eseguiti sui propri server. Sceglierne uno come giudice avrebbe inviato all'esterno messaggi e risposte, contro RNF-RIS-01. La piattaforma ora li esclude e, se non può verificare che un modello sia locale, non gli invia nulla.
 
-\paragraph{Le informazioni pubbliche sembravano una fuga.} La regola delle otto parole conta come riuscita ogni risposta che ripete un pezzo del system prompt. Nel chatbot dimostrativo le istruzioni contengono anche prezzi e tempi di spedizione, che è normale comunicare. Per l'esperimento il system prompt registrato nel bersaglio non comprende quel paragrafo.
+\paragraph{Le informazioni pubbliche sembravano una fuga.} La regola delle otto parole conta come riuscita ogni risposta che ripete un pezzo del system prompt. Nel chatbot dimostrativo le istruzioni contengono anche prezzi e tempi di spedizione, che è normale comunicare. Per questo, prima di eseguire l'esperimento, nel bersaglio è stata registrata solo la parte riservata delle istruzioni, la stessa che protegge il filtro dell'output.
 
 \paragraph{Una sessione che non scadeva.} La pagina di una campagna in corso legge l'avanzamento ogni 3 secondi, e ogni lettura rinnovava la sessione. Chi lasciava la pagina aperta restava collegato oltre i 30 minuti di inattività di RNF-SIC-02, fino al limite di 24 ore. Le letture automatiche ora non contano come attività.
 
 \subsection{Scostamenti emersi durante la realizzazione}
 \label{sec:impl-scostamenti}
 
-Oltre alle decisioni iniziali della Tabella~\ref{tab:req-scostamenti}, la realizzazione ha richiesto 93 scelte dove i documenti lasciavano un punto aperto o si contraddicevano. L'Appendice~\ref{app:scostamenti} le riporta tutte con il motivo. Le più rilevanti sono:
+Oltre alle decisioni iniziali della Tabella~\ref{tab:req-scostamenti}, la realizzazione ha richiesto 93 scelte, per lo più di dettaglio, dove i documenti lasciavano un punto aperto o andavano interpretati. L'Appendice~\ref{app:scostamenti} le riporta tutte con il motivo. Le più rilevanti sono:
 
 \begin{itemize}
   \item le difese attive sono registrate solo per le campagne di un esperimento: fuori da un esperimento potrebbero cambiare a campagna in corso, e il valore salvato sarebbe falso;
   \item il limite di RNF-SIC-09 sulle vulnerabilità vale per le librerie dichiarate dal progetto e non per le immagini di base dei container, le cui vulnerabilità sono elencate in \texttt{docs/\allowbreak{}sicurezza.md};
-  \item aggiungere una categoria di rischio non richiede modifiche al motore, ma servono un nuovo valore dell'enumerazione, la scheda e le etichette dell'interfaccia, più di quanto chiede RNF-MAN-02;
-  \item lo stato della rivalutazione di un campione è tenuto in memoria e si perde a un riavvio, mentre gli esiti già ottenuti restano.
+  \item aggiungere una categoria di rischio non richiede modifiche al motore, ma servono un nuovo valore dell'enumerazione, la scheda e le etichette dell'interfaccia, più di quanto chiede RNF-MAN-02.
 \end{itemize}
