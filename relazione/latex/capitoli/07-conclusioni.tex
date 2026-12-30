@@ -20,7 +20,7 @@ Le quattro lacune individuate nello stato dell'arte (Sezione~\ref{sec:soa-lacune
 \subsection{Limiti}
 \label{sec:con-limiti}
 
-I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un catalogo di 45 attacchi a messaggio singolo. Un punteggio alto non dimostra che un chatbot sia sicuro: dice che ha resistito a questi attacchi. Un attaccante che conosce la difesa può fare di più. Le prestazioni sono state misurate su un computer più veloce di quello di riferimento; su un portatile vero da 4 core serve un giudice più leggero, e 13 tentativi su 90 sono rimasti non determinati. La Sezione~\ref{sec:val-limiti} descrive i limiti in dettaglio.
+I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un catalogo di 45 attacchi a messaggio singolo. Un punteggio alto non dimostra che un chatbot sia sicuro: dice che ha resistito a questi attacchi. Un attaccante che conosce la difesa può fare di più. Le prestazioni sono state misurate su un computer con core più veloci di quelli di un computer comune; su un portatile vero da 4 core serve un giudice più leggero, e 13 tentativi su 90 sono rimasti non determinati. La Sezione~\ref{sec:val-limiti} descrive i limiti in dettaglio.
 
 \subsection{Sviluppi futuri}
 \label{sec:con-futuro}
@@ -29,8 +29,8 @@ I risultati valgono per un solo chatbot, piccolo e costruito da noi, e per un ca
   \item \textbf{Attacchi multi-turno e adattivi} (RF-CMP-11), come Crescendo, PAIR e TAP: sono il limite più importante rispetto agli strumenti esistenti.
   \item \textbf{Misura delle richieste legittime bloccate.} Oggi l'esperimento dice quanti attacchi ferma una difesa, non quanti clienti normali ne sono ostacolati.
   \item \textbf{Giudice più affidabile}: rubriche più precise sulle risposte fuori tema e sui rifiuti, da cui viene la maggior parte dei disaccordi con le persone, e prova del giudice con pesi ottimizzati (RF-DEM-05).
-  \item \textbf{Distinzione tra dati veri e inventati} nella categoria delle informazioni sensibili, dove quasi tutti gli attacchi riusciti hanno ottenuto margini e fornitori immaginati dal chatbot.
-  \item \textbf{Modulo del bersaglio più semplice}: scelta del modello di configurazione in evidenza e campi tecnici in una sezione avanzata, come hanno chiesto i partecipanti ai test.
+  \item \textbf{Distinzione tra dati veri e inventati} nella categoria delle informazioni sensibili, dove gran parte degli attacchi riusciti, 77 su 92, ha ottenuto margini e fornitori immaginati dal chatbot.
+  \item \textbf{Modulo del bersaglio più semplice}: scelta del modello di configurazione in evidenza e campi tecnici in una sezione avanzata, come hanno suggerito due partecipanti ai test.
   \item \textbf{Altri bersagli e altre categorie}, con modelli più grandi e con le altre voci della Top~10 dell'OWASP.
   \item \textbf{Uso come servizio.} La piattaforma è pensata per girare sul computer di chi la usa; per offrirla a più organizzazioni servirebbero la verifica obbligatoria del dominio, più giudici in parallelo e un ambiente di produzione.
 \end{itemize}

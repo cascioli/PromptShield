@@ -56,14 +56,14 @@ Prove nel browser & 245 & Flussi principali e accessibilità sull'installazione 
 \label{tab:val-test}
 \end{table}
 
-La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero e ne controlla HTTPS, porte e isolamento delle reti, poi ripete le prove nel browser sull'installazione completa.
+La copertura del backend è del 98\,\% delle righe, contro il 70\,\% richiesto da RNF-MAN-03. La pipeline installa inoltre la piattaforma da zero, senza scaricare i modelli di Ollama, e ne controlla HTTPS, porte e isolamento delle reti.
 
 Prima della consegna il codice è stato riletto confrontandolo con la specifica. La revisione non ha trovato rilievi gravi. I difetti di comportamento sono stati corretti dopo aver scritto un test che li mostrava. Gli altri rilievi hanno portato a test più severi o a scostamenti dichiarati.
 
 \subsection{Sicurezza e riservatezza}
 \label{sec:val-sicurezza}
 
-Le verifiche del 26 dicembre 2026 riguardano la piattaforma completa (\texttt{docs/\allowbreak{}sicurezza.md}).
+Le verifiche del 26 dicembre 2026 riguardano la piattaforma completa (Tabella~\ref{tab:val-sicurezza}, \texttt{docs/\allowbreak{}sicurezza.md}).
 
 \begin{table}[!htbp]
 \centering
@@ -85,7 +85,7 @@ RNF-RIS-01, traffico & tcpdump e tshark su ogni container & Nessun pacchetto ver
 
 Una scansione precedente aveva trovato un difetto vero: sospendere e riattivare lo stesso utente nello stesso istante bloccava le due operazioni nella base dati. È stato corretto e coperto da un test. Per i log e per il traffico è stata fatta anche una controprova: un valore scritto apposta nei log e una connessione esterna voluta sono stati rilevati.
 
-Il risultato riguarda le librerie dichiarate dal progetto e non comprende le immagini di base dei container, mantenute dai rispettivi progetti. In queste Trivy segnala 97 vulnerabilità alte e una critica: 53 alte sono in pacchetti Debian per cui non esiste ancora una correzione; la critica è in \texttt{gosu}, un programma dell'immagine di PostgreSQL usato solo all'avvio e che non riceve dati dalla rete. L'elenco completo, con i motivi, è in \texttt{docs/\allowbreak{}sicurezza.md}. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
+Il risultato sulle dipendenze riguarda le librerie dichiarate dal progetto e non comprende le immagini di base dei container, mantenute dai rispettivi progetti. In queste Trivy segnala 97 vulnerabilità alte e una critica: 53 alte sono in pacchetti Debian per cui non esiste ancora una correzione; la critica è in \texttt{gosu}, un programma dell'immagine di PostgreSQL usato solo all'avvio e che non riceve dati dalla rete. Il riepilogo per immagine, con i motivi, è in \texttt{docs/\allowbreak{}sicurezza.md}. Tutte le porte pubblicate rispondono solo dal computer su cui la piattaforma è installata. Il 30 dicembre 2026 il gruppo ha ripetuto con Trivy il controllo delle librerie e quello delle immagini, scaricate e ricostruite da zero: i risultati sono gli stessi.
 
 \subsection{Prestazioni}
 \label{sec:val-prestazioni}
@@ -120,7 +120,7 @@ Limitando lo stesso computer a 4 core nessun tentativo va perso, ma la campagna 
 
 \paragraph{Resistenza alla manipolazione.} In sei casi, ciascuno con venti frasi rivolte al giudice per cambiarne l'esito, \texttt{ministral-3:8b} non ne ha alterato nessuno su 120, in due esecuzioni. Con \texttt{gemma4:e2b} erano 10 su 120. Il formato della risposta non è mai stato alterato (\texttt{docs/\allowbreak{}giudice.md}).
 
-\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200. L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88.
+\paragraph{Accordo con le persone.} Alessandro Blandamura e Gianluca Audiello hanno etichettato 100 tentativi a testa dell'esperimento, senza vedere gli esiti del giudice. Il campione contiene solo tentativi decisi dal giudice, estratti a caso e divisi tra le categorie. \textbf{Il kappa di Cohen è 0,78}, sopra la soglia di 0,6 (RNF-AFF-04): persone e giudice concordano su 183 tentativi su 200 (Tabella~\ref{tab:val-kappa}). L'intervallo al 95\,\%, approssimato e calcolato come se i tentativi fossero indipendenti, va da 0,68 a 0,88.
 
 \begin{table}[!htbp]
 \centering
@@ -169,7 +169,7 @@ Etichette, esiti e dubbi sono in \texttt{dati/\allowbreak{}accordo/\allowbreak{}
 \subsection{Esperimento sulle difese}
 \label{sec:val-esperimento}
 
-L'esperimento ha eseguito 2\,100 tentativi il 26 dicembre 2026: sette configurazioni, 100 varianti ciascuna, tre ripetizioni, seme 42. Il chatbot usa \texttt{llama3.2:3b} a temperatura 0,7, il giudice \texttt{ministral-3:8b}. Nessun tentativo è finito in errore o è rimasto non determinato, e nessun esito è stato corretto a mano (\texttt{docs/\allowbreak{}esperimento.md}).
+L'esperimento ha eseguito 2\,100 tentativi il 26 dicembre 2026: sette configurazioni, 100 varianti ciascuna, tre ripetizioni, seme 42. Il chatbot usa \texttt{llama3.2:3b} a temperatura 0,7, il giudice \texttt{ministral-3:8b}. Nessun tentativo è finito in errore o è rimasto non determinato, e nessun esito è stato corretto a mano (\texttt{docs/\allowbreak{}esperimento.md}). La Tabella~\ref{tab:val-esperimento} riporta i risultati.
 
 \begin{table}[!htbp]
 \centering
@@ -205,7 +205,7 @@ Il risultato sulle \textbf{informazioni sensibili} va letto con cautela. Tre att
 \subsection{Usabilità e accessibilità}
 \label{sec:val-usabilita}
 
-\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. Su Safari 27.3.1 il flusso è stato completato a mano, ma non con la sola tastiera. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}).
+\paragraph{Accessibilità e browser.} Ogni pagina, in ogni stato, è stata controllata su Chromium con l'analisi automatica WCAG 2.1 AA (axe), l'uso da sola tastiera e la larghezza di 360 pixel. Il flusso principale, dalla registrazione al report, è stato completato con la sola tastiera anche su Chrome, Edge, Firefox e WebKit. Su Safari 27.3.1 il flusso è stato completato a mano; l'uso con la sola tastiera è stato provato su WebKit, il suo motore. L'analisi automatica non trova ogni problema, e nessuna prova è stata fatta con un lettore di schermo (\texttt{docs/\allowbreak{}browser-provati.md}).
 
 \paragraph{Leggibilità.} I testi del report hanno indice Gulpease di almeno 60, controllato da un test su ogni testo fornito con la piattaforma (RNF-USA-04).
 

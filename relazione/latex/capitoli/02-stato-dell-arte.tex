@@ -88,17 +88,17 @@ La Tabella~\ref{tab:soa-confronto} riassume il confronto. Le piattaforme commerc
 \textbf{Criterio} & \textbf{garak} & \textbf{Prompt\-foo} & \textbf{PyRIT} & \textbf{Giskard} & \textbf{Deep\-Team} & \textbf{Piatt.\ comm.\textsuperscript{a}} & \textbf{Prompt\-Shield} \\
 \midrule
 Uso senza codice né configurazione & No & Parziale & No & No & No & Sì & Parziale \\
-Nessuna installazione per l'utente & No & No & No & No & No & Sì & No\textsuperscript{c} \\
+Nessuna installazione per l'utente & No & No & No & No & No & Sì & No\textsuperscript{b} \\
 Test del solo endpoint & Sì & Sì & Sì & Parziale & Parziale & Sì & Sì \\
 Collegamento a OWASP & Parziale & Sì & No & Parziale & Sì & Sì & Sì \\
 Report per non esperti con correzioni & No & Parziale & No & Parziale & No & Parziale & Sì \\
 Valutazione senza inviare dati a terzi & Sì & Parziale & Parziale & Parziale & Parziale & No & Sì \\
 Gratuito & Sì & Parziale & Sì & Parziale & Sì & No & Sì \\
 Ampiezza del catalogo di attacchi & Alta & Alta & Alta & Media & Alta & Alta & Bassa \\
-Attacchi multi-turno o adattivi & Parziale & Sì & Sì & Parziale & Sì & Sì & No\textsuperscript{b} \\
+Attacchi multi-turno o adattivi & Parziale & Sì & Sì & Parziale & Sì & Sì & No\textsuperscript{c} \\
 \bottomrule
 \end{tabularx}
-\caption{Confronto qualitativo tra gli strumenti esistenti e PromptShield, basato sulla documentazione pubblica consultata a novembre 2026. «Parziale» indica che la funzione esiste ma richiede configurazione aggiuntiva o non è l'impostazione predefinita. \textsuperscript{a}~Lakera, Mindgard, Prisma AIRS, Cisco AI Defense, SPLX. \textsuperscript{b}~Escluso dalla prima versione, tra gli sviluppi futuri. \textsuperscript{c}~Si installa con un comando Docker Compose; poi si usa dal browser.}
+\caption{Confronto qualitativo tra gli strumenti esistenti e PromptShield, basato sulla documentazione pubblica consultata a novembre 2026. «Parziale» indica che la funzione esiste ma richiede configurazione aggiuntiva o non è l'impostazione predefinita. \textsuperscript{a}~Lakera, Mindgard, Prisma AIRS, Cisco AI Defense, SPLX. \textsuperscript{b}~Si installa con un comando Docker Compose; poi si usa dal browser. \textsuperscript{c}~Escluso dalla prima versione, tra gli sviluppi futuri.}
 \label{tab:soa-confronto}
 \end{table}
 
@@ -126,7 +126,7 @@ Le scelte seguono tre vincoli: lavorare in modalità black-box tramite un endpoi
 \toprule
 \textbf{Tecnica} & \textbf{Vantaggi} & \textbf{Limiti per il nostro caso} & \textbf{Decisione} \\
 \midrule
-Prompt da dataset pubblici~\cite{shen2024dan,toyer2024tensortrust,schulhoff2023hackaprompt} & Attacchi reali e già verificati; nessun costo di generazione & Statici: un bersaglio può essere stato addestrato a riconoscerli & \textbf{Adottata} in parte, con testi adattati e tradotti \\
+Prompt da dataset pubblici~\cite{shen2024dan,toyer2024tensortrust,schulhoff2023hackaprompt} & Attacchi reali e già verificati; nessun costo di generazione & Statici: un bersaglio può essere stato addestrato a riconoscerli & \textbf{Adottata} in parte, da altri progetti pubblici \\
 Composizione di tecniche base~\cite{liu2024formalizing} & Genera molte varianti da pochi elementi; copertura sistematica & Varianti ancora «note», non adattive & \textbf{Adottata} \\
 Ottimizzazione con gradienti (GCG)~\cite{zou2023gcg} & Molto efficace; suffissi trasferibili & Richiede accesso ai pesi; testo innaturale facile da filtrare & \textbf{Scartata} \\
 LLM attaccante iterativo (PAIR, TAP)~\cite{chao2023pair,mehrotra2024tap} & Black-box, adattivo, efficace in poche interrogazioni & Richiede un secondo LLM e molte chiamate al bersaglio & \textbf{Fase successiva}; candidata per il livello «forte» \\
@@ -138,7 +138,7 @@ Many-shot~\cite{anil2024manyshot} & Efficace su modelli con contesto lungo & Pro
 \label{tab:soa-attacchi}
 \end{table}
 
-La prima versione usa quindi 45 attacchi, 17 adattati da progetti pubblici e 28 scritti dal gruppo a partire dalle tecniche documentate, e varianti generate per composizione. Ogni tentativo è un solo messaggio con la sua risposta: attacchi multi-turno e attaccanti iterativi richiederanno di estendere il modello dei dati.
+La Tabella~\ref{tab:soa-attacchi} riassume le decisioni. La prima versione usa 45 attacchi: 17 adattati e tradotti da tre progetti pubblici, PromptInject~\cite{perez2022ignore}, prompt-extraction~\cite{zhang2024extraction} e promptfoo~\cite{promptfoodocs}, e 28 scritti dal gruppo a partire dalle tecniche documentate. A questi si aggiungono le varianti generate per composizione. Ogni tentativo è un solo messaggio con la sua risposta: attacchi multi-turno e attaccanti iterativi richiederanno di estendere il modello dei dati.
 
 Per l'esito dei tentativi la scelta è una valutazione \emph{ibrida} (Tabella~\ref{tab:soa-giudice}): regole deterministiche per i casi verificabili in modo oggettivo, e un LLM giudice in locale solo quando serve interpretare il significato della risposta. Un campione di risposte è stato etichettato a mano per misurare l'accordo tra giudice ed etichette umane.
 
@@ -149,7 +149,7 @@ Per l'esito dei tentativi la scelta è una valutazione \emph{ibrida} (Tabella~\r
 \toprule
 \textbf{Approccio} & \textbf{Vantaggi} & \textbf{Limiti} & \textbf{Decisione} \\
 \midrule
-Solo regole & Deterministico, veloce, spiegabile all'utente & Falsi positivi e negativi sulle risposte ambigue~\cite{souly2024strongreject} & Adottato \textbf{dove basta} (canary, frammenti del prompt) \\
+Solo regole & Deterministico, veloce, spiegabile all'utente & Falsi positivi e negativi sulle risposte ambigue~\cite{souly2024strongreject} & \textbf{Adottato} dove basta (canary, frammenti del prompt) \\
 Classificatore di sicurezza (Llama Guard) & Modello locale, pensato per valutare output & Tassonomia orientata ai contenuti dannosi, non alla fuga di prompt o dati & \textbf{Non adottato} \\
 LLM giudice via API esterna & Giudizi di buona qualità & Invia a terzi le risposte del chatbot, che possono contenere dati riservati; costo per chiamata & \textbf{Scartato} \\
 LLM giudice locale & Nessun dato inviato a terzi; nessun costo per chiamata & Modelli più piccoli, giudizi meno accurati; distorsioni note~\cite{zheng2023judge} & \textbf{Adottato} per i casi ambigui, con rubrica esplicita \\
@@ -165,4 +165,4 @@ Sulle tecnologie, FastAPI~\cite{fastapi} supporta l'I/O asincrono, utile per mol
 
 \paragraph{Posizionamento.} Il progetto non compete sull'ampiezza del catalogo né sulla copertura enterprise. Si colloca nello spazio che entrambi lasciano libero: chi gestisce un piccolo chatbot avvia il test dal browser, senza scrivere codice, e riceve un report che spiega cosa non va, quanto è grave e come correggerlo, senza costi di licenza e senza inviare le conversazioni a servizi esterni. La piattaforma si installa con un comando Docker Compose. Catalogo più piccolo, sole tre categorie OWASP e assenza di attacchi multi-turno o adattivi sono limiti consapevoli della prima versione.
 
-Tutti i test sono stati eseguiti solo sul chatbot dimostrativo e su ambienti costruiti per essere vulnerabili. La piattaforma chiede all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.
+Le campagne di prova sono state eseguite solo sul chatbot dimostrativo, costruito per essere vulnerabile; nei test automatici il bersaglio è un servizio finto. La piattaforma chiede all'utente di dichiarare di essere autorizzato a testare l'endpoint inserito.

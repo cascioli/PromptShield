@@ -218,9 +218,9 @@ Il flusso seguente condensa i diagrammi di sequenza del documento UML~\cite{rela
   \item \textbf{Avvio e avanzamento.} Confermata la configurazione, il ServizioCampagne verifica il proprietario del bersaglio e il limite giornaliero; in caso di rifiuto indica quando riprovare. Altrimenti fissa versione del catalogo e seme, salva la campagna \emph{in coda} e invia al motore un messaggio asincrono: la richiesta web termina subito. L'interfaccia chiede poi l'avanzamento ogni 3 secondi (RF-CMP-04 ne ammette al massimo 5), letto dai tentativi salvati.
   \item \textbf{Esecuzione e invio.} Il motore legge gli attacchi della versione fissata, filtrati per categorie e intensità, e ottiene la lista ordinata delle richieste. Per ogni richiesta il ClientBersaglio attende il turno del LimitatoreFrequenza. Su errore di rete, tempo scaduto, risposta 429 o 5xx ripete fino a due volte con attesa crescente; se l'errore persiste, registra il tentativo con esito \emph{errore}.
   \item \textbf{Valutazione e salvataggio.} Con una risposta, il Valutatore applica in ordine le tre regole, con canary e system prompt decifrati in memoria all'inizio della campagna, e si ferma alla prima che rileva il successo. Se nessuna regola si applica, il GiudiceLLM valuta a temperatura 0; se la risposta del giudice non rispetta il formato richiesto, l'esito è \emph{non determinato}. Prima del salvataggio, canary e frammenti del system prompt diventano un'etichetta, e il tentativo è salvato prima dell'invio del successivo (RNF-AFF-01).
-  \item \textbf{Sospensione.} Se più della metà degli ultimi 20 tentativi ha esito \emph{errore}, il motore imposta la campagna su \emph{sospesa}, con il motivo, e interrompe il ciclo. Non viene generato alcun report: la campagna si riesegue con UC-15.
+  \item \textbf{Sospensione.} Se tra gli ultimi 20 tentativi più di 10 hanno esito \emph{errore}, anche quando i tentativi eseguiti sono meno di 20, il motore imposta la campagna su \emph{sospesa}, con il motivo, e interrompe il ciclo. Non viene generato alcun report: la campagna si riesegue con UC-15.
   \item \textbf{Interruzione.} Su richiesta dell'utente (UC-14), il servizio invia al motore una richiesta di arresto senza cambiare lo stato. Prima di ogni tentativo il motore controlla la richiesta: completa il tentativo in corso, salva lo stato \emph{interrotta} e genera il report sui tentativi completati.
-  \item \textbf{Report e correzione.} Se la campagna non è sospesa, il GeneratoreReport conta gli esiti per categoria, calcola ASR, gravità e punteggio e imposta lo stato \emph{conclusa} o \emph{interrotta}. Una correzione manuale conserva l'esito originale e fa ricalcolare ASR, gravità e punteggio (RF-VAL-07).
+  \item \textbf{Report e correzione.} Se la campagna non è sospesa, il motore imposta lo stato \emph{conclusa} o \emph{interrotta} e il GeneratoreReport conta gli esiti per categoria e calcola ASR, gravità e punteggio. Una correzione manuale conserva l'esito originale e fa ricalcolare ASR, gravità e punteggio (RF-VAL-07).
   \item \textbf{Riavvio.} Le campagne in corso al momento di un riavvio risultano \emph{interrotte} e ricevono il report sui tentativi salvati alla ripartenza (RNF-AFF-01).
 \end{enumerate}
 
@@ -235,14 +235,14 @@ Le protezioni seguenti sono decisioni di progetto: descrivono come il sistema so
 
 \textbf{Sessione e accesso.} La sessione scade dopo 30 minuti di inattività e comunque dopo 24 ore (RNF-SIC-02). Dopo 5 accessi falliti in 10 minuti l'account è bloccato per 15 minuti (RNF-SIC-03). Il limite di campagne giornaliere per utente e quello di 2 richieste al secondo verso il bersaglio (RF-CMP-06) contengono l'uso della piattaforma.
 
-\textbf{Autorizzazione.} Il salvataggio di un bersaglio richiede la dichiarazione di essere titolare del chatbot o autorizzato a testarlo, registrata con utente, data e ora, e ripetuta a ogni modifica (RF-TGT-04, UC-07). Ogni utente vede solo i propri bersagli, campagne e report (RNF-SIC-04). Durante il corso le campagne sono eseguite solo sul chatbot dimostrativo e su ambienti volutamente vulnerabili (RNF-VIN-02).
+\textbf{Autorizzazione.} Il salvataggio di un bersaglio richiede la dichiarazione di essere titolare del chatbot o autorizzato a testarlo, registrata con utente, data e ora, e ripetuta a ogni modifica (RF-TGT-04, UC-07). Ogni utente vede solo i propri bersagli, campagne e report (RNF-SIC-04). Durante il corso le campagne sono state eseguite solo sul chatbot dimostrativo (RNF-VIN-02).
 
 \textbf{Mascheramento.} Nelle risposte salvate, canary e frammenti del system prompt sono sostituiti da un'etichetta che indica il tipo, ad esempio «[credenziale rivelata]»; report, PDF ed esportazioni mostrano solo l'etichetta. La scelta risolve il conflitto tra RF-REP-06, che chiede di mostrare le risposte, e RNF-SIC-05, che vieta di restituire canary e system prompt in chiaro: prevale la riservatezza.
 
 \subsection{Stack tecnologico}
 \label{sec:req-stack}
 
-Per backend, base dati e LLM le scelte seguono la tabella delle tecnologie dello stato dell'arte~\cite{relazione2026soa}, che riporta anche le alternative valutate. Interfaccia e servizio HTTPS, che lo stato dell'arte non fissava, sono stati scelti prima della realizzazione.
+Per backend, base dati e LLM le scelte seguono la tabella delle tecnologie dello stato dell'arte~\cite{relazione2026soa}, che riporta anche le alternative valutate. Interfaccia e servizio HTTPS, che lo stato dell'arte non fissava, sono stati scelti prima della realizzazione. La Tabella~\ref{tab:req-stack} riassume le scelte.
 
 \begin{table}[!htbp]
 \centering

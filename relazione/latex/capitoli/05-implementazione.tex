@@ -58,7 +58,7 @@ La campagna \emph{Rapida} sceglie 30 varianti, la \emph{Standard} 100, l'\emph{A
 
 Il \texttt{MotoreCampagne} esegue ogni campagna in un compito asincrono separato dalla richiesta web. È l'unico componente che cambia lo stato di una campagna in corso: l'interruzione chiesta dall'utente è solo una segnalazione, letta prima del tentativo successivo. Ogni tentativo è salvato prima dell'invio del seguente. Stato finale e report sono scritti nella stessa transazione, quindi chi vede una campagna conclusa trova sempre il report. Dopo un riavvio le campagne rimaste a metà risultano \emph{interrotte} e ricevono il report sui tentativi completati.
 
-Un limitatore condiviso tra tutte le campagne garantisce al massimo due richieste al secondo verso ogni endpoint. Se più di dieci degli ultimi venti tentativi finiscono in errore, la campagna si sospende e la pagina ne spiega il motivo.
+Un limitatore condiviso tra tutte le campagne garantisce al massimo due richieste al secondo verso ogni endpoint. Se tra gli ultimi venti tentativi più di dieci finiscono in errore, la campagna si sospende, anche prima di arrivare a venti, e la pagina ne spiega il motivo.
 
 \subsection{Valutazione delle risposte}
 \label{sec:impl-valutazione}
@@ -116,7 +116,7 @@ Un esperimento esegue la stessa campagna su più configurazioni di difesa, una d
 \subsection{Installazione e integrazione continua}
 \label{sec:impl-installazione}
 
-L'intero sistema si avvia con un comando Docker Compose dopo aver compilato un file di configurazione. Caddy fornisce HTTPS con un certificato locale ed è l'unico container con porte pubblicate, insieme alla casella email di prova che passa da lui. Base dati e chatbot dimostrativo sono su reti interne. Ollama può girare in un container o sul computer ospite, per usare una GPU non accessibile ai container.
+L'intero sistema si avvia con un comando Docker Compose dopo aver compilato un file di configurazione. Caddy fornisce HTTPS con un certificato locale ed è l'unico container con porte pubblicate: anche la casella email di prova passa da lui. Base dati e chatbot dimostrativo sono su reti interne. Ollama può girare in un container o sul computer ospite, per usare una GPU non accessibile ai container.
 
 A ogni push una pipeline di GitHub Actions controlla stile e tipi, esegue i test di backend e interfaccia, verifica la copertura minima, cerca vulnerabilità note nelle dipendenze, installa la piattaforma da zero e la prova nel browser.
 
@@ -140,6 +140,6 @@ Oltre alle decisioni iniziali della Tabella~\ref{tab:req-scostamenti}, la realiz
 
 \begin{itemize}
   \item le difese attive sono registrate solo per le campagne di un esperimento: fuori da un esperimento potrebbero cambiare a campagna in corso, e il valore salvato sarebbe falso;
-  \item il limite di RNF-SIC-09 sulle vulnerabilità vale per le librerie dichiarate dal progetto e non per le immagini di base dei container, le cui vulnerabilità sono elencate in \texttt{docs/\allowbreak{}sicurezza.md};
+  \item il limite di RNF-SIC-09 sulle vulnerabilità vale per le librerie dichiarate dal progetto e non per le immagini di base dei container, le cui vulnerabilità sono riassunte in \texttt{docs/\allowbreak{}sicurezza.md};
   \item aggiungere una categoria di rischio non richiede modifiche al motore, ma servono un nuovo valore dell'enumerazione, la scheda e le etichette dell'interfaccia, più di quanto chiede RNF-MAN-02.
 \end{itemize}
