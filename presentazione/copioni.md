@@ -10,7 +10,7 @@ Presentazione: [32_Presentazione_Cascioli_PromptShield.pptx](32_Presentazione_Ca
 | **Totale** | | **8 min 27 s** |
 
 - I tempi sono calcolati a 130 parole al minuto, con i numeri contati come si leggono. Il resto dei 10 minuti serve per i passaggi da una persona all'altra e per le pause.
-- **Il video dimostrativo è separato**: dura da 3 a 5 minuti, non è dentro il file PowerPoint e non è contato nei 10 minuti. La slide 9 lo annuncia soltanto.
+- **Il video dimostrativo è separato**: [32_Video-Demo_Cascioli_PromptShield.mp4](32_Video-Demo_Cascioli_PromptShield.mp4) dura 3 minuti e 23 secondi, è senza audio e con le didascalie, non è dentro il file PowerPoint e non è contato nei 10 minuti. La slide 9 lo annuncia soltanto.
 - Lo stesso testo è nelle note di ogni slide, con le fonti dei numeri. Le righe che iniziano con `>` non si leggono.
 
 ## Simone Cascioli
