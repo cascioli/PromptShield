@@ -28,6 +28,8 @@ I documenti dell'analisi e della progettazione sono stati prodotti tra novembre 
 
 Simone Cascioli (portavoce), Alessandro Blandamura, Gianluca Audiello.
 
+Su GitHub tutti i push risultano fatti da Simone Cascioli (account `cascioli`): Alessandro Blandamura e Gianluca Audiello hanno avuto problemi tecnici e non sono riusciti a collaborare direttamente sul repository.
+
 Corso di Ingegneria del Software, A.A. 2026/2027, Prof.ssa Marina Mongiello. Macro-tema Cybersecurity, tutor Alessio Lorè e Camilla Zambetti.
 
 ## Licenza
