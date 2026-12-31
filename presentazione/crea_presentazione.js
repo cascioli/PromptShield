@@ -206,12 +206,12 @@ const cerchio = (s, n, x, y, d, sfondo, colore) => s.addText(String(n), { object
 // ------------------------------------------------------------------ 6. Verifica
 {
   const s = slide("CONTENUTO", [
-    "Test: 1.854 backend + 943 interfaccia + 220 confronto dei modelli + 31 misure = 3.048, pipeline del 30/12/2026; copertura 98 %, soglia 70 %: relazione/latex/capitoli/06-validazione.tex, «Test automatici»",
+    "Test: 1.854 backend + 943 interfaccia + 220 confronto dei modelli + 31 misure + 245 nel browser = 3.293, pipeline del 30/12/2026; copertura 98 %, soglia 70 %: relazione/latex/capitoli/06-validazione.tex, «Test automatici»",
     "OWASP ZAP: docs/sicurezza.md, «Scansione dinamica». Il risultato riguarda la piattaforma in esecuzione. Trivy trova invece vulnerabilità alte nelle immagini di base dei container, elencate nello stesso documento",
     "Prova con tre campagne, 8 core e nessuna GPU: docs/prestazioni.md, «Il difetto: due modelli insieme si fermano»",
-    "Test con gli utenti, 29 e 30/12/2026, 5 persone: docs/test-utenti/foglio-rilevazione.csv; relazione/latex/capitoli/06-validazione.tex, «Test con gli utenti»",
+    "Test con gli utenti, 29 e 30/12/2026, 5 persone: docs/test-utenti/README.md, «Risultati»; relazione/latex/capitoli/06-validazione.tex, «Test con gli utenti»",
   ]);
-  [["3.048", "test automatici a ogni push"], ["98 %", "righe del backend coperte (minimo 70 %)"], ["0", "rischi alti o medi trovati da OWASP ZAP"], ["4 su 5", "utenti autonomi entro 10 minuti"]].forEach(([n, t], i) => {
+  [["3.293", "test automatici a ogni push"], ["98 %", "righe del backend coperte (minimo 70 %)"], ["0", "rischi alti o medi trovati da OWASP ZAP"], ["4 su 5", "utenti autonomi entro 10 minuti"]].forEach(([n, t], i) => {
     const y = 2.05 + i * 1.12;
     testo(s, n, { objectName: `Dato ${n}`, x: MARGINE, y, w: 4.6, h: 0.6, fontSize: 36, bold: true, color: VERDE, valign: "middle" });
     testo(s, t, { objectName: `Dato ${n}: testo`, x: MARGINE, y: y + 0.6, w: 4.9, h: 0.32, fontSize: 16, color: SECONDARIO });
@@ -354,6 +354,26 @@ function barra(s, nome, colore, posizione) {
 }
 
 // ------------------------------------------------------------------ Scrittura, con i colori del tema
+// pptxgenjs 4.0.1 non rispetta sempre lo schema Open XML: alcune versioni di PowerPoint potrebbero chiedere di riparare il file
+function correggi(nome, xml, parti) {
+  if (nome === "[Content_Types].xml") { // dichiara un master per ogni slide, ma ne scrive uno solo
+    return xml.replace(/<Override PartName="\/([^"]+)"[^>]*\/>/g, (voce, parte) => (parti.has(parte) ? voce : ""));
+  }
+  if (nome === "ppt/presentation.xml") {
+    return xml
+      .replace(/(<p:sldIdLst>.*?<\/p:sldIdLst>)(<p:notesMasterIdLst>.*?<\/p:notesMasterIdLst>)/s, "$2$1")
+      .replace(/(<p14:section [^>]*\bid=")([^"]+)/g, (_, inizio, id) => inizio + id.toUpperCase());
+  }
+  if (!/^ppt\/slides\/slide\d+\.xml$/.test(nome)) return xml;
+  const libero = 1 + Math.max(...[...xml.matchAll(/<p:cNvPr id="(\d+)"/g)].map(([, id]) => Number(id)));
+  return xml
+    .replace(/<a:p>.*?<\/a:p>/gs, (paragrafo) => { // ripete le proprietà del paragrafo prima di ogni tratto di testo
+      let viste = 0;
+      return paragrafo.replace(/<a:pPr\b[^>]*?(?:\/>|>.*?<\/a:pPr>)/gs, (proprieta) => (viste++ ? "" : proprieta));
+    })
+    .replace(/<p:cNvPr id="\d+"( name="Slide Number Placeholder)/, `<p:cNvPr id="${libero}"$1`); // usa sempre 25, anche se è già preso
+}
+
 (async () => {
   await pres.writeFile({ fileName: FILE });
   const zip = await JSZip.loadAsync(fs.readFileSync(FILE));
@@ -362,11 +382,13 @@ function barra(s, nome, colore, posizione) {
   zip.file(tema, (await zip.file(tema).async("string"))
     .replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, schema)
     .replace(/(<a:(?:theme|fontScheme)\b[^>]*?\bname=")[^"]*"/g, '$1PromptShield"'));
-  for (const f of Object.values(zip.files)) {
-    if (f.dir) { delete zip.files[f.name]; continue; } // le cartelle non sono parti del documento
-    if (!f.name.endsWith(".xml")) continue;
-    const xml = await f.async("string");
-    if (/<a:srgbClr val="(?![0-9A-Fa-f]{6}")/.test(xml)) throw new Error(`${f.name}: un colore del tema è finito dove serve un valore esadecimale`);
+  for (const f of Object.values(zip.files)) if (f.dir) delete zip.files[f.name]; // le cartelle non sono parti del documento
+  const parti = new Set(Object.keys(zip.files));
+  for (const nome of parti) {
+    if (!nome.endsWith(".xml")) continue;
+    const xml = correggi(nome, await zip.file(nome).async("string"), parti);
+    zip.file(nome, xml);
+    if (/<a:srgbClr val="(?![0-9A-Fa-f]{6}")/.test(xml)) throw new Error(`${nome}: un colore del tema è finito dove serve un valore esadecimale`);
   }
   fs.writeFileSync(FILE, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   console.log(`${path.basename(FILE)}: ${numero} slide`);
