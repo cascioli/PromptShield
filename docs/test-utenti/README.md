@@ -27,7 +27,7 @@ Regole di calcolo, da applicare alla fine delle sessioni:
 
 ## Risultati
 
-Sessioni del 29 e 30 dicembre 2026, 5 partecipanti esterni al gruppo e non esperti; alcuni pratici di tecnologia. I dati sono in `foglio-rilevazione.csv`.
+Sessioni del 29 e 30 dicembre 2026, 5 partecipanti esterni al gruppo e non esperti; alcuni pratici di tecnologia. Il foglio con i dati resta al gruppo, come promette l'informativa: qui e nella relazione ci sono solo i risultati.
 
 | Requisito | Risultato | Soglia | Esito |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Le sessioni si possono fare di persona o a distanza. A distanza il partecipante 
 | `traccia-conduttore.md` | Parole da leggere ad alta voce, regole, compiti, domande | Chi conduce |
 | `informativa-consenso.md` | Informativa e modulo di consenso, da stampare in due copie o da mandare per messaggio | Partecipante, firmato su carta o accettato per iscritto a distanza |
 | `questionario-sus.md` | Le 10 domande SUS in italiano e la regola di calcolo | Partecipante, poi il gruppo |
-| `foglio-rilevazione.csv` | Un'unica tabella con una riga per partecipante (P1..P5), separatore `;` | Il gruppo |
+| `foglio-rilevazione.csv` | Un'unica tabella con una riga per partecipante (P1..P5), separatore `;`. Non è nel repository: lo leggono solo i membri del gruppo | Il gruppo |
 | `foglio-rilevazione.md` | Versione stampabile per un partecipante, con istruzioni per copiare i dati nel CSV | Chi conduce |
 | `dati-chatbot-di-prova.md` | Scheda con i dati del chatbot di prova da configurare; ha una parte riservata a chi conduce | Partecipante (senza la parte riservata) |
 

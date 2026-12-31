@@ -53,7 +53,7 @@ punteggio_sus (calcolato dopo la sessione, vedi `questionario-sus.md`; con la vi
 
 ## Come copiare i dati nel file CSV
 
-1. Apri `foglio-rilevazione.csv` con un editor di testo (non con un foglio di calcolo, se il programma cambia i formati).
+1. Apri `foglio-rilevazione.csv`, che resta al gruppo e non è nel repository, con un editor di testo (non con un foglio di calcolo, se il programma cambia i formati).
 2. Trova la riga con il codice del partecipante (P1, P2, ..., P5). Ogni riga ha già il codice nella prima colonna.
 3. Scrivi i valori nelle colonne nell'ordine dell'intestazione, separati da `;`. Non cambiare l'ordine e non aggiungere colonne. Lascia vuoto ciò che non c'è.
 4. Formati:
