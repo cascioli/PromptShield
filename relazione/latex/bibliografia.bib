@@ -62,16 +62,6 @@
   month        = {giugno}
 }
 
-@article{yao2024survey,
-  author       = {Yao, Yifan and Duan, Jinhao and Xu, Kaidi and Cai, Yuanfang and Sun, Zhibo and Zhang, Yue},
-  title        = {{A survey on large language model ({LLM}) security and privacy: The Good, The Bad, and The Ugly}},
-  journal      = {High-Confidence Computing},
-  volume       = {4},
-  number       = {2},
-  pages        = {100211},
-  year         = {2024}
-}
-
 @inproceedings{ouyang2022instructgpt,
   author       = {Ouyang, Long and others},
   title        = {{Training language models to follow instructions with human feedback}},
@@ -190,11 +180,14 @@
   year         = {2023}
 }
 
-@misc{lakeragandalf,
-  author       = {{Lakera}},
-  title        = {{Gandalf -- prompt injection game}},
-  url          = {https://gandalf.lakera.ai/},
-  note         = {Consultato il 6 novembre 2026}
+@inproceedings{pfister2025gandalf,
+  author       = {Pfister, Niklas and others},
+  title        = {{Gandalf the Red: Adaptive Security for {LLMs}}},
+  booktitle    = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series       = {PMLR},
+  volume       = {267},
+  pages        = {49150--49194},
+  year         = {2025}
 }
 
 @inproceedings{carlini2021extracting,
@@ -381,6 +374,13 @@
   year         = {2024}
 }
 
+@misc{pyritrepo,
+  author       = {{Microsoft}},
+  title        = {{{PyRIT}: {AI} red teaming for models and applications}},
+  url          = {https://github.com/microsoft/PyRIT},
+  note         = {Consultato il 31 dicembre 2026}
+}
+
 @misc{giskarddocs,
   author       = {{Giskard}},
   title        = {{Giskard -- documentazione della libreria open source e di {Giskard Hub}}},
@@ -392,7 +392,7 @@
   author       = {{Confident AI}},
   title        = {{{DeepTeam}: the {LLM} red teaming framework}},
   url          = {https://github.com/confident-ai/deepteam},
-  note         = {Consultato il 6 novembre 2026}
+  note         = {Consultato il 31 dicembre 2026}
 }
 
 @misc{checkpoint2025lakera,
@@ -402,14 +402,23 @@
   year         = {2025},
   month        = {settembre},
   url          = {https://www.checkpoint.com/press-releases/check-point-acquires-lakera-to-deliver-end-to-end-ai-security-for-enterprises/},
-  note         = {Consultato il 6 novembre 2026}
+  note         = {Consultato il 31 dicembre 2026}
 }
 
 @misc{mindgard,
   author       = {{Mindgard}},
-  title        = {{Mindgard -- automated {AI} red teaming ({DAST-AI})}},
+  title        = {{Mindgard -- {AI} Red Teaming \& {AI} Security Solutions}},
   url          = {https://mindgard.ai/},
-  note         = {Consultato il 6 novembre 2026}
+  note         = {Consultato il 31 dicembre 2026}
+}
+
+@misc{mindgard2025dast,
+  author       = {{Mindgard}},
+  title        = {{Mindgard Raises \$8M to Safeguard {AI} with Industry-First {AI} Security Solution}},
+  year         = {2025},
+  month        = {gennaio},
+  url          = {https://mindgard.ai/blog/mindgard-raises-8m-industry-first-ai-security-solution},
+  note         = {Consultato il 31 dicembre 2026}
 }
 
 @misc{paloalto2025protectai,
@@ -430,14 +439,23 @@
   note         = {Consultato il 6 novembre 2026}
 }
 
+@misc{cisco2025aidefense,
+  author       = {{Cisco}},
+  title        = {{Cisco {AI} Defense: Comprehensive Security for Enterprise {AI} Adoption}},
+  year         = {2025},
+  month        = {gennaio},
+  url          = {https://blogs.cisco.com/ai/cisco-ai-defense-comprehensive-security-for-enterprise-ai-adoption},
+  note         = {Consultato il 31 dicembre 2026}
+}
+
 @misc{zscaler2025splx,
   author       = {{Zscaler}},
-  title        = {{Zscaler Secures the Enterprise {AI} Lifecycle with Acquisition of {AI} Security Pioneer {SPLX}}},
+  title        = {{Zscaler Secures The Enterprise {AI} Lifecycle With Acquisition of Innovative {AI} Security Pioneer {SPLX}}},
   howpublished = {Comunicato stampa},
   year         = {2025},
   month        = {novembre},
-  url          = {https://splx.ai/blog/zscaler-acquires-splx},
-  note         = {Consultato il 6 novembre 2026}
+  url          = {https://www.zscaler.com/press/zscaler-secures-enterprise-ai-lifecycle-acquisition-innovative-ai-security-pioneer-splx},
+  note         = {Consultato il 31 dicembre 2026}
 }
 
 @misc{relazione2026soa,
@@ -451,14 +469,16 @@
 @techreport{iso29148,
   author       = {{ISO/IEC/IEEE}},
   title        = {{ISO/IEC/IEEE 29148:2018 -- Systems and software engineering -- Life cycle processes -- Requirements engineering}},
-  institution  = {International Organization for Standardization},
+  type         = {Norma internazionale},
+  institution  = {ISO, IEC e IEEE},
   year         = {2018}
 }
 
 @techreport{iso25010,
   author       = {{ISO/IEC}},
   title        = {{ISO/IEC 25010:2023 -- Systems and software engineering -- Systems and software Quality Requirements and Evaluation (SQuaRE) -- Product quality model}},
-  institution  = {International Organization for Standardization},
+  type         = {Norma internazionale},
+  institution  = {ISO e IEC},
   year         = {2023}
 }
 
@@ -472,7 +492,7 @@
 
 @book{clegg1994moscow,
   author       = {Clegg, Dai and Barker, Richard},
-  title        = {Case Method Fast-Track: A {RAD} Approach},
+  title        = {{CASE} Method Fast-Track: A {RAD} Approach},
   publisher    = {Addison-Wesley},
   year         = {1994}
 }
