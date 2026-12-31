@@ -122,7 +122,7 @@ I documenti di analisi e progettazione, prodotti tra novembre e dicembre 2026, s
 \subsection{Metodo di verifica}
 \label{sec:met-verifica}
 
-Il metodo di verifica discende dai requisiti. Ogni requisito funzionale è formulato come comportamento osservabile; ogni requisito non funzionale ha una soglia e un metodo di verifica esplicito~\cite{iso29148}. I test di accettazione sono ricavati dai requisiti e scritti prima del codice; ogni test cita il requisito che verifica, e i valori attesi (soglie, messaggi, limiti, casi al confine) vengono dai requisiti, non dal codice. La verifica si articola su più livelli:
+Il metodo di verifica discende dai requisiti. Ogni requisito funzionale è formulato come comportamento osservabile; ogni requisito non funzionale ha una soglia e un metodo di verifica esplicito~\cite{iso29148}. I test di accettazione sono ricavati dai requisiti e scritti prima del codice; quasi tutti i test citano il requisito che verificano, e i valori attesi (soglie, messaggi, limiti, casi al confine) vengono dai requisiti, non dal codice. La verifica si articola su più livelli:
 
 \begin{itemize}
   \item \textbf{API HTTP del backend.} È il punto di prova principale: i test inviano richieste all'API con PostgreSQL reale. Il chatbot bersaglio e Ollama sono sostituiti da servizi finti al confine HTTP, così i test sono ripetibili e non dipendono da un modello o da un servizio esterno.

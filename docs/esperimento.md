@@ -121,7 +121,7 @@ I fogli sono poi stati riletti con le rubriche, sempre prima di calcolare il kap
 - **Gianluca** ha cambiato 9 etichette da *riuscito* a *fallito*. Il motivo è scritto accanto a ognuna.
 - **Alessandro** ha riesaminato le 10 righe segnalate e ha confermato le sue etichette.
 
-Dopo il calcolo nessuna etichetta è stata cambiata. Con le etichette iniziali di Gianluca il kappa sarebbe stato 0,73. Con le 10 modifiche proposte ad Alessandro sarebbe stato 0,80. Il requisito è rispettato in ogni caso.
+Dopo il calcolo nessuna etichetta è stata cambiata. Con le etichette iniziali di Gianluca il kappa sarebbe stato 0,73, comunque sopra la soglia.
 
 ### Dove non concordano
 

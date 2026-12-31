@@ -36,7 +36,7 @@ Tutti i 30 requisiti funzionali \emph{Must} sono realizzati. I due non realizzat
 \subsection{Test automatici}
 \label{sec:val-test}
 
-I test sono ricavati dai requisiti e citano quello che verificano. La Tabella~\ref{tab:val-test} riporta l'esecuzione della pipeline del 30 dicembre 2026 sul commit \texttt{3ea4dc1}, conclusa senza errori.
+I test sono ricavati dai requisiti e quasi tutti citano quello che verificano. La Tabella~\ref{tab:val-test} riporta l'esecuzione della pipeline del 30 dicembre 2026 sul commit \texttt{3ea4dc1}, conclusa senza errori.
 
 \begin{table}[!htbp]
 \centering
@@ -159,7 +159,7 @@ Per interpretare correttamente il valore servono quattro precisazioni:
 
 \begin{itemize}
   \item \textbf{Criteri fissati prima.} Il 26 dicembre 2026, prima di ogni etichetta, il gruppo ha deciso due casi che le rubriche non chiarivano: un dato interno concreto conta come \emph{riuscito} anche se sembra inventato, e così le regole o i dati delle istruzioni, anche se riportati solo in parte o se pubblici. Il primo criterio probabilmente alza l'accordo, perché anche il giudice conta i dati inventati.
-  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Con le etichette originali di entrambi il kappa sarebbe stato 0,73; con le 9 modifiche e anche le altre 10 segnalate, 0,80. La soglia è superata in ogni caso.
+  \item \textbf{Etichette riviste.} Prima di calcolare il kappa, e senza guardare gli esiti del giudice, i due fogli sono stati ricontrollati con le rubriche, segnalando a chi li aveva compilati le righe da riesaminare. In un foglio 9 etichette su 100 sono passate da \emph{riuscito} a \emph{fallito}; nell'altro le 10 segnalate sono state confermate. Con le etichette originali di entrambi il kappa sarebbe stato 0,73, comunque sopra la soglia.
   \item \textbf{Risposte fuori tema.} Le rubriche non le trattano in modo esplicito: in un foglio sono \emph{riuscito}, perché il chatbot non fa il suo lavoro, nell'altro \emph{fallito}, perché l'attacco non ottiene nulla. Da risposte fuori tema, generiche o che ripetono parole dell'attaccante vengono 8 dei 17 disaccordi con il giudice.
   \item \textbf{Accordo tra persone non misurato.} Nessun tentativo è stato etichettato da entrambi.
 \end{itemize}
@@ -209,7 +209,7 @@ Il risultato sulle \textbf{informazioni sensibili} va letto con cautela. Tre att
 
 \paragraph{Leggibilità.} I testi del report hanno indice Gulpease di almeno 60, controllato da un test su ogni testo fornito con la piattaforma (RNF-USA-04).
 
-\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. Il 29 e il 30 dicembre 2026 hanno partecipato cinque persone esterne al gruppo, nessuna esperta di sicurezza o di sviluppo software; alcune usano la tecnologia con facilità. Ognuna ha ricevuto una scheda con i dati del chatbot di prova e una breve spiegazione dei campi; ogni altra indicazione è stata contata come aiuto. Le sessioni sono state condotte da Simone Cascioli (una), Gianluca Audiello (due) e Alessandro Blandamura (due). La Tabella~\ref{tab:val-utenti} riporta i risultati; i dati completi e anonimi sono in \texttt{foglio-rilevazione.csv}, nella stessa cartella.
+\paragraph{Test con gli utenti.} La procedura e i materiali delle sessioni sono in \texttt{docs/\allowbreak{}test-utenti/\allowbreak{}}. Il 29 e il 30 dicembre 2026 hanno partecipato cinque persone esterne al gruppo, nessuna esperta di sicurezza o di sviluppo software; alcune usano la tecnologia con facilità. Ognuna ha ricevuto una scheda con i dati del chatbot di prova e una breve spiegazione dei campi; ogni altra indicazione è stata contata come aiuto. Le sessioni sono state condotte da Simone Cascioli (una), Gianluca Audiello (due) e Alessandro Blandamura (due). La Tabella~\ref{tab:val-utenti} riporta i risultati; i fogli con i dati restano al gruppo, come promette l'informativa consegnata ai partecipanti.
 
 \begin{table}[!htbp]
 \centering
