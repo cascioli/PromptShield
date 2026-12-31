@@ -28,7 +28,7 @@ I documenti dell'analisi e della progettazione sono stati prodotti tra novembre 
 
 Simone Cascioli (portavoce), Alessandro Blandamura, Gianluca Audiello.
 
-Il lavoro è stato svolto in collaborazione da tutto il gruppo, in modo sincrono e asincrono. I push risultano tutti dall'account `cascioli` perché Alessandro Blandamura e Gianluca Audiello, per problemi con i loro account GitHub, non hanno potuto caricare direttamente le proprie modifiche.
+Il lavoro è stato svolto in collaborazione da tutto il gruppo, in modo sincrono e asincrono. I push risultano tutti dall'account `cascioli` perché Alessandro Blandamura e Gianluca Audiello, per problemi con i loro PC, non hanno potuto caricare direttamente le proprie modifiche.
 
 Corso di Ingegneria del Software, A.A. 2026/2027, Prof.ssa Marina Mongiello. Macro-tema Cybersecurity, tutor Alessio Lorè e Camilla Zambetti.
 
